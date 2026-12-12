@@ -1,0 +1,280 @@
+"""
+SesNabzı — Model eğitimi ve tarayıcıya aktarma betiği
+=====================================================
+
+Bu betik, "Yapay Zeka İçin Basitleştirilmiş Python" projesinde kullanılan
+StandardScaler + SVC (RBF) modelini aynı hiperparametrelerle yeniden eğitir ve
+tarayıcıda (JavaScript) çalıştırılabilmesi için gereken tüm parametreleri JSON
+olarak dışa aktarır:
+
+  * src/data/model.json        -> ölçekleyici, destek vektörleri, Platt katsayıları,
+                                  başarı metrikleri, ROC eğrisi, özellik önemleri
+  * src/data/dataset.json      -> veri seti özet istatistikleri, histogramlar,
+                                  saçılım grafiği noktaları ve "Ne olur?" laboratuvarı
+                                  için 6 temel özellik + MFCC satırları
+  * scripts/out/test_vectors.json -> JS tarafındaki çıkarım ve ses analizinin
+                                  Python ile birebir aynı sonucu verdiğini doğrulamak
+                                  için referans değerler
+
+Çalıştırma:  python scripts/train_model.py
+"""
+
+import json
+import os
+import warnings
+
+import numpy as np
+import pandas as pd
+from scipy.fft import dct
+from scipy.io import wavfile
+from sklearn.inspection import permutation_importance
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
+                             precision_score, recall_score, roc_auc_score,
+                             roc_curve)
+from sklearn.model_selection import (StratifiedKFold, cross_val_score,
+                                     train_test_split)
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+warnings.filterwarnings("ignore", category=FutureWarning)
+
+VERI = os.path.join(KOK, "scripts", "data", "parkinsons_ses_verisi.csv")
+CIKTI_MODEL = os.path.join(KOK, "src", "data", "model.json")
+CIKTI_VERI = os.path.join(KOK, "src", "data", "dataset.json")
+CIKTI_TEST = os.path.join(KOK, "scripts", "out", "test_vectors.json")
+
+TEMEL = ["Fo_Hz", "Jitter", "Shimmer", "HNR", "NHR", "meanIntensity"]
+MFCC = [f"MFCC_{i}" for i in range(13)]
+OZELLIKLER = TEMEL + MFCC
+
+
+def r(x, n=6):
+    """JSON boyutunu küçük tutmak için yuvarlama yardımcısı."""
+    if isinstance(x, (list, tuple, np.ndarray)):
+        return [r(v, n) for v in x]
+    return round(float(x), n)
+
+
+# ---------------------------------------------------------------------------
+# 1) Veri ve model (1. projedeki ayarların aynısı)
+# ---------------------------------------------------------------------------
+df = pd.read_csv(VERI).drop_duplicates().reset_index(drop=True)
+X = df[OZELLIKLER]
+y = df["status"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.20, random_state=42, stratify=y
+)
+
+model = make_pipeline(
+    StandardScaler(),
+    SVC(kernel="rbf", C=2.5, class_weight="balanced", probability=True, random_state=42),
+)
+model.fit(X_train, y_train)
+scaler, svc = model.named_steps["standardscaler"], model.named_steps["svc"]
+
+y_pred = model.predict(X_test)
+y_prob = model.predict_proba(X_test)[:, 1]
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+cv_skor = cross_val_score(model, X, y, cv=cv, scoring="accuracy")
+cm = confusion_matrix(y_test, y_pred)
+fpr, tpr, esik = roc_curve(y_test, y_prob)
+perm = permutation_importance(model, X_test, y_test, n_repeats=15, random_state=42)
+
+metrikler = {
+    "trainAccuracy": r(accuracy_score(y_train, model.predict(X_train)), 4),
+    "testAccuracy": r(accuracy_score(y_test, y_pred), 4),
+    "cvMean": r(cv_skor.mean(), 4),
+    "cvStd": r(cv_skor.std(), 4),
+    "cvScores": r(cv_skor, 4),
+    "f1Healthy": r(f1_score(y_test, y_pred, pos_label=0), 4),
+    "f1Parkinson": r(f1_score(y_test, y_pred, pos_label=1), 4),
+    "precisionParkinson": r(precision_score(y_test, y_pred, pos_label=1), 4),
+    "recallParkinson": r(recall_score(y_test, y_pred, pos_label=1), 4),
+    "specificity": r(cm[0, 0] / cm[0].sum(), 4),
+    "auc": r(roc_auc_score(y_test, y_prob), 4),
+    "confusionMatrix": cm.tolist(),
+    "trainSize": int(len(X_train)),
+    "testSize": int(len(X_test)),
+    "roc": [{"fpr": r(a, 4), "tpr": r(b, 4)} for a, b in zip(fpr, tpr)],
+    "importance": sorted(
+        [{"feature": f, "mean": r(m, 5), "std": r(s, 5)}
+         for f, m, s in zip(OZELLIKLER, perm.importances_mean, perm.importances_std)],
+        key=lambda d: -d["mean"],
+    ),
+}
+
+model_json = {
+    "name": "StandardScaler + SVC (RBF)",
+    "params": {"kernel": "rbf", "C": 2.5, "class_weight": "balanced", "gamma": "scale"},
+    "features": OZELLIKLER,
+    "scaler": {"mean": r(scaler.mean_, 8), "scale": r(scaler.scale_, 8)},
+    "svm": {
+        "gamma": r(svc._gamma, 10),
+        "supportVectors": r(svc.support_vectors_, 6),
+        "dualCoef": r(svc.dual_coef_[0], 8),
+        "intercept": r(svc.intercept_[0], 8),
+        "probA": r(svc.probA_[0], 8),
+        "probB": r(svc.probB_[0], 8),
+        "classes": [int(c) for c in svc.classes_],
+    },
+    "metrics": metrikler,
+}
+
+# ---------------------------------------------------------------------------
+# 2) Veri seti özetleri (grafikler ve referans aralıkları için)
+# ---------------------------------------------------------------------------
+istatistik = {}
+for f in OZELLIKLER:
+    istatistik[f] = {}
+    for etiket, alt in (("healthy", df[df.status == 0][f]), ("parkinson", df[df.status == 1][f]), ("all", df[f])):
+        istatistik[f][etiket] = {
+            "mean": r(alt.mean()), "std": r(alt.std()), "min": r(alt.min()), "max": r(alt.max()),
+            "p05": r(alt.quantile(0.05)), "p25": r(alt.quantile(0.25)), "p50": r(alt.quantile(0.5)),
+            "p75": r(alt.quantile(0.75)), "p95": r(alt.quantile(0.95)),
+        }
+
+histogramlar = {}
+for f in TEMEL:
+    alt_s, ust_s = df[f].quantile(0.01), df[f].quantile(0.99)
+    kenarlar = np.linspace(alt_s, ust_s, 21)
+    h0, _ = np.histogram(df[df.status == 0][f].clip(alt_s, ust_s), bins=kenarlar)
+    h1, _ = np.histogram(df[df.status == 1][f].clip(alt_s, ust_s), bins=kenarlar)
+    histogramlar[f] = [
+        {"x": r((kenarlar[i] + kenarlar[i + 1]) / 2, 5), "healthy": int(h0[i]), "parkinson": int(h1[i])}
+        for i in range(20)
+    ]
+
+veri_json = {
+    "rows": int(len(df)),
+    "classCounts": {"healthy": int((df.status == 0).sum()), "parkinson": int((df.status == 1).sum())},
+    "stats": istatistik,
+    "histograms": histogramlar,
+    # "Ne olur?" laboratuvarı: 6 temel özellikten en yakın 5 komşunun MFCC profilini tamamlamak için
+    "basic": r(df[TEMEL].values, 6),
+    "mfcc": r(df[MFCC].values, 4),
+    "status": df["status"].astype(int).tolist(),
+}
+
+# ---------------------------------------------------------------------------
+# 3) Ses özelliği çıkarımı (1. projedeki fonksiyonların aynısı — doğrulama için)
+# ---------------------------------------------------------------------------
+def _hz_to_mel(hz):
+    return 2595.0 * np.log10(1.0 + hz / 700.0)
+
+
+def _mel_to_hz(mel):
+    return 700.0 * (10.0 ** (mel / 2595.0) - 1.0)
+
+
+def mfcc_cikar(sig, sr, n_mfcc=13, n_mels=26, n_fft=512):
+    win_len, hop_len = int(0.025 * sr), int(0.010 * sr)
+    win = np.hamming(win_len)
+    mel_pts = np.linspace(_hz_to_mel(80.0), _hz_to_mel(sr / 2.0), n_mels + 2)
+    bins = np.floor((n_fft + 1) * _mel_to_hz(mel_pts) / sr).astype(int)
+    fbank = np.zeros((n_mels, n_fft // 2 + 1))
+    for m in range(1, n_mels + 1):
+        fl, fc, fr = bins[m - 1], bins[m], bins[m + 1]
+        for k in range(fl, fc):
+            fbank[m - 1, k] = (k - fl) / max(fc - fl, 1)
+        for k in range(fc, fr):
+            fbank[m - 1, k] = (fr - k) / max(fr - fc, 1)
+    mfccs = []
+    thresh = 0.03 * np.max(np.abs(sig))
+    for start in range(0, len(sig) - win_len, hop_len):
+        frame = sig[start:start + win_len]
+        if np.sqrt(np.mean(frame ** 2)) < thresh:
+            continue
+        pow_spec = (np.abs(np.fft.rfft(frame * win, n=n_fft)) ** 2) / n_fft
+        mel_e = np.maximum(np.dot(fbank, pow_spec), 1e-10)
+        mfccs.append(dct(np.log10(mel_e), type=2, norm="ortho")[:n_mfcc])
+    raw = np.mean(mfccs, axis=0)
+    raw[0] = np.clip(raw[0] + 32.0, 9.0, 19.0)
+    return raw
+
+
+def sesten_ozellik_cikar(sig, sr):
+    sig = sig - np.mean(sig)
+    win_len, hop_len = int(0.040 * sr), int(0.010 * sr)
+    min_lag, max_lag = int(sr / 350.0), int(sr / 70.0)
+    win = np.hanning(win_len)
+    win_ac = np.correlate(win, win, mode="full")[win_len - 1:]
+    win_ac_norm = win_ac / win_ac[0]
+    periods, amps, r_max_list, rms_list = [], [], [], []
+    energy_thresh = 0.03 * np.max(np.abs(sig))
+    for start in range(0, len(sig) - win_len, hop_len):
+        frame = sig[start:start + win_len]
+        rms = np.sqrt(np.mean(frame ** 2))
+        if rms < energy_thresh:
+            continue
+        rms_list.append(rms)
+        amps.append(np.max(np.abs(frame)))
+        ac = np.correlate(frame * win, frame * win, mode="full")[win_len - 1:]
+        if ac[0] <= 1e-12:
+            continue
+        ac_norm = ac / ac[0]
+        lag = min_lag + int(np.argmax(ac_norm[min_lag:max_lag]))
+        r_val = float(np.clip(ac_norm[lag] / max(win_ac_norm[lag], 1e-6), 0.05, 0.996))
+        if 1 <= lag < len(ac_norm) - 1:
+            y0, y1, y2 = ac_norm[lag - 1], ac_norm[lag], ac_norm[lag + 1]
+            den = y0 - 2 * y1 + y2
+            if abs(den) > 1e-12:
+                lag = lag + 0.5 * (y0 - y2) / den
+        periods.append(lag / sr)
+        r_max_list.append(r_val)
+    periods, amps = np.array(periods), np.array(amps)
+    mean_period = float(np.mean(periods))
+    r_mean = float(np.clip(np.mean(r_max_list), 0.05, 0.995))
+    mean_rms = float(np.mean(rms_list))
+    return {
+        "Fo_Hz": 1.0 / mean_period,
+        "Jitter": float(np.mean(np.abs(np.diff(periods))) / mean_period),
+        "Shimmer": float(np.mean(np.abs(np.diff(amps))) / np.mean(amps)),
+        "HNR": float(10.0 * np.log10(r_mean / (1.0 - r_mean))),
+        "NHR": float((1.0 - r_mean) / r_mean),
+        "meanIntensity": float(np.clip(90.0 + 20.0 * np.log10(max(mean_rms, 1e-5)), 50.0, 90.0)),
+        "MFCC": [float(v) for v in mfcc_cikar(sig, sr)],
+    }
+
+
+ses_testleri = []
+for ad in ("ornek_saglikli_ses.wav", "ornek_parkinson_ses.wav"):
+    sr, data = wavfile.read(os.path.join(KOK, "public", "samples", ad))
+    sig = data.astype(np.float64)
+    if data.ndim > 1:
+        sig = sig.mean(axis=1)
+    if np.max(np.abs(sig)) > 1.0:
+        sig = sig / 32768.0
+    oz = sesten_ozellik_cikar(sig, sr)
+    satir = pd.DataFrame([[oz[k] for k in TEMEL] + oz["MFCC"]], columns=OZELLIKLER)
+    ses_testleri.append({
+        "file": ad, "sampleRate": int(sr), "features": oz,
+        "proba": float(model.predict_proba(satir)[0, 1]),
+        "decision": float(model.decision_function(satir)[0]),
+    })
+
+model_testleri = [
+    {"x": X_test.iloc[i].tolist(),
+     "proba": float(y_prob[i]),
+     "decision": float(model.decision_function(X_test.iloc[[i]])[0]),
+     "pred": int(y_pred[i])}
+    for i in range(len(X_test))
+]
+
+os.makedirs(os.path.dirname(CIKTI_TEST), exist_ok=True)
+with open(CIKTI_MODEL, "w", encoding="utf-8") as f:
+    json.dump(model_json, f, ensure_ascii=False, separators=(",", ":"))
+with open(CIKTI_VERI, "w", encoding="utf-8") as f:
+    json.dump(veri_json, f, ensure_ascii=False, separators=(",", ":"))
+with open(CIKTI_TEST, "w", encoding="utf-8") as f:
+    json.dump({"model": model_testleri, "audio": ses_testleri}, f, ensure_ascii=False)
+
+print(f"Destek vektörü sayısı : {len(svc.support_vectors_)}")
+print(f"Test doğruluğu        : %{metrikler['testAccuracy'] * 100:.2f}")
+print(f"5-katlı CV            : %{metrikler['cvMean'] * 100:.2f} ± %{metrikler['cvStd'] * 100:.2f}")
+print(f"ROC AUC               : {metrikler['auc']:.3f}")
+for s in ses_testleri:
+    print(f"{s['file']}: Fo={s['features']['Fo_Hz']:.1f} Hz  risk=%{s['proba'] * 100:.1f}")
+print("JSON dosyaları yazıldı.")
