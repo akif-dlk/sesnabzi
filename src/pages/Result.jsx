@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ArrowDownRight, ArrowUpRight, CalendarDays, FileSearch, History as HistoryIcon, Minus, Printer, RotateCcw, Save, Stethoscope } from 'lucide-react'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarDays, FileSearch, History as HistoryIcon, Minus, Printer, RotateCcw, Save, Stethoscope } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Page } from '../components/layout/Layout'
@@ -12,7 +12,7 @@ import { cx } from '../lib/cx'
 import { useAppData } from '../context/AppDataContext'
 import { useToast } from '../context/ToastContext'
 import { KIND_LABELS, TEST_BY_KEY } from '../data/tests'
-import { PART_LABELS, adviceFor, levelOf, sessionParts } from '../lib/scoring'
+import { PART_LABELS, PART_SOURCE, adviceFor, combineScores, levelOf, sessionParts } from '../lib/scoring'
 
 const SECTION = {
   voice: VoiceResult,
@@ -61,8 +61,9 @@ export default function Result() {
 
   const parts = sessionParts(session)
   const prevParts = previous ? sessionParts(previous) : {}
-  const combined = session.combined
-  const level = levelOf(combined.score)
+  // Birleşik skor kayıttan okunmaz, her açılışta alt skorlardan yeniden hesaplanır (eski/bozuk kayıtlara karşı)
+  const combined = combineScores(parts)
+  const level = combined ? levelOf(combined.score) : null
   const date = new Date(session.createdAt)
   const doneParts = Object.keys(SECTION).filter((k) => session[k])
   const age = profile.birthYear ? date.getFullYear() - Number(profile.birthYear) : null
@@ -98,24 +99,40 @@ export default function Result() {
       {/* Özet */}
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="flex flex-col items-center justify-center lg:col-span-2">
-          <RiskGauge score={combined.score} label={doneParts.length > 1 ? 'Birleşik skor' : PART_LABELS[doneParts[0]]} sub={`Testlerin %${combined.coverage} ağırlığı tamamlandı`} />
+          {combined ? (
+            <RiskGauge
+              score={combined.score}
+              label={combined.contributions.length > 1 ? 'Birleşik skor' : PART_LABELS[combined.contributions[0].key]}
+              sub={`Testlerin %${combined.coverage} ağırlığı tamamlandı`}
+            />
+          ) : (
+            <div className="py-10 text-center">
+              <AlertTriangle className="mx-auto size-10 text-amber-500" aria-hidden />
+              <p className="mt-3 text-lg font-bold text-slate-900 dark:text-white">Skor hesaplanamadı</p>
+              <p className="mt-1 max-w-xs text-sm text-slate-600 dark:text-slate-400">Ölçüm güvenilir değil. Ayrıntılar aşağıda; testi tekrarlayabilirsiniz.</p>
+            </div>
+          )}
         </Card>
         <Card className="lg:col-span-3">
-          <CardTitle sub="Her testin skoru ve birleşik skora katkı ağırlığı">Test bazında sonuçlar</CardTitle>
+          <CardTitle sub="Ses skoru veriyle eğitilmiş modelden, diğerleri doğrulanmamış sezgisel kurallardan gelir">Test bazında sonuçlar</CardTitle>
           <div className="space-y-4">
             {Object.keys(SECTION).map((k, i) => {
               const v = parts[k]
               const meta = TEST_BY_KEY[k]
-              const contrib = combined.contributions.find((c) => c.key === k)
+              const contrib = combined?.contributions.find((c) => c.key === k)
+              const unreliable = v == null && session[k] != null
               return (
                 <motion.div key={k} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 * i }}>
                   <div className="mb-1.5 flex items-center justify-between text-sm">
                     <span className="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
                       <meta.icon className="size-4 text-brand-500" />
                       {meta.title}
-                      {contrib && <span className="text-xs font-normal text-slate-400">ağırlık %{Math.round(contrib.weight * 100)}</span>}
+                      <Badge color={PART_SOURCE[k] === 'model' ? 'brand' : 'slate'}>{PART_SOURCE[k] === 'model' ? 'Model' : 'Sezgisel'}</Badge>
+                      {contrib && <span className="text-xs font-normal text-slate-500">ağırlık %{Math.round(contrib.weight * 100)}</span>}
                     </span>
-                    {v == null ? (
+                    {unreliable ? (
+                      <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">Güvenilir değil · skora katılmadı</span>
+                    ) : v == null ? (
                       <Link to={meta.route} className="text-xs font-semibold text-brand-600 hover:underline">
                         Yapılmadı · şimdi yap
                       </Link>
@@ -136,6 +153,7 @@ export default function Result() {
               )
             })}
           </div>
+          {level && (
           <div
             className={cx(
               'mt-6 rounded-2xl p-4 text-sm leading-relaxed',
@@ -149,6 +167,13 @@ export default function Result() {
             <strong>Değerlendirme: </strong>
             {adviceFor(level.key)}
           </div>
+          )}
+          {combined && combined.contributions.length > 1 && (
+            <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Birleşik skor, test skorlarının ağırlıklı ortalamasıdır. Ağırlıklar ve Düşük/Orta/Yüksek eşikleri (35 ve 60) bu proje için seçilmiş tasarım kararlarıdır; klinik bir
+              kaynaktan gelmez.
+            </p>
+          )}
         </Card>
       </div>
 
@@ -163,7 +188,7 @@ export default function Result() {
                 <meta.icon className="size-5" />
               </span>
               {meta.title}
-              <Badge color={levelOf(parts[k]).tw}>{parts[k]} / 100</Badge>
+              {parts[k] != null ? <Badge color={levelOf(parts[k]).tw}>{parts[k]} / 100</Badge> : <Badge color="amber">Güvenilir değil</Badge>}
             </h2>
             <Section {...{ [k]: session[k] }} />
           </section>

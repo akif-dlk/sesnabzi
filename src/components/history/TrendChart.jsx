@@ -4,6 +4,7 @@ import dataset from '../../data/dataset.json'
 import { COLORS, axisProps, fmt, gridProps, tooltipProps } from '../charts/chartTheme'
 import { Segmented } from '../ui/ui'
 import { formatDateShort, formatDateTime } from './sessionMeta'
+import { KIND_LABELS } from '../../data/tests'
 
 /**
  * Seçilebilir ölçüt tanımları.
@@ -12,9 +13,9 @@ import { formatDateShort, formatDateTime } from './sessionMeta'
  * - `scale`: veri setindeki ham değerin grafikte çarpılacağı katsayı (Jitter oran → %).
  */
 const METRICS = {
-  combined: { label: 'Birleşik skor', unit: '', digits: 0, risk: true, hint: 'Tüm testlerin ağırlıklı birleşimi ve ses riski. Yüksek değer = daha belirgin bulgu.' },
-  voice: { label: 'Ses riski', unit: '%', digits: 1, risk: true, hint: 'Ses modelinin Parkinson sınıfı olasılığı (%).' },
-  fo: { label: 'Fo (Hz)', unit: ' Hz', digits: 1, ref: 'Fo_Hz', hint: 'Ortalama temel frekans (perde). Parkinson grubunda ortalama daha düşüktür.' },
+  combined: { label: 'Birleşik skor', unit: '', digits: 0, risk: true, hint: 'Testlerin ağırlıklı birleşimi. Yalnızca aynı türdeki oturumlar karşılaştırılır. Yüksek değer = daha belirgin bulgu.' },
+  voice: { label: 'Ses riski', unit: '%', digits: 1, risk: true, hint: 'Ses modelinin Parkinson sınıfı olasılığı (%). Güvenilir olmayan ölçümler gösterilmez.' },
+  fo: { label: 'Fo (Hz)', unit: ' Hz', digits: 1, ref: 'Fo_Hz', hint: 'Ortalama temel frekans (perde). Büyük ölçüde cinsiyete bağlıdır; kendi değerinizin zaman içindeki değişimine bakın.' },
   jitter: { label: 'Jitter', unit: '%', digits: 3, ref: 'Jitter', scale: 100, hint: 'Perdenin döngüden döngüye düzensizliği (%). Yüksek değer = daha titrek ses.' },
   hnr: { label: 'HNR', unit: ' dB', digits: 1, ref: 'HNR', hint: 'Harmonik/gürültü oranı. Düşük değer = daha nefesli, pürüzlü ses.' },
 }
@@ -30,7 +31,7 @@ function metricValue(key, s) {
     case 'combined':
       return s.combined?.score ?? null
     case 'voice':
-      return s.voice ? +(s.voice.proba * 100).toFixed(1) : null
+      return s.voice && s.voice.reliable !== false ? +(s.voice.proba * 100).toFixed(1) : null
     case 'fo':
       return f ? +f.Fo_Hz.toFixed(2) : null
     case 'jitter':
@@ -53,8 +54,12 @@ export default function TrendChart({ sessions }) {
   const [metric, setMetric] = useState('combined')
   const m = METRICS[metric]
 
-  const { data, xDomain, yDomain, refs } = useMemo(() => {
+  const { data, xDomain, yDomain, refs, kind } = useMemo(() => {
+    // Birleşik skor yalnızca aynı test bileşimine sahip oturumlar arasında anlamlıdır: en son skorlu oturumun türü seçilir
+    const latest = metric === 'combined' ? [...sessions].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find((s) => s.combined) : null
+    const kind = latest?.kind ?? null
     const rows = [...sessions]
+      .filter((s) => !kind || s.kind === kind)
       .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
       .map((s) => ({
         t: new Date(s.createdAt).getTime(),
@@ -81,7 +86,7 @@ export default function TrendChart({ sessions }) {
       const p = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1
       yDomain = [Math.max(0, lo - p), hi + p]
     }
-    return { data: rows, xDomain, yDomain, refs }
+    return { data: rows, xDomain, yDomain, refs, kind }
   }, [sessions, metric, m])
 
   const valueFmt = (v) => `${fmt(v, m.digits)}${m.unit}`
@@ -91,7 +96,10 @@ export default function TrendChart({ sessions }) {
       <div className="mb-4 overflow-x-auto">
         <Segmented options={OPTIONS} value={metric} onChange={setMetric} />
       </div>
-      <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">{m.hint}</p>
+      <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+        {m.hint}
+        {kind && ` Gösterilen tür: ${KIND_LABELS[kind]}.`}
+      </p>
       {data.length === 0 ? (
         <div className="grid h-72 place-items-center rounded-2xl border border-dashed border-slate-300 text-sm text-slate-500 dark:border-slate-700">
           Bu ölçüt için henüz kayıt yok. Ses analizi içeren bir test yapın.

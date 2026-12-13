@@ -56,7 +56,6 @@ function Consent({ onStart }) {
   const { profile, setProfile } = useAppData()
   const [agree, setAgree] = useState(false)
   const [birthYear, setBirthYear] = useState(profile.birthYear)
-  const [sex, setSex] = useState(profile.sex)
   const validYear = !birthYear || (Number(birthYear) >= 1900 && Number(birthYear) <= CURRENT_YEAR)
 
   return (
@@ -87,16 +86,6 @@ function Consent({ onStart }) {
             <input id="by" type="number" inputMode="numeric" className="input" placeholder="Örn. 1958" value={birthYear} onChange={(e) => setBirthYear(e.target.value)} />
             {!validYear && <p className="mt-1 text-xs text-rose-600">1900 ile {CURRENT_YEAR} arasında bir yıl girin.</p>}
           </div>
-          <div>
-            <label className="label" htmlFor="sex">
-              Cinsiyet <span className="font-normal text-slate-400">(isteğe bağlı)</span>
-            </label>
-            <select id="sex" className="input" value={sex} onChange={(e) => setSex(e.target.value)}>
-              <option value="">Belirtmek istemiyorum</option>
-              <option value="kadın">Kadın</option>
-              <option value="erkek">Erkek</option>
-            </select>
-          </div>
         </div>
       </Card>
       <div className="space-y-4 lg:col-span-2">
@@ -115,7 +104,7 @@ function Consent({ onStart }) {
             iconRight={ArrowRight}
             disabled={!agree || !validYear}
             onClick={() => {
-              setProfile((p) => ({ ...p, birthYear, sex }))
+              setProfile((p) => ({ ...p, birthYear }))
               onStart()
             }}
           >

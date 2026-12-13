@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Activity, AudioLines, Info, Radar as RadarIcon, Waves } from 'lucide-react'
+import { Activity, AlertTriangle, AudioLines, Info, Radar as RadarIcon, Waves } from 'lucide-react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import dataset from '../../data/dataset.json'
 import { FEATURE_INFO, MFCC_INFO } from '../../data/content'
@@ -7,8 +7,12 @@ import { COLORS, axisProps, fmt, gridProps, tooltipProps } from '../charts/chart
 import { Badge, Card, CardTitle } from '../ui/ui'
 import { cx } from '../../lib/cx'
 import { num } from '../../lib/format'
+import { MODEL } from '../../lib/predictor'
 
-const BASIC = ['Fo_Hz', 'Jitter', 'Shimmer', 'HNR', 'NHR', 'meanIntensity']
+/** Modelin kullandığı temel ölçümler (ses şiddeti, mikrofon uzaklığına bağlı olduğu için modelde yok). */
+const BASIC = ['Fo_Hz', 'Jitter', 'Shimmer', 'HNR', 'NHR'].filter((k) => MODEL.features.includes(k))
+
+const featureName = (k) => (k.startsWith('MFCC_') ? `MFCC ${k.slice(5)}` : FEATURE_INFO[k]?.label ?? k)
 
 /**
  * Değerin sağlıklı ve Parkinson gruplarına göre konumunu yorumlar.
@@ -45,7 +49,14 @@ function FeatureRow({ k, value, i }) {
           <p className="font-mono text-lg font-bold text-slate-900 dark:text-white">
             {fmt(value, info.digits)} <span className="text-xs font-medium text-slate-500">{info.unit}</span>
           </p>
-          <Badge color={near === 'healthy' ? 'emerald' : 'rose'}>{near === 'healthy' ? 'Sağlıklı gruba yakın' : 'Parkinson grubuna yakın'}</Badge>
+          {k === 'Fo_Hz' ? (
+            // Temel frekans büyük ölçüde cinsiyete bağlıdır; veri setindeki grup farkı cinsiyet oranından da gelir
+            <Badge color="slate" title="Kadın sesleri erkeklerden belirgin biçimde daha yüksektir; bu yüzden tek başına yorumlanmaz">
+              Cinsiyete bağlı · yorumlanmaz
+            </Badge>
+          ) : (
+            <Badge color={near === 'healthy' ? 'emerald' : 'rose'}>{near === 'healthy' ? 'Sağlıklı ortalamaya daha yakın' : 'Parkinson ortalamasına daha yakın'}</Badge>
+          )}
         </div>
       </div>
       {/* Referans çubuğu: veri setinin %5–%95 aralığı */}
@@ -98,6 +109,19 @@ export default function VoiceResult({ voice }) {
 
   return (
     <div className="space-y-6">
+      {voice.reliable === false && (
+        <div role="alert" className="flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <div>
+            <p className="font-bold">Bu ölçüm güvenilir değil, skora katılmadı</p>
+            <p className="mt-1 leading-relaxed">
+              {(voice.outOfRange ?? []).map((o) => featureName(o.feature)).join(', ') || 'Bazı özellikler'} değeri modelin eğitildiği kayıtların aralığının çok
+              dışında. Böyle bir girdide model gerçek bir tahmin yapamaz, varsayılan bir değer döndürür. Sessiz bir ortamda, mikrofona 15–20 cm uzaklıkta, sabit ve rahat bir
+              &quot;Aaaa&quot; ile tekrar deneyin.
+            </p>
+          </div>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardTitle icon={RadarIcon} sub="Dışa doğru büyüme = Parkinson ile ilişkili yön (z-skoru)">
@@ -148,7 +172,7 @@ export default function VoiceResult({ voice }) {
 
       <Card>
         <CardTitle icon={Waves} sub="Sizin değeriniz (mavi nokta), veri setindeki sağlıklı (yeşil) ve Parkinson (kırmızı) grup ortalamalarıyla karşılaştırılır">
-          6 temel akustik ölçüm
+          {BASIC.length} temel akustik ölçüm
         </CardTitle>
         <div className="grid gap-4 md:grid-cols-2">
           {BASIC.map((k, i) => (
@@ -180,8 +204,9 @@ export default function VoiceResult({ voice }) {
       <div className={cx('flex gap-3 rounded-2xl p-4 text-sm', 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300')}>
         <Info className="mt-0.5 size-4.5 shrink-0" />
         <p>
-          Kaynak: <strong>{voice.sourceLabel}</strong> · {num(voice.duration)} sn · {voice.voicedFrames} sesli çerçeve · Model karar değeri {fmt(voice.decision, 3)}. Ölçümler
-          profesyonel kayıt cihazlarıyla toplanmış veri setine göre yorumlanır; telefon ve dizüstü mikrofonları özellikle ses şiddeti ve MFCC değerlerini farklı ölçebilir.
+          Kaynak: <strong>{voice.sourceLabel}</strong> · {num(voice.duration)} sn · {voice.voicedFrames} sesli çerçeve · Model karar değeri {fmt(voice.decision, 3)}. Model,
+          mikrofon uzaklığından etkilenmeyen {MODEL.features.length} özellik kullanır (ses şiddeti ve MFCC 0 kullanılmaz). Ölçümler klinik ortamda toplanmış bir veri setiyle
+          karşılaştırılır; tarayıcıdaki ölçüm yöntemi veri setindekinin bir yaklaşımıdır ve cihazdan cihaza farklılık gösterebilir.
         </p>
       </div>
     </div>

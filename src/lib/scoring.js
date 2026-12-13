@@ -1,6 +1,11 @@
 /**
  * Skor hesapları.
  *
+ * ÖNEMLİ: Birleşik skor, kalibre edilmiş bir model olasılığı (ses) ile doğrulanmamış sezgisel
+ * puanları (spiral, parmak vurma, anket) ağırlıklı ortalamayla bir araya getirir. Ağırlıklar ve
+ * 35/60 eşikleri bu proje için seçilmiş tasarım kararlarıdır, klinik bir kaynaktan gelmez.
+ * Bu yüzden arayüz birleşik skoru her zaman test bazındaki skorlarla birlikte gösterir.
+ *
  * - Ses testi: SVC modelinin Parkinson sınıfı olasılığı (veriyle eğitilmiş, metrikleri "Model" sayfasında).
  * - Spiral, parmak vurma ve anket: literatürdeki bilinen belirtilere dayanan SEZGİSEL (heuristic)
  *   ölçümlerdir; klinik olarak doğrulanmamıştır. Eşikler `THRESHOLDS` içinde açıkça tanımlıdır.
@@ -8,7 +13,11 @@
  * Bütün skorlar 0–100 aralığındadır; yüksek değer = Parkinson ile ilişkili bulguların daha belirgin olması.
  */
 
+/** Birleşik skor ağırlıkları (tasarım kararı: veriyle eğitilmiş tek test olan sese en yüksek ağırlık). */
 export const WEIGHTS = { voice: 0.45, survey: 0.25, spiral: 0.15, tapping: 0.15 }
+
+/** Hangi skorun eğitilmiş bir modelden, hangisinin sezgisel kurallardan geldiği. */
+export const PART_SOURCE = { voice: 'model', survey: 'heuristic', spiral: 'heuristic', tapping: 'heuristic' }
 
 export const LEVELS = [
   { max: 35, key: 'low', label: 'Düşük', color: 'var(--color-risk-low)', tw: 'emerald' },
@@ -79,10 +88,13 @@ export function combineScores(parts) {
   }
 }
 
-/** Bir oturumun alt skorlarını tek nesnede toplar. */
+/**
+ * Bir oturumun alt skorlarını tek nesnede toplar.
+ * Eğitim verisinin aralığı dışında kalan (reliable === false) ses ölçümü skora katılmaz.
+ */
 export function sessionParts(s) {
   return {
-    voice: s.voice ? Math.round(s.voice.proba * 100) : null,
+    voice: s.voice && s.voice.reliable !== false && Number.isFinite(s.voice.proba) ? Math.round(s.voice.proba * 100) : null,
     survey: s.survey?.score ?? null,
     spiral: s.spiral?.score ?? null,
     tapping: s.tapping?.score ?? null,
@@ -100,10 +112,10 @@ export const PART_LABELS = {
 export function adviceFor(levelKey) {
   switch (levelKey) {
     case 'high':
-      return 'Ölçümlerinizde Parkinson ile ilişkilendirilen bulgular belirgin görünüyor. Bu bir tanı değildir; ancak bir nöroloji uzmanına danışmanızı öneririz. Sonuç raporunu yazdırıp doktorunuza götürebilirsiniz.'
+      return 'Bu taramada Parkinson ile ilişkilendirilen bulgular belirgin çıktı. Bu bir tanı değildir: ses modeli daha önce görmediği kişilerde yaklaşık %70 doğruluğa sahiptir, diğer testler ise sezgiseldir. Belirtileriniz varsa bir nöroloji uzmanına danışın; raporu yazdırıp götürebilirsiniz.'
     case 'mid':
-      return 'Bazı ölçümler sınırda. Ortam gürültüsü, mikrofon kalitesi, yorgunluk veya soğuk algınlığı sonuçları etkileyebilir. Birkaç gün arayla testi tekrarlayın; belirtileriniz sürüyorsa bir uzmana danışın.'
+      return 'Bazı ölçümler sınırda. Ortam gürültüsü, mikrofon, yorgunluk, soğuk algınlığı veya kullandığınız cihaz sonucu etkileyebilir. Birkaç gün arayla aynı cihazla tekrarlayın; belirtileriniz sürüyorsa bir uzmana danışın.'
     default:
-      return 'Ölçümleriniz sağlıklı referans aralığıyla uyumlu görünüyor. Düzenli takip için testi aylık olarak tekrarlayabilirsiniz. Yeni bir belirti fark ederseniz doktorunuza danışın.'
+      return 'Bu taramada belirgin bir bulgu çıkmadı. Bu, hastalığın olmadığı anlamına gelmez: tarama araçları erken evreyi kaçırabilir. Yeni bir belirti fark ederseniz doktorunuza danışın.'
   }
 }

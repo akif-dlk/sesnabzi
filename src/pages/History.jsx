@@ -30,6 +30,7 @@ import { COLORS, axisProps, gridProps, tooltipProps } from '../components/charts
 import ActivityHeatmap from '../components/history/ActivityHeatmap'
 import TrendChart from '../components/history/TrendChart'
 import { buildDemoSessions } from '../components/history/demoData'
+import { predictor } from '../lib/predictor'
 import { KIND_META, PART_SHORT, dayKey, formatDateLong, formatDateTime, kindMeta, mean, relativeTime } from '../components/history/sessionMeta'
 import { Page } from '../components/layout/Layout'
 import { Badge, Button, Card, CardTitle, Disclaimer, EmptyState, Modal, PageHeader, RiskBadge, Segmented, StatCard } from '../components/ui/ui'
@@ -74,13 +75,14 @@ const capitalize = (s) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1)
 function KpiCards({ sessions }) {
   const scored = sessions.filter((s) => s.combined)
   const last = scored[0]
-  const prev = scored[1]
+  // Farklı türdeki oturumların birleşik skorları aynı testleri içermez: yalnızca aynı türle karşılaştırılır
+  const prev = last ? scored.find((s) => s !== last && s.kind === last.kind) : null
   const delta = last && prev ? last.combined.score - prev.combined.score : null
-  const voiceVals = sessions.filter((s) => s.voice).map((s) => s.voice.proba * 100)
+  const voiceVals = sessions.map((s) => sessionParts(s).voice).filter((v) => v != null)
   const avgVoice = mean(voiceVals)
   const fullCount = sessions.filter((s) => s.kind === 'full').length
 
-  let trendHint = 'Karşılaştırma için ikinci ölçüm gerekli'
+  let trendHint = 'Karşılaştırma için aynı türde ikinci ölçüm gerekli'
   if (delta != null) {
     const [Icon, cls, text] =
       delta > 0
@@ -347,7 +349,7 @@ export default function History() {
   const demoCount = useMemo(() => sessions.filter((s) => s.demo).length, [sessions])
 
   const loadDemo = () => {
-    const demo = buildDemoSessions()
+    const demo = buildDemoSessions(new Date(), predictor)
     demo.forEach((d) => addSession(d))
     toast(`${demo.length} örnek oturum yüklendi.`, 'success')
   }

@@ -1,4 +1,4 @@
-import { AlertTriangle, Database, Download, HardDrive, KeyRound, Monitor, Moon, Palette, RotateCcw, Save, Settings, ShieldCheck, Sun, Timer, Trash2, Upload, UserRound } from 'lucide-react'
+import { AlertTriangle, Database, Download, HardDrive, KeyRound, Monitor, Moon, Palette, RotateCcw, Save, Settings, ShieldCheck, Sparkles, Sun, Timer, Trash2, Upload, UserRound } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Page } from '../components/layout/Layout'
 import { Badge, Button, Card, CardTitle, Disclaimer, Modal, PageHeader, Progress, Reveal, Segmented } from '../components/ui/ui'
@@ -8,13 +8,6 @@ import { useToast } from '../context/ToastContext'
 import { STORAGE_KEYS, buildBackup, downloadFile, parseBackup, storageUsageKb } from '../lib/storage'
 
 const CURRENT_YEAR = new Date().getFullYear()
-
-const SEX_OPTIONS = [
-  { value: '', label: 'Seçiniz' },
-  { value: 'kadın', label: 'Kadın' },
-  { value: 'erkek', label: 'Erkek' },
-  { value: 'belirtmek istemiyorum', label: 'Belirtmek istemiyorum' },
-]
 
 const HAND_OPTIONS = [
   { value: 'sağ', label: 'Sağ el' },
@@ -27,6 +20,11 @@ const THEME_OPTIONS = [
   { value: 'dark', label: 'Koyu' },
 ]
 
+const MOTION_OPTIONS = [
+  { value: 'off', label: 'Kapalı' },
+  { value: 'on', label: 'Açık' },
+]
+
 const RECORD_OPTIONS = [3, 5, 7, 10].map((s) => ({ value: s, label: `${s} sn` }))
 
 /** LocalStorage anahtarlarının kullanıcıya açıklaması. */
@@ -34,7 +32,6 @@ const KEY_INFO = {
   sessions: 'Test oturumları ve sonuçları',
   profile: 'Profil bilgileriniz',
   settings: 'Tema ve kayıt ayarları',
-  onboarding: 'Tanıtım ekranının görülme durumu',
 }
 
 /** Tarayıcıların LocalStorage için ayırdığı yaklaşık kota (KB). */
@@ -66,7 +63,6 @@ function ProfileForm({ profile, onSave }) {
   const [form, setForm] = useState(() => ({
     name: profile.name ?? '',
     birthYear: profile.birthYear === '' || profile.birthYear == null ? '' : String(profile.birthYear),
-    sex: profile.sex ?? '',
     hand: profile.hand || 'sağ',
     notes: profile.notes ?? '',
   }))
@@ -82,7 +78,6 @@ function ProfileForm({ profile, onSave }) {
   const dirty =
     form.name !== (profile.name ?? '') ||
     form.birthYear !== (profile.birthYear === '' || profile.birthYear == null ? '' : String(profile.birthYear)) ||
-    form.sex !== (profile.sex ?? '') ||
     form.hand !== (profile.hand || 'sağ') ||
     form.notes !== (profile.notes ?? '')
 
@@ -100,7 +95,6 @@ function ProfileForm({ profile, onSave }) {
     onSave({
       name: form.name.trim(),
       birthYear: form.birthYear.trim() === '' ? '' : Number(form.birthYear),
-      sex: form.sex,
       hand: form.hand,
       notes: form.notes.trim(),
     })
@@ -110,7 +104,6 @@ function ProfileForm({ profile, onSave }) {
     setForm({
       name: profile.name ?? '',
       birthYear: profile.birthYear === '' || profile.birthYear == null ? '' : String(profile.birthYear),
-      sex: profile.sex ?? '',
       hand: profile.hand || 'sağ',
       notes: profile.notes ?? '',
     })
@@ -155,19 +148,6 @@ function ProfileForm({ profile, onSave }) {
             {...invalid('birthYear')}
           />
           {err('birthYear') || (age != null && <p className="mt-1.5 text-xs text-slate-500">Yaş: yaklaşık {age}</p>)}
-        </div>
-        <div>
-          <label htmlFor={`${uid}-sex`} className="label">
-            Cinsiyet
-          </label>
-          <select id={`${uid}-sex`} className="input" value={form.sex} onChange={set('sex')}>
-            {SEX_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1.5 text-xs text-slate-500">Ses perdesi cinsiyete göre farklılık gösterdiğinden yorumlamada yardımcı olur.</p>
         </div>
         <fieldset>
           <legend className="label">Baskın el</legend>
@@ -341,6 +321,14 @@ export default function SettingsPage() {
             <div className="divide-y divide-slate-200 dark:divide-slate-800">
               <SettingRow icon={themeValue === 'dark' ? Moon : themeValue === 'light' ? Sun : Monitor} title="Tema" desc="Sistem seçeneği işletim sisteminizin açık/koyu tercihini izler.">
                 <Segmented options={THEME_OPTIONS} value={themeValue} onChange={setTheme} />
+              </SettingRow>
+              <SettingRow icon={Sparkles} title="Hareketi azalt" desc="Sayfa geçişleri, gösterge ibresi ve beliren bölüm animasyonlarını kapatır. İşletim sisteminizde hareket azaltma açıksa zaten uygulanır.">
+                <Segmented
+                  options={MOTION_OPTIONS}
+                  value={settings.reduceMotion ? 'on' : 'off'}
+                  onChange={(v) => setSettings((st) => ({ ...st, reduceMotion: v === 'on' }))}
+                  label="Hareketi azalt"
+                />
               </SettingRow>
               <SettingRow icon={Timer} title="Ses kayıt süresi" desc="Ses testinde 'aaa' sesinin kaydedileceği süre. 5 saniye önerilir; daha uzun kayıt daha kararlı ölçüm sağlar.">
                 <Segmented options={RECORD_OPTIONS} value={settings.recordSeconds} onChange={setRecord} />
