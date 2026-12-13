@@ -26,24 +26,28 @@ export function checkSupport() {
  * @returns {Promise<{ analyser: AnalyserNode, sampleRate: number, stop: () => Promise<{samples: Float32Array, sampleRate: number}>, cancel: () => void }>}
  */
 export async function startRecording() {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      channelCount: 1,
-      // Tarayıcının otomatik ses işlemleri ölçümleri değiştirir; kapatılır
-      echoCancellation: false,
-      noiseSuppression: false,
-      autoGainControl: false,
-    },
-  })
+  // Ses bağlamı, kullanıcının tıklamasıyla aynı eş zamanlı adımda (ilk await'ten önce) oluşturulur.
+  // iOS Safari, bir kullanıcı hareketi dışında oluşturulan AudioContext'i askıda bırakabilir.
   const AC = window.AudioContext || window.webkitAudioContext
-  let ctx
+  const ctx = new AC()
+  const resumed = ctx.resume().catch(() => {})
+  let stream
   try {
-    ctx = new AC()
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        channelCount: 1,
+        // Tarayıcının otomatik ses işlemleri ölçümleri değiştirir; kapatılır
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+      },
+    })
     await ctx.audioWorklet.addModule(workletUrl)
+    await resumed
   } catch (err) {
     // Kurulum başarısızsa mikrofon açık kalmasın, ses bağlamı kapansın
-    stream.getTracks().forEach((t) => t.stop())
-    ctx?.close().catch(() => {})
+    stream?.getTracks().forEach((t) => t.stop())
+    ctx.close().catch(() => {})
     throw err
   }
 
