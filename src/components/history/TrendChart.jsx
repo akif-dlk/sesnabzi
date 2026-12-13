@@ -18,8 +18,8 @@ const currentModel = (s) => s.voice?.modelVersion === MODEL.version
  * - `scale`: veri setindeki ham değerin grafikte çarpılacağı katsayı (Jitter oran → %).
  */
 const METRICS = {
-  combined: { label: 'Birleşik skor', unit: '', digits: 0, risk: true, hint: `Testlerin ağırlıklı birleşimi. Yalnızca aynı türdeki oturumlar karşılaştırılır. Yüksek değer = daha belirgin bulgu. Art arda ölçümler arasında ${Math.round(MDC)} puanın altındaki oynama ölçüm gürültüsü içindedir.` },
-  voice: { label: 'Ses skoru', unit: '', digits: 0, risk: true, hint: `Ses modelinin skoru (0–100). Bir hastalık olasılığı değildir. Güvenilir olmayan ölçümler gösterilmez. Aynı kişinin art arda kayıtları ${Math.round(MDC)} puana kadar farklı çıkabilir.` },
+  combined: { label: 'Birleşik skor', unit: '', digits: 0, risk: true, hint: `Testlerin ağırlıklı birleşimi. Yalnızca aynı türdeki oturumlar karşılaştırılır. Yüksek değer = daha belirgin bulgu. Birleşik skorun tekrar ölçüm gürültüsü ölçülmedi; küçük farkları değişim olarak yorumlamayın.` },
+  voice: { label: 'Ses skoru', unit: '', digits: 0, risk: true, hint: `Ses modelinin skoru (0–100). Bir hastalık olasılığı değildir. Güvenilir olmayan ölçümler gösterilmez. Aynı kişinin art arda iki kaydı arasındaki farkların %95'i ${Math.round(MDC)} puanın altındadır; daha büyük farklar da görülebilir.` },
   fo: { label: 'Fo (Hz)', unit: ' Hz', digits: 1, ref: 'Fo_Hz', hint: 'Ortalama temel frekans (perde). Büyük ölçüde cinsiyete bağlıdır; kendi değerinizin zaman içindeki değişimine bakın.' },
   jitter: { label: 'Jitter', unit: '%', digits: 3, ref: 'Jitter', scale: 100, hint: 'Perdenin döngüden döngüye düzensizliği (%). Yüksek değer = daha titrek ses.' },
   hnr: { label: 'HNR', unit: ' dB', digits: 1, ref: 'HNR', hint: 'Harmonik/gürültü oranı. Düşük değer = daha nefesli, pürüzlü ses.' },

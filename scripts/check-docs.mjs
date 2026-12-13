@@ -3,7 +3,9 @@
  * aynı olduğunu kontrol eder. Model yeniden eğitilip belge güncellenmezse `npm run check` başarısız olur.
  * (Tur 2 değerlendirmesinde belgelerde eski model sayıları kalmıştı; bu betik o hatayı önlemek için.)
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const model = JSON.parse(readFileSync(new URL('../src/data/model.json', import.meta.url), 'utf8'))
 const m = model.metrics
@@ -50,6 +52,10 @@ const beklenen = [
   ['README', readme, `kişi içi standart sapma ${dec(rt.sd, 1)} puan`],
   ['README', readme, `${rt.speakers} kişiden ${rt.speakersCrossingBand}'`],
   ['README', readme, `en az **${Math.round(rt.mdc95)} puan**`],
+  ['README', readme, `${Math.round(rt.maxRange)} puana kadar fark`],
+  ['README', readme, `kişi düzeyinde AUC ${dec(rt.speakerMeanAuc)} (tek kayıtta ${dec(rt.recordAuc)})`],
+  ['README', readme, `kişilerin %${Math.round((100 * rt.speakersCrossingBand) / rt.speakers)}'inde`],
+  ['README', readme, `kapsıyor (${dec(m.bands.mid.lrLow)}–${dec(m.bands.mid.lrHigh)})`],
   ['YAPAY_ZEKA_KULLANIMI', yz, `${model.svm.supportVectors.length} destek vektörü`],
   ['YAPAY_ZEKA_KULLANIMI', yz, `${m.testSize} test örneğinde`],
 ]
@@ -62,6 +68,32 @@ for (const [dosya, metin, parca] of beklenen) {
     hata++
   }
 }
+
+// Tek yönlü denetim bayat sayının belgede kalmasını yakalamıyordu (tur 4, bulgu 10).
+// Önceki turlarda düzeltilmiş ifadeler README'de ve kaynak kodda (yorumlar dahil) bir daha geçmemeli.
+// (YZ belgesi ve değerlendirme belgesi bu değerleri tarihçe olarak anar; onlar taranmaz.)
+const yasakli = [
+  ['~7,5 puan', "tekrar ölçüm SD'si 10,9"],
+  ['41 birim', 'test sayısı belgelerde yazılmıyor'],
+  ['0,003', 'doğrulama farkı belgelerde yazılmıyor'],
+  ['puana kadar farklı çıkabilir', 'MDC bir üst sınır değil'],
+  ['10 ms çerçevelerden hesaplanan bir yaklaşım', 'Jitter/Shimmer artık döngü bazlı'],
+]
+const tara = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? tara(join(dir, e.name)) : /\.(jsx?|mjs)$/.test(e.name) && !e.name.endsWith('.json') ? [join(dir, e.name)] : [],
+  )
+const kokDizin = fileURLToPath(new URL('..', import.meta.url))
+const kaynaklar = [['README.md', readme], ...tara(join(kokDizin, 'src')).map((f) => [relative(kokDizin, f), readFileSync(f, 'utf8')])]
+for (const [ifade, neden] of yasakli) {
+  for (const [ad, metin] of kaynaklar) {
+    if (metin.includes(ifade)) {
+      console.log(`✗ ${ad}: bayat ifade "${ifade}" (${neden})`)
+      hata++
+    }
+  }
+}
+if (!hata) console.log(`✔ ${yasakli.length} bayat ifade README ve src içinde geçmiyor`)
 if (hata) {
   console.error(`\n${hata} sayı belgelerde güncel değil (kaynak: src/data/model.json).`)
   process.exit(1)

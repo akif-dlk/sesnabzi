@@ -97,7 +97,9 @@ function KpiCards({ sessions }) {
         ? [TrendingUp, 'text-rose-600 dark:text-rose-400', `+${delta} puan (önceki ${pair.combinedPrev})`]
         : kind === 'down'
           ? [TrendingDown, 'text-emerald-600 dark:text-emerald-400', `${delta} puan (önceki ${pair.combinedPrev})`]
-          : [Minus, 'text-slate-500', `${delta > 0 ? '+' : ''}${delta} puan · ölçüm gürültüsü içinde`]
+          : kind === 'noise'
+            ? [Minus, 'text-slate-500', `${delta > 0 ? '+' : ''}${delta} puan · ölçüm gürültüsü içinde`]
+            : [Minus, 'text-slate-500', `${delta > 0 ? '+' : ''}${delta} puan (önceki ${pair.combinedPrev}) · tekrar ölçüm gürültüsü bilinmiyor`]
     trendHint = (
       <span className={cx('inline-flex items-center gap-1 font-semibold', cls)}>
         <Icon className="size-3.5" aria-hidden />

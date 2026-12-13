@@ -15,6 +15,7 @@ import { KIND_LABELS, TEST_BY_KEY } from '../data/tests'
 import { PART_LABELS, PART_SOURCE, adviceFor, combineScores, levelOf, sessionParts } from '../lib/scoring'
 import { MDC, changeKind, comparablePair } from '../lib/change'
 import { MODEL } from '../lib/predictor'
+import metrics from '../data/metrics.json'
 
 const SECTION = {
   voice: VoiceResult,
@@ -26,7 +27,7 @@ const SECTION = {
 const DELTA_TITLE = {
   up: 'Önceki aynı türdeki teste göre ölçüm gürültüsünden büyük bir artış',
   down: 'Önceki aynı türdeki teste göre ölçüm gürültüsünden büyük bir azalış',
-  noise: `Ölçüm gürültüsü içinde: aynı kişinin art arda kayıtları ${Math.round(MDC)} puana kadar farklı çıkabilir`,
+  noise: `Ölçüm gürültüsü içinde: aynı kişinin art arda iki kaydı arasındaki farkların %95'i ${Math.round(MDC)} puanın altındadır`,
   unknown: 'Bu sezgisel testin tekrar ölçüm gürültüsü bilinmiyor; küçük farkları değişim olarak yorumlamayın',
 }
 
@@ -43,6 +44,22 @@ function Delta({ part, now, prev }) {
       {d > 0 ? '+' : ''}
       {d}
     </span>
+  )
+}
+
+const RT = metrics.retest
+
+/**
+ * Tek ölçümün kararsızlığı (tur 4, bulgu 3): aynı oturumdaki 3 klinik kaydın kişilerin ~%31'inde
+ * farklı bantlara düştüğü kullanıcıya söylenir.
+ */
+function SingleMeasureNote() {
+  return (
+    <p className="mt-4 max-w-sm rounded-xl bg-slate-50 px-3 py-2 text-center text-xs leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-400">
+      <strong className="text-slate-700 dark:text-slate-300">Tek ölçüm kararlı değildir.</strong> Klinik veri setinde aynı oturumda alınan üç kayıt,{' '}
+      {RT.speakers} kişiden {RT.speakersCrossingBand} kişide (%{Math.round((100 * RT.speakersCrossingBand) / RT.speakers)}) farklı bantlara düştü. Sonuç bir bant
+      sınırına yakınsa testi aynı gün iki kez daha tekrarlayın.
+    </p>
   )
 }
 
@@ -123,7 +140,9 @@ export default function Result() {
               label={combined.contributions.length > 1 ? 'Birleşik skor' : PART_LABELS[combined.contributions[0].key]}
               sub={`Testlerin %${combined.coverage} ağırlığı tamamlandı`}
             />
-          ) : (
+          ) : null}
+          {combined && parts.voice != null && <SingleMeasureNote />}
+          {!combined && (
             <div className="py-10 text-center">
               <AlertTriangle className="mx-auto size-10 text-amber-500" aria-hidden />
               <p className="mt-3 text-lg font-bold text-slate-900 dark:text-white">Skor hesaplanamadı</p>
@@ -189,7 +208,7 @@ export default function Result() {
           {combined && combined.contributions.length > 1 && (
             <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               Birleşik skor, test skorlarının ağırlıklı ortalamasıdır. Ağırlıklar ve Düşük/Orta/Yüksek eşikleri (35 ve 60) bu proje için seçilmiş tasarım kararlarıdır; klinik bir
-              kaynaktan gelmez.
+              kaynaktan gelmez. Bantların ne anlama geldiği (olabilirlik oranları, Model sayfası) yalnızca ses skoru için verilerle sınandı; birleşik skor için sınanmadı.
             </p>
           )}
         </Card>

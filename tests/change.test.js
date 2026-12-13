@@ -4,18 +4,22 @@ import { MDC, changeKind, comparablePair } from '../src/lib/change'
 
 const voice = (proba, modelVersion) => ({ proba, reliable: true, modelVersion })
 
-describe('changeKind (tur 3 bulgu 4)', () => {
-  it('eşik verilerden gelir ve kişi içi gürültüden büyüktür', () => {
+describe('changeKind (tur 3 bulgu 4, tur 4 bulgu 4)', () => {
+  it('eşik metrics.json\'daki tekrar ölçüm MDC95\'idir', () => {
     expect(MDC).toBe(metrics.retest.mdc95)
-    expect(MDC).toBeGreaterThan(metrics.retest.sd)
   })
-  it('gürültü altındaki değişim renklendirilmez', () => {
+  it('ses skorunda gürültü altındaki değişim renklendirilmez, üstündeki yönüyle renklendirilir', () => {
     expect(changeKind('voice', 3)).toBe('noise')
+    expect(changeKind('voice', -(MDC - 0.5))).toBe('noise')
     expect(changeKind('voice', Math.ceil(MDC))).toBe('up')
-    expect(changeKind('combined', -Math.ceil(MDC))).toBe('down')
+    expect(changeKind('voice', -Math.ceil(MDC))).toBe('down')
+  })
+  it('birleşik skorun tekrar ölçüm gürültüsü bilinmediği için büyük farklar bile "unknown"', () => {
+    expect(changeKind('combined', -60)).toBe('unknown')
+    expect(changeKind('combined', 2)).toBe('unknown')
   })
   it('sezgisel testlerde tekrar ölçüm gürültüsü bilinmediği için "unknown"', () => {
-    expect(changeKind('survey', 40)).toBe('unknown')
+    for (const k of ['survey', 'spiral', 'tapping']) expect(changeKind(k, 40)).toBe('unknown')
   })
 })
 

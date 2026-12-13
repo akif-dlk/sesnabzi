@@ -316,7 +316,9 @@ export function BandTable() {
           <p>
             <strong className="text-slate-600 dark:text-slate-300">Tekrar ölçüm:</strong> Aynı kişinin aynı oturumdaki 3 kaydının skorları ortalama {fmt(rt.sd, 1)} puan
             (standart sapma) oynuyor; {rt.speakers} kişiden {rt.speakersCrossingBand} kişide üç kayıt farklı bantlara düşüyor. İki ölçüm arasındaki farkın gerçek bir
-            değişim sayılması için en az {fmt(rt.mdc95, 0)} puan olması gerekir; uygulama daha küçük farkları &quot;ölçüm gürültüsü içinde&quot; diye gösterir.
+            değişim sayılması için en az {fmt(rt.mdc95, 0)} puan olması gerekir; uygulama daha küçük farkları &quot;ölçüm gürültüsü içinde&quot; diye gösterir. Bu bir üst
+            sınır değildir: aynı kişinin kayıtları arasında {fmt(rt.maxRange, 0)} puana kadar fark görüldü. Üç kaydın ortalaması alınınca kişi düzeyinde AUC{' '}
+            {fmt(rt.speakerMeanAuc, 2)} (tek kayıtta {fmt(rt.recordAuc, 2)}): tekrar, ayırt ediciliği pek artırmaz ama sonucu kararlı hâle getirir.
           </p>
         )}
       </div>
