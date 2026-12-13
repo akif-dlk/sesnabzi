@@ -20,6 +20,16 @@ const EMPTY_STATS = { points: 0, duration: 0, turns: 0, lifts: 0 }
 
 const isDark = () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
 
+/** Kullanıcı çizgisinin renk geçişi (bileşenin durumuna bağlı değil). */
+const strokeStyle = (ctx, size) => {
+  const c = size / 2
+  const g = ctx.createRadialGradient(c, c, 0, c, c, size * SPIRAL_TEMPLATE.maxRadius)
+  g.addColorStop(0, '#6366f1')
+  g.addColorStop(0.55, '#a855f7')
+  g.addColorStop(1, '#14b8a6')
+  return g
+}
+
 /**
  * Spiral çizim testi: kullanıcı ekrandaki Arşimet spiralini merkezden dışarı doğru izler.
  * Fare, dokunmatik ekran ve kalem (Pointer Events) desteklenir. Çizim bitince metrikler hesaplanır.
@@ -27,6 +37,7 @@ const isDark = () => typeof document !== 'undefined' && document.documentElement
  */
 export default function SpiralTest({ onComplete }) {
   const [hand, setHand] = useState('sağ')
+  const inputRef = useRef('mouse') // fare / dokunmatik / kalem: sonuçlar yalnızca aynı girdiyle karşılaştırılabilir
   const [stats, setStats] = useState(EMPTY_STATS)
   const [drawing, setDrawing] = useState(false)
   const wrapRef = useRef(null)
@@ -38,14 +49,6 @@ export default function SpiralTest({ onComplete }) {
   const lastStatRef = useRef(0)
 
   /* ---------------- Tuval çizimi */
-  const strokeStyle = (ctx, size) => {
-    const c = size / 2
-    const g = ctx.createRadialGradient(c, c, 0, c, c, size * SPIRAL_TEMPLATE.maxRadius)
-    g.addColorStop(0, '#6366f1')
-    g.addColorStop(0.55, '#a855f7')
-    g.addColorStop(1, '#14b8a6')
-    return g
-  }
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
@@ -177,6 +180,7 @@ export default function SpiralTest({ onComplete }) {
     e.preventDefault()
     e.currentTarget.setPointerCapture?.(e.pointerId)
     activeRef.current = true
+    inputRef.current = e.pointerType || 'mouse'
     setDrawing(true)
     strokeRef.current += 1
     const p = toPoint(e)
@@ -220,7 +224,7 @@ export default function SpiralTest({ onComplete }) {
   const finish = () => {
     if (!ready) return
     const result = analyzeSpiral(pointsRef.current)
-    onComplete({ ...result, hand })
+    onComplete({ ...result, hand, input: inputRef.current })
   }
 
   return (
@@ -273,7 +277,7 @@ export default function SpiralTest({ onComplete }) {
             <motion.p
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-xs font-semibold text-slate-400 dark:text-slate-500"
+              className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-xs font-semibold text-slate-500 dark:text-slate-500"
             >
               Mor noktadan başlayıp spirali dışarı doğru izleyin
             </motion.p>
@@ -341,7 +345,7 @@ export default function SpiralTest({ onComplete }) {
         <Card className="bg-gradient-to-br from-brand-600 to-violet-700 text-white dark:from-brand-700 dark:to-violet-900">
           <h3 className="font-bold">Neyi ölçüyoruz?</h3>
           <p className="mt-2 text-sm text-white/85">
-            Nörologların kullandığı klasik spiral testinin dijital bir uyarlamasıdır. Çiziminizin ideal spiralden <strong>sapması</strong>, çizgideki ince{' '}
+            Nörologların kullandığı klasik spiral testinin dijital bir uyarlamasıdır. Çiziminizin, ona en iyi uyan düzgün spiralden <strong>sapması</strong>, çizgideki ince{' '}
             <strong>titreme</strong> ve çizim <strong>hızınızın düzensizliği</strong> hesaplanır.
           </p>
         </Card>

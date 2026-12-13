@@ -43,15 +43,20 @@ export function thin(arr, max) {
 }
 
 /** Merkezlenmiş hareketli ortalama (kenarlarda pencere kırpılır). */
-function movingAverage(v, win) {
-  const h = Math.floor(win / 2)
+/**
+ * Zamana dayalı hareketli ortalama: her nokta, ±halfMs milisaniye içindeki noktaların ortalamasıdır.
+ * Nokta sayısına dayalı pencere cihazın örnekleme hızına bağlıdır (60 Hz fare ile 240 Hz kalem farklı
+ * sonuç verir); zaman penceresi bu bağımlılığı kaldırır.
+ */
+export function timeMovingAverage(v, times, halfMs) {
   const out = new Array(v.length)
+  let lo = 0
+  let hi = 0
+  let sum = 0
   for (let i = 0; i < v.length; i++) {
-    const lo = Math.max(0, i - h)
-    const hi = Math.min(v.length - 1, i + h)
-    let s = 0
-    for (let j = lo; j <= hi; j++) s += v[j]
-    out[i] = s / (hi - lo + 1)
+    while (hi < v.length && times[hi] <= times[i] + halfMs) sum += v[hi++]
+    while (times[lo] < times[i] - halfMs) sum -= v[lo++]
+    out[i] = sum / (hi - lo)
   }
   return out
 }
@@ -101,7 +106,7 @@ export function spiralTurns(points, opts = {}) {
  *   fit:{a:number,b:number}, maxRadius:number, residuals:Array<{theta:number,r:number,fit:number}> }}
  */
 export function computeSpiralMetrics(points, opts = {}) {
-  const { center = SPIRAL_TEMPLATE.center, minRadius = 0.015, smoothWindow = 7 } = opts
+  const { center = SPIRAL_TEMPLATE.center, minRadius = 0.015, smoothMs = 60 } = opts
   const n = points.length
   const strokes = new Set(points.map((p) => p.s ?? 0))
   const base = {
@@ -185,8 +190,8 @@ export function computeSpiralMetrics(points, opts = {}) {
   const deviation = (rms(resid) / maxR) * 100
 
   /* ---------- Titreme: artığın yüksek frekanslı bileşeni */
-  const win = Math.max(3, smoothWindow | 1)
-  const ma = movingAverage(resid, win)
+  // ±60 ms'lik (120 ms) ortalamadan sapma ≈ yaklaşık 4 Hz üzerindeki dalgalanmalar; 4–12 Hz el titremesini kapsar
+  const ma = timeMovingAverage(resid, pol.map((q) => q.t), smoothMs)
   const tremor = (rms(resid.map((e, i) => e - ma[i])) / maxR) * 100
 
   const residuals = thin(

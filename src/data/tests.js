@@ -58,3 +58,6 @@ export const KIND_LABELS = {
   tapping: 'Parmak Vurma',
   survey: 'Belirti Anketi',
 }
+
+/** Test girdi yöntemleri (Pointer Events `pointerType` ve klavye). */
+export const INPUT_LABEL = { mouse: 'Fare', touch: 'Dokunmatik', pen: 'Kalem', keyboard: 'Klavye' }

@@ -7,6 +7,7 @@ import { spiralTemplatePoints } from '../../lib/spiral'
 import { COLORS, axisProps, fmt, gridProps, tooltipProps } from '../charts/chartTheme'
 import { Badge, Card, CardTitle, RiskBadge } from '../ui/ui'
 import { cx } from '../../lib/cx'
+import { INPUT_LABEL } from '../../data/tests'
 
 const STATUS = {
   good: { label: 'Normal', badge: 'emerald', dot: 'bg-emerald-500', bar: 'from-emerald-400 to-emerald-500' },
@@ -27,7 +28,7 @@ function buildTiles(m) {
       value: `%${fmt(m.deviation, 1)}`,
       pos: ramp(m.deviation, ...t.deviation),
       ref: `Eşik %${t.deviation[0]}–%${t.deviation[1]}`,
-      desc: 'Çizginin ideal spiral eğrisinden ortalama uzaklığı (en büyük yarıçapın yüzdesi).',
+      desc: 'Çizginin, çiziminize en iyi uyan düzgün Arşimet spiralinden ortalama uzaklığı (en büyük yarıçapın yüzdesi).',
     },
     {
       key: 'tremor',
@@ -90,7 +91,7 @@ function MetricTile({ tile, i }) {
           transition={{ delay: 0.3 + i * 0.07, duration: 0.7 }}
         />
       </div>
-      <p className="mt-1 text-[11px] font-medium text-slate-400">{tile.ref}</p>
+      <p className="mt-1 text-[11px] font-medium text-slate-500">{tile.ref}</p>
       <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{tile.desc}</p>
     </motion.div>
   )
@@ -136,14 +137,19 @@ export default function SpiralResult({ spiral }) {
         <Card>
           <CardTitle
             icon={PenLine}
-            sub="Kesikli çizgi ideal spiral, renkli çizgi sizin çiziminiz"
-            action={<Badge color="brand">{spiral.hand === 'sol' ? 'Sol el' : 'Sağ el'}</Badge>}
+            sub="Kesikli çizgi ekrandaki şablon spiral, renkli çizgi sizin çiziminiz"
+            action={
+              <Badge color="brand">
+                {spiral.hand === 'sol' ? 'Sol el' : 'Sağ el'}
+                {spiral.input ? ` · ${INPUT_LABEL[spiral.input] ?? spiral.input}` : ''}
+              </Badge>
+            }
           >
             Çiziminizin tekrarı
           </CardTitle>
           <div className="relative mx-auto aspect-square w-full max-w-[440px] rounded-3xl border border-slate-200 bg-white/70 dark:border-slate-800 dark:bg-slate-950/50">
             <div className="grid-dots pointer-events-none absolute inset-0 rounded-3xl opacity-40" aria-hidden />
-            <svg viewBox="0 0 100 100" className="relative size-full" role="img" aria-label="Spiral çiziminizin ideal spiral üzerinde yeniden oynatılması">
+            <svg viewBox="0 0 100 100" className="relative size-full" role="img" aria-label="Spiral çiziminizin şablon spiral üzerinde yeniden oynatılması">
               <defs>
                 <radialGradient id={`sg${id}`} cx="50" cy="50" r="42" gradientUnits="userSpaceOnUse">
                   <stop offset="0" stopColor={COLORS.brand} />
@@ -192,7 +198,7 @@ export default function SpiralResult({ spiral }) {
       </div>
 
       <Card>
-        <CardTitle icon={Spline} sub="İdeal Arşimet spiralinde yarıçap açıyla doğrusal artar (kesikli çizgi). Dalgalanmalar sapma ve titremeyi gösterir">
+        <CardTitle icon={Spline} sub="Kesikli çizgi, çiziminize uydurulan düzgün spiral (yarıçap açıyla doğrusal artar). Dalgalanmalar sapma ve titremeyi gösterir">
           Yarıçap – açı ilişkisi
         </CardTitle>
         {residuals.length > 2 ? (

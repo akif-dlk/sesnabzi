@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { CheckCircle2, Hand, Info, Keyboard, Play, RotateCcw, Timer, Zap } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { tappingScore } from '../../lib/scoring'
-import { TAP_DURATION_MS, computeTappingMetrics, tapIntervals } from '../../lib/tapping'
+import { TAP_DURATION_MS, computeTappingMetrics, tapIntervals, MIN_TAPS } from '../../lib/tapping'
 import { Badge, Button, Card, Segmented } from '../ui/ui'
 import { cx } from '../../lib/cx'
 import { num } from '../../lib/format'
@@ -103,6 +103,8 @@ export default function TappingTest({ onComplete }) {
   const [ripples, setRipples] = useState({ L: [], R: [] })
 
   const tapsRef = useRef([])
+  const inputsRef = useRef({}) // girdi yöntemi başına vuruş sayısı
+  const [notice, setNotice] = useState(null)
   const startRef = useRef(0)
   const lastRef = useRef({ L: -Infinity, R: -Infinity })
   const rafRef = useRef(0)
@@ -117,10 +119,10 @@ export default function TappingTest({ onComplete }) {
     onCompleteRef.current = onComplete
   })
 
-  const go = (p) => {
+  const go = useCallback((p) => {
     phaseRef.current = p
     setPhase(p)
-  }
+  }, [])
 
   const clearTimers = () => {
     cancelAnimationFrame(rafRef.current)
@@ -148,14 +150,23 @@ export default function TappingTest({ onComplete }) {
     setElapsed(TAP_DURATION_MS)
     setPressed({ L: false, R: false })
     const taps = tapsRef.current.filter((p) => p.t <= TAP_DURATION_MS)
+    if (taps.length < MIN_TAPS) {
+      // Yetersiz veri: skor üretmek yerine kullanıcıyı tekrar denemeye yönlendir
+      go('idle')
+      setElapsed(0)
+      setNotice(`Yalnızca ${taps.length} vuruş kaydedildi; değerlendirme için en az ${MIN_TAPS} vuruş gerekli. Lütfen tekrar deneyin.`)
+      return
+    }
     const metrics = computeTappingMetrics(taps, TAP_DURATION_MS)
     const score = tappingScore(metrics)
     const intervals = tapIntervals(taps)
       .map((v) => Math.round(v))
       .slice(0, 300)
-    const id = setTimeout(() => onCompleteRef.current?.({ score, metrics, intervals, hand: handRef.current }), 900)
+    // En çok kullanılan girdi yöntemi kaydedilir: fare, dokunmatik ve klavye farklı hızlar verir
+    const input = Object.entries(inputsRef.current).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+    const id = setTimeout(() => onCompleteRef.current?.({ score, metrics, intervals, hand: handRef.current, input }), 900)
     timersRef.current.push(id)
-  }, [])
+  }, [go])
 
   /** HUD döngüsünü başlatır: kalan süre ve anlık ritim her karede güncellenir. */
   const runLoop = useCallback(() => {
@@ -177,7 +188,7 @@ export default function TappingTest({ onComplete }) {
   }, [finish])
 
   /** Tek bir vuruşu kaydeder (fare, dokunmatik veya klavye). */
-  const registerTap = useCallback((side, time) => {
+  const registerTap = useCallback((side, time, input) => {
     if (phaseRef.current !== 'running') return
     const t = time - startRef.current
     if (t < 0 || t > TAP_DURATION_MS) return
@@ -186,6 +197,7 @@ export default function TappingTest({ onComplete }) {
     const taps = tapsRef.current
     const prev = taps[taps.length - 1]
     taps.push({ t, side })
+    inputsRef.current[input] = (inputsRef.current[input] ?? 0) + 1
     setTapCount(taps.length)
     if (prev && prev.side === side) setErrorCount((c) => c + 1)
     setNext(side === 'L' ? 'R' : 'L')
@@ -198,7 +210,7 @@ export default function TappingTest({ onComplete }) {
       if (e.pointerType === 'mouse' && e.button !== 0) return
       e.preventDefault() // metin seçimini ve odak kaymasını engelle
       setPressed((p) => ({ ...p, [side]: true }))
-      registerTap(side, eventTime(e))
+      registerTap(side, eventTime(e), e.pointerType || 'mouse')
     },
     [registerTap],
   )
@@ -213,7 +225,7 @@ export default function TappingTest({ onComplete }) {
       e.preventDefault()
       if (e.repeat) return
       setPressed((p) => ({ ...p, [side]: true }))
-      registerTap(side, eventTime(e))
+      registerTap(side, eventTime(e), 'keyboard')
     }
     const up = (e) => {
       const side = KEY_SIDE[e.key?.toLowerCase()]
@@ -228,8 +240,10 @@ export default function TappingTest({ onComplete }) {
   }, [phase, registerTap, onUp])
 
   const start = () => {
+    setNotice(null)
     clearTimers()
     tapsRef.current = []
+    inputsRef.current = {}
     lastRef.current = { L: -Infinity, R: -Infinity }
     setTapCount(0)
     setErrorCount(0)
@@ -291,9 +305,14 @@ export default function TappingTest({ onComplete }) {
                     </motion.span>
                   ))}
                 </div>
+                {notice && (
+                  <p role="alert" className="mt-6 max-w-md rounded-2xl bg-amber-50 p-3 text-sm font-medium text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                    {notice}
+                  </p>
+                )}
                 <p className="mt-6 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                   Tek elinizin işaret parmağıyla iki hedefe sırayla, olabildiğince hızlı ve düzenli dokunun. Klavyede <kbd className="rounded bg-slate-100 px-1.5 font-mono font-bold dark:bg-slate-800">F</kbd> ve{' '}
-                  <kbd className="rounded bg-slate-100 px-1.5 font-mono font-bold dark:bg-slate-800">J</kbd> tuşlarını da kullanabilirsiniz.
+                  <kbd className="rounded bg-slate-100 px-1.5 font-mono font-bold dark:bg-slate-800">J</kbd> tuşlarını da kullanabilirsiniz; klavyede de iki tuşa aynı parmakla basın.
                 </p>
                 <Button size="lg" icon={Play} className="mt-6" onClick={start}>
                   Teste başla ({TAP_DURATION_MS / 1000} sn)

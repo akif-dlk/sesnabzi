@@ -6,6 +6,7 @@ import { TAP_DURATION_MS, rateByWindow } from '../../lib/tapping'
 import { COLORS, axisProps, fmt, gridProps, tooltipProps } from '../charts/chartTheme'
 import { Badge, Card, CardTitle, RiskBadge } from '../ui/ui'
 import { cx } from '../../lib/cx'
+import { INPUT_LABEL } from '../../data/tests'
 
 const T = THRESHOLDS.tapping
 
@@ -42,7 +43,7 @@ function MetricTile({ icon: Icon, label, value, unit, r, desc, range, i }) {
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800" aria-hidden>
         <motion.div className={cx('h-full rounded-full', st.bar)} initial={{ width: 0 }} animate={{ width: `${Math.max(6, r * 100)}%` }} transition={{ delay: 0.3 + i * 0.07, duration: 0.7 }} />
       </div>
-      <p className="mt-1 text-[11px] text-slate-400">{range}</p>
+      <p className="mt-1 text-[11px] text-slate-500">{range}</p>
       <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{desc}</p>
     </motion.div>
   )
@@ -115,7 +116,7 @@ export default function TappingResult({ tapping }) {
       <Card>
         <CardTitle
           icon={Gauge}
-          sub={`${tapping?.hand === 'sol' ? 'Sol' : 'Sağ'} el · ${fmt(m.duration ?? TAP_DURATION_MS / 1000, 0)} sn · ${fmt(m.rate ?? 0, 1)} vuruş/sn`}
+          sub={`${tapping?.hand === 'sol' ? 'Sol' : 'Sağ'} el${tapping?.input ? ` · ${INPUT_LABEL[tapping.input] ?? tapping.input}` : ''} · ${fmt(m.duration ?? TAP_DURATION_MS / 1000, 0)} sn · ${fmt(m.rate ?? 0, 1)} vuruş/sn`}
           action={typeof tapping?.score === 'number' ? <RiskBadge score={tapping.score} /> : null}
         >
           Parmak vurma ölçümleri

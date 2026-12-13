@@ -9,6 +9,9 @@
 /** Test süresi (ms). */
 export const TAP_DURATION_MS = 15000
 
+/** Bundan az vuruşlu test değerlendirilmez (ör. kullanıcı teste hiç başlamadı): sıfır vuruş 35 puan almasın. */
+export const MIN_TAPS = 10
+
 const round = (v, d = 0) => {
   const p = 10 ** d
   return Math.round(v * p) / p
