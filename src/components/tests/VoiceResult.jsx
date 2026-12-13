@@ -6,6 +6,7 @@ import { FEATURE_INFO, MFCC_INFO } from '../../data/content'
 import { COLORS, axisProps, fmt, gridProps, tooltipProps } from '../charts/chartTheme'
 import { Badge, Card, CardTitle } from '../ui/ui'
 import { cx } from '../../lib/cx'
+import { num } from '../../lib/format'
 
 const BASIC = ['Fo_Hz', 'Jitter', 'Shimmer', 'HNR', 'NHR', 'meanIntensity']
 
@@ -132,7 +133,7 @@ export default function VoiceResult({ voice }) {
                     </linearGradient>
                   </defs>
                   <CartesianGrid {...gridProps} />
-                  <XAxis dataKey="t" {...axisProps} minTickGap={28} tickFormatter={(v) => `${v.toFixed(1)} sn`} />
+                  <XAxis dataKey="t" {...axisProps} minTickGap={28} tickFormatter={(v) => `${num(v)} sn`} />
                   <YAxis domain={[f0min, f0max]} {...axisProps} unit=" Hz" width={64} />
                   <Tooltip {...tooltipProps} formatter={(v, n) => (n === 'f0' ? [`${fmt(v, 1)} Hz`, 'Perde'] : v)} labelFormatter={(v) => `${fmt(v, 2)} sn`} />
                   <Area type="monotone" dataKey="f0" stroke={COLORS.brand} strokeWidth={2.2} fill="url(#f0g)" animationDuration={1400} />
@@ -179,7 +180,7 @@ export default function VoiceResult({ voice }) {
       <div className={cx('flex gap-3 rounded-2xl p-4 text-sm', 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300')}>
         <Info className="mt-0.5 size-4.5 shrink-0" />
         <p>
-          Kaynak: <strong>{voice.sourceLabel}</strong> · {voice.duration?.toFixed(1)} sn · {voice.voicedFrames} sesli çerçeve · Model karar değeri {fmt(voice.decision, 3)}. Ölçümler
+          Kaynak: <strong>{voice.sourceLabel}</strong> · {num(voice.duration)} sn · {voice.voicedFrames} sesli çerçeve · Model karar değeri {fmt(voice.decision, 3)}. Ölçümler
           profesyonel kayıt cihazlarıyla toplanmış veri setine göre yorumlanır; telefon ve dizüstü mikrofonları özellikle ses şiddeti ve MFCC değerlerini farklı ölçebilir.
         </p>
       </div>

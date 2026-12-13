@@ -8,6 +8,7 @@ import { TARGET_SR, checkSupport, decodeFile, encodeWav, qualityReport, resample
 import { Badge, Button, Card, Segmented } from '../ui/ui'
 import { cx } from '../../lib/cx'
 import { StaticWaveform } from '../charts/Waveform'
+import { num } from '../../lib/format'
 
 const SAMPLES = [
   { file: 'ornek_saglikli_ses.wav', label: 'Örnek: Temiz ses', desc: '210 Hz, düşük titreşim, sentetik "aaa"', color: 'emerald' },
@@ -323,7 +324,7 @@ export default function VoiceTest({ onComplete }) {
                   </svg>
                   <div className="text-center">
                     <span className="mx-auto mb-1 block size-3 animate-pulse rounded-full bg-rose-500" />
-                    <p className="text-3xl font-black text-slate-900 tabular-nums dark:text-white">{(seconds - elapsed).toFixed(1)}</p>
+                    <p className="text-3xl font-black text-slate-900 tabular-nums dark:text-white">{num(seconds - elapsed)}</p>
                     <p className="text-xs font-semibold text-slate-500">saniye</p>
                   </div>
                 </div>
@@ -332,7 +333,7 @@ export default function VoiceTest({ onComplete }) {
                 <div className="mt-4 grid w-full grid-cols-2 gap-3 text-center">
                   <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
                     <p className="text-xs font-semibold text-slate-500">Anlık perde</p>
-                    <p className="font-mono text-xl font-bold text-brand-600 dark:text-brand-300">{live.f0 ? `${live.f0.toFixed(0)} Hz` : '—'}</p>
+                    <p className="font-mono text-xl font-bold text-brand-600 dark:text-brand-300">{live.f0 ? `${num(live.f0, 0)} Hz` : '—'}</p>
                   </div>
                   <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
                     <p className="text-xs font-semibold text-slate-500">Ses seviyesi</p>
@@ -356,7 +357,7 @@ export default function VoiceTest({ onComplete }) {
                   <div>
                     <p className="font-bold text-slate-900 dark:text-white">{audio.label}</p>
                     <p className="text-xs text-slate-500">
-                      {audio.quality.duration.toFixed(1)} sn · 16 kHz mono · tepe seviye %{Math.round(audio.quality.peak * 100)}
+                      {num(audio.quality.duration)} sn · 16 kHz mono · tepe seviye %{Math.round(audio.quality.peak * 100)}
                     </p>
                   </div>
                 </div>

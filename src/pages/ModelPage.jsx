@@ -227,8 +227,11 @@ export default function ModelPage() {
           </ul>
           <p className="mt-5 flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
             <FileCode2 className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Eğitim betiği: <code className="font-mono">scripts/train_model.py</code> · Model dosyası: <code className="font-mono">src/data/model.json</code> · Çıkarım:{' '}
-            <code className="font-mono">src/lib/model.js</code>
+            {/* Metin tek bir satır içi kapta: flex öğesi olmadığından dar ekranda alt satıra kayabilir */}
+            <span className="min-w-0 break-words">
+              Eğitim betiği: <code className="font-mono">scripts/train_model.py</code> · Model dosyası: <code className="font-mono">src/data/model.json</code> · Çıkarım:{' '}
+              <code className="font-mono">src/lib/model.js</code>
+            </span>
           </p>
         </Card>
       </Reveal>

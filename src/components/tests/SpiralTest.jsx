@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { SPIRAL_TEMPLATE, analyzeSpiral, spiralTemplatePoints, spiralTurns } from '../../lib/spiral'
 import { Badge, Button, Card, Progress, Segmented } from '../ui/ui'
 import { cx } from '../../lib/cx'
+import { num } from '../../lib/format'
 
 const MIN_POINTS = 60
 const MIN_TURNS = 1.5
@@ -285,7 +286,7 @@ export default function SpiralTest({ onComplete }) {
             <p className="flex items-center justify-center gap-1 text-xs font-semibold text-slate-500">
               <Timer className="size-3.5" /> Süre
             </p>
-            <p className="font-mono text-lg font-bold text-slate-900 tabular-nums dark:text-white">{stats.duration.toFixed(1)} sn</p>
+            <p className="font-mono text-lg font-bold text-slate-900 tabular-nums dark:text-white">{num(stats.duration)} sn</p>
           </div>
           <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
             <p className="text-xs font-semibold text-slate-500">Nokta sayısı</p>
@@ -301,7 +302,7 @@ export default function SpiralTest({ onComplete }) {
           <div className="mb-1.5 flex justify-between text-xs font-semibold text-slate-500">
             <span>Kapsanan tur</span>
             <span className="tabular-nums">
-              {stats.turns.toFixed(1)} / {SPIRAL_TEMPLATE.turns}
+              {num(stats.turns)} / {SPIRAL_TEMPLATE.turns}
             </span>
           </div>
           <Progress value={(stats.turns / SPIRAL_TEMPLATE.turns) * 100} color={ready ? 'from-emerald-500 to-teal-500' : 'from-brand-500 to-violet-500'} />

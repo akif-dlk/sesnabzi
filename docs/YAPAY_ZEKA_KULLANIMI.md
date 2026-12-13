@@ -1,0 +1,123 @@
+# Yapay Zekanın Geliştirmede Kullanımı
+
+Bu belge, SesNabzı geliştirilirken yapay zeka asistanının **hangi aşamada, hangi istemle ve nasıl** kullanıldığını kaydeder. Ayrıca üretilen çıktının **nasıl doğrulandığını** anlatır.
+
+**Kullanılan araç:** Claude (Claude Code), Anthropic. Terminal ve IDE içinde çalışan, dosya okuyup yazabilen ve komut çalıştırabilen bir kodlama asistanı.
+
+**Temel ilke:** Yapay zekanın ürettiği kod, doğrulanmadan kabul edilmedi. Her kritik parçanın bir otomatik kontrolü vardır:
+
+| Parça | Otomatik kontrol |
+| --- | --- |
+| Model ve ses analizi | `npm run verify` |
+| Bütün sayfalar | `npm run screenshots` |
+| Kod kalitesi | `npm run lint` |
+
+---
+
+## 1. Fikir ve planlama
+
+**İstem (özet):**
+
+> "Web geliştirme ve yapay zeka yönergesine birebir uyan proje fikirleri öner. Projenin her detayına hakim olabileceğim, yönergedeki proje çıktılarının hepsini karşılayan bir fikir olsun."
+
+**Sonuç**
+
+- Yapay zeka beş fikir önerdi; her biri yönergedeki zorunlu teknolojilerle karşılaştırıldı.
+- Önceki Python projesindeki Parkinson ses modelini web'e taşıyan "Ses Sağlığı Günlüğü" seçildi. Seçimin gerekçesi, modelin ve verinin zaten bilinmesi ve projenin her detayına hakim olunabilmesiydi.
+- Seçimden sonra yapay zekayla birlikte planlananlar:
+  - **13 rota:** ana sayfa, test merkezi, tam tarama, dört ayrı test, sonuç, geçmiş, model, rehber, proje, ayarlar.
+  - **Oturum veri modeli:** `{ id, createdAt, kind, voice?, spiral?, tapping?, survey?, combined }`.
+  - **LocalStorage anahtarları:** `sesnabzi:sessions`, `sesnabzi:profile`, `sesnabzi:settings`.
+  - **Birleşik skor ağırlıkları:** ses %45, anket %25, spiral %15, parmak vurma %15. Yapılmayan testlerde ağırlıklar yeniden dağıtılır.
+
+**Mimari karar:** Model için sunucu tarafında bir Python API'si kurmak da mümkündü. Bunun yerine model tarayıcıya taşındı. Böylece yönergedeki "LocalStorage + Vercel" yapısına uyuluyor ve ses verisi cihazdan hiç çıkmıyor.
+
+## 2. Model aktarımı (Python → JavaScript)
+
+**İstem:**
+
+> "scikit-learn'deki StandardScaler + SVC (RBF) modelini tarayıcıda çalıştırmak istiyorum. Destek vektörlerini, katsayıları ve Platt parametrelerini JSON'a aktaran bir betik ve JavaScript'te aynı karar fonksiyonunu yaz."
+
+**Sonuç:**
+
+- `scripts/train_model.py` modeli eğitir ve dışa aktarır: 368 destek vektörü, `dual_coef_`, `intercept_`, `_gamma`, `probA_`, `probB_`. Bunlar 74 KB'lık bir JSON dosyasına yazılır.
+- `src/lib/model.js` RBF çekirdeği, karar fonksiyonu ve Platt olasılığını saf JavaScript'le hesaplar.
+
+**Doğrulama:** `scripts/verify.mjs` 151 test örneğinde JS ile Python'u karşılaştırır.
+
+- Karar fonksiyonundaki en büyük fark 3,5×10⁻⁶.
+- Sınıf uyuşmazlığı yok.
+
+## 3. Ses özelliklerinin JavaScript'e aktarılması
+
+**İstem:**
+
+> "Colab defterimdeki `sesten_ozellik_cikar` ve `mfcc_cikar` fonksiyonlarını (otokorelasyonla perde, Jitter, Shimmer, HNR, NHR, 13 MFCC) bağımlılıksız JavaScript'e çevir. numpy ve scipy ile aynı sonucu vermeli."
+
+**Sonuç:**
+
+- FFT, mel filtre bankası, DCT-II (ortho), Hanning ve Hamming pencereleri ile parabolik tepe interpolasyonu sıfırdan yazıldı.
+- Kod `src/lib/audio/features.js` ve `src/lib/audio/fft.js` dosyalarında.
+
+**Doğrulama:**
+
+- İki örnek ses dosyasında 19 özelliğin tamamı Python ile 10⁻⁶ hassasiyetle aynı.
+- Uyuşmayan özellik olursa `npm run verify` hata koduyla çıkar.
+
+## 4. Bileşen üretimi
+
+Bileşenler tek tek istemlerle üretildi, sonra elle düzenlendi.
+
+| Bileşen | Örnek istem (özet) |
+| --- | --- |
+| `VoiceTest` | "Mikrofon kayıt bileşeni: 3-2-1 geri sayım, canlı dalga, anlık perde, seviye uyarısı. MediaRecorder değil, AudioWorklet ile ham PCM al; tarayıcının yankı ve gürültü engellemesini kapat." |
+| `SpiralTest` | "Canvas ve Pointer Events ile Arşimet spirali çizim testi. Fare, dokunmatik ve kalemle çalışsın. Sapma, titreme ve hız değişkenliği hesapla; hesaplamaları DOM'dan ayrı saf fonksiyonlara koy." |
+| `TappingTest` | "15 saniyelik iki hedefli parmak vurma testi. F/J tuşlarıyla da çalışsın. Ritim düzensizliği ve yorulmayı ölç." |
+| `ModelPage` | "Karmaşıklık matrisi, ROC eğrisi, özellik önemi ve kaydırıcılarla canlı tahmin yapan bir 'Ne olur?' laboratuvarı." |
+| `History` | "Trend grafiği (risk bantları ile), GitHub tarzı etkinlik takvimi, filtre, arama, CSV/JSON dışa aktarma." |
+
+**Neden AudioWorklet?** Tarayıcıda ses kaydının en kolay yolu `MediaRecorder`'dır, ama bu API sesi Opus veya AAC ile sıkıştırır. Sıkıştırma, Jitter ve Shimmer gibi mikro düzeydeki düzensizlikleri bozar. Bu yüzden istemde ham PCM alan AudioWorklet açıkça istendi.
+
+## 5. Yapay zeka destekli hata ayıklama
+
+Aşağıdaki hatalar yapay zekayla birlikte bulundu ve düzeltildi.
+
+| Belirti | Kök neden | Çözüm |
+| --- | --- | --- |
+| JS olasılıkları Python'dan çok farklı (0,05 ve 0,23), ama karar değeri aynı | Platt ölçeklemesinde işaret kuralı. libsvm ilk sınıfın olasılığını verir ve scikit-learn karar değerinin işaretini ters çevirir | `P = 1/(1+exp(A·f−B))`. Kalan 0,003'lük fark libsvm'in yinelemeli hesaplamasından kaynaklanıyor ve belgelendi |
+| Sayfa değişiminde React "destroy is not a function" hatası | Yeni Chrome'da `window.scrollTo` bir Promise döndürüyor. Ok fonksiyonu bunu `useEffect`'ten döndürünce React onu temizleme fonksiyonu sanıyor | Efekt gövdesi süslü parantezle yazıldı |
+| Sonuç sayfasındaki ses dalgası boş görünüyor | SVG gradyanı `objectBoundingBox` birimindeydi. Sıfır genişlikli dikey çizgilerde gradyan çizilemiyor | `gradientUnits="userSpaceOnUse"` |
+| Risk göstergesinin ibresi merkezden kayarak dönüyor | Framer Motion, `<g>` öğesini kendi sınırlayıcı kutusunun ortası etrafında döndürüyor | Kutu ortası dönme merkezine denk gelsin diye görünmez bir yardımcı çizgi eklendi |
+| Mobilde sayfalar yatay kayıyor (390 px'de 599 px'e kadar) | Grid hücrelerinin varsayılan `min-width: auto` değeri, kod parçaları ve tablolar yüzünden hücreleri genişletiyor. Ayrıca `hidden sm:inline-flex` sınıfları çakışıyordu | `.grid > * { min-width: 0 }`, sarmalayıcı `span`, uzun metinlerde `break-words`. `screenshots.mjs` artık taşmayı otomatik ölçüyor |
+| Örnek geçmişte spiral ve parmak vurma grafikleri boş | Demo verisi sabit sayılardan oluşuyordu; `path`, `residuals` ve `intervals` alanları yoktu | Demo verisi sentetik çizim ve vuruşlar üretip uygulamanın gerçek analiz fonksiyonlarından (`analyzeSpiral`, `computeTappingMetrics`) geçiriyor |
+| Derleme uyarısı: "INEFFECTIVE_DYNAMIC_IMPORT" | `features.js` hem statik hem dinamik içe aktarılıyordu | Canlı perde ölçümü ayrı bir dosyaya (`livePitch.js`) taşındı |
+
+## 6. Doğrulama araçları (yapay zekayla yazıldı, sonuçları elle incelendi)
+
+- **`scripts/verify.mjs`:** JavaScript ve Python sonuçlarının eşitliği (model ve ses özellikleri).
+- **`scripts/screenshots.mjs`:**
+  - Görünmez Chrome'u Chrome DevTools Protokolü ile yönetir.
+  - Örnek verileri yükler ve 14 rotayı gezer.
+  - Konsol hatalarını ve mobilde yatay taşmayı raporlar.
+  - README için masaüstü, koyu tema ve mobil ekran görüntülerini üretir.
+- **`npm run lint`:** oxlint ile kod denetimi.
+
+## 7. Kod incelemesi: "Eleştirmen hoca" ajanı
+
+Geliştirmenin sonunda ayrı bir yapay zeka ajanına aşağıdaki rol verildi. Ajan, geliştirme konuşmasını görmeden yalnızca dosyaları okudu.
+
+> "Bir üniversitede Web Geliştirme ve Yapay Zeka dersini veren, titiz bir öğretim üyesisin. Bu projeyi yönergeye, kod kalitesine, erişilebilirliğe ve bilimsel dürüstlüğe göre incele. Eksikleri sert ama yapıcı biçimde listele ve not ver."
+
+İncelemeler turlar hâlinde yapıldı. Her turun bulguları, yapılan düzeltmeler ve verilen not [`DEGERLENDIRME.md`](DEGERLENDIRME.md) dosyasındadır. Her tur ayrı bir commit olarak git geçmişinde görülebilir.
+
+## 8. Dokümantasyon
+
+README, bu belge ve uygulamadaki **Proje** sayfası yapay zeka taslağından düzenlendi. Belgelerde geçen her sayı komut çıktılarıyla karşılaştırıldı: doğruluk, AUC, destek vektörü sayısı ve doğrulama farkları `npm run train` ve `npm run verify` çıktılarından alındı.
+
+---
+
+## Yapay zekanın yanıldığı yerler ve öğrendiklerim
+
+- **Platt işareti:** İlk iki denemede olasılık formülünün işareti yanlıştı. Hata, ancak Python ile otomatik karşılaştırma yapılınca fark edildi. Ders: model aktarımında *test vektörü olmadan* yazılan kod güvenilir değildir.
+- **Kolay yol her zaman doğru yol değil:** `MediaRecorder` gibi yaygın çözümler teknik olarak çalışır, ama ölçümün bilimsel geçerliliğini bozabilir. Yapay zekadan "çalışan" kod almak kolaydır; "doğru ölçen" kodu istemek alan bilgisi gerektirir.
+- **Sezgisel skorlar:** Spiral, parmak vurma ve anket eşikleri literatürden yola çıkılarak seçildi; eğitilmiş model değildir. Bu durum hem arayüzde hem README'de açıkça yazılı.

@@ -163,7 +163,7 @@ export default function DataExplorer({ rows }) {
   const info = FEATURE_INFO[feature]
   return (
     <div className="grid gap-6 lg:grid-cols-5">
-      <Reveal className="lg:col-span-3">
+      <Reveal className="min-w-0 lg:col-span-3">
         <Card className="h-full">
           <CardTitle icon={ChartNoAxesColumn} sub={info.desc}>
             {info.label} dağılımı
@@ -182,7 +182,7 @@ export default function DataExplorer({ rows }) {
           </p>
         </Card>
       </Reveal>
-      <Reveal className="lg:col-span-2" delay={0.08}>
+      <Reveal className="min-w-0 lg:col-span-2" delay={0.08}>
         <Card className="h-full">
           <CardTitle icon={Table2} sub="Satıra tıklayarak histogramı değiştirin">
             Sınıflara göre ortalamalar

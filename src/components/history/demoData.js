@@ -1,5 +1,7 @@
-import { SURVEY_QUESTIONS } from '../../data/content'
-import { combineScores, sessionParts, spiralScore, surveyScore, tappingScore } from '../../lib/scoring'
+import { SURVEY_QUESTIONS } from '../../data/content.js'
+import { combineScores, sessionParts, surveyScore, tappingScore } from '../../lib/scoring.js'
+import { SPIRAL_TEMPLATE, analyzeSpiral } from '../../lib/spiral.js'
+import { computeTappingMetrics, tapIntervals } from '../../lib/tapping.js'
 
 /**
  * Geçmiş panosunu tanıtmak için gerçekçi ÖRNEK oturumlar üretir.
@@ -49,33 +51,51 @@ function demoVoice(p, rnd) {
   }
 }
 
-/** Spiral çizim sonucu; `level` 0..1 arası bulgu belirginliği. */
+/**
+ * Spiral çizim sonucu; `level` 0..1 arası bulgu belirginliği.
+ * Sentetik bir çizim (titreme + gürültü + hız dalgalanması) üretilir ve uygulamanın gerçek
+ * analiz fonksiyonundan (analyzeSpiral) geçirilir; böylece metrikler, grafik ve tekrar tutarlıdır.
+ */
 function demoSpiral(level, rnd) {
-  const metrics = {
-    deviation: +(3 + level * 7 + rnd()).toFixed(2),
-    tremor: +(0.5 + level * 1.4 + rnd() * 0.2).toFixed(3),
-    speedCv: +(0.4 + level * 0.35 + rnd() * 0.05).toFixed(3),
-    duration: +(9 + rnd() * 5).toFixed(1),
-    points: 420 + Math.round(rnd() * 160),
-    lifts: Math.round(rnd() * 2),
-    turns: 3,
+  const { turns, maxRadius, center } = SPIRAL_TEMPLATE
+  const thetaMax = turns * Math.PI * 2
+  const b = maxRadius / thetaMax
+  const n = 600
+  const duration = 9000 + rnd() * 5000
+  const tremorAmp = maxRadius * (0.004 + level * 0.03)
+  const tremorHz = 5 + rnd()
+  const lifts = Math.round(rnd() * 2 * level)
+  const points = []
+  let t = 0
+  for (let i = 0; i <= n; i++) {
+    const th = (i / n) * thetaMax
+    // Hız dalgalanması: zaman adımı rastgele uzar/kısalır
+    t += (duration / n) * (1 + (rnd() - 0.5) * (0.3 + level))
+    const r = b * th + Math.sin((t / 1000) * 2 * Math.PI * tremorHz) * tremorAmp + (rnd() - 0.5) * maxRadius * 0.01 * (1 + level * 2)
+    const s = lifts ? Math.floor((i / (n + 1)) * (lifts + 1)) : 0
+    points.push({ x: center[0] + r * Math.cos(th), y: center[1] + r * Math.sin(th), t, s })
   }
-  return { score: spiralScore(metrics), metrics, hand: 'sağ' }
+  return { ...analyzeSpiral(points), hand: 'sağ' }
 }
 
-/** Parmak vurma sonucu; `level` 0..1 arası bulgu belirginliği. */
+/**
+ * Parmak vurma sonucu; `level` 0..1 arası bulgu belirginliği.
+ * Sentetik vuruş dizisi uygulamanın gerçek ölçüm fonksiyonundan geçirilir.
+ */
 function demoTapping(level, rnd) {
-  const taps = Math.round(68 - level * 26 + rnd() * 4)
-  const metrics = {
-    taps,
-    cv: +(0.13 + level * 0.18 + rnd() * 0.03).toFixed(3),
-    meanInterval: Math.round(15000 / taps),
-    decrement: +(0.95 - level * 0.18 - rnd() * 0.03).toFixed(3),
-    errors: Math.round(level * 4 + rnd() * 1.5),
-    duration: 15,
-    rate: +(taps / 15).toFixed(2),
+  const taps = []
+  let t = 300
+  let side = 'L'
+  let interval = 190 + level * 120
+  while (t < 15000) {
+    taps.push({ t, side })
+    // Bazen aynı hedefe art arda vuruş (sıra hatası)
+    if (rnd() > level * 0.08) side = side === 'L' ? 'R' : 'L'
+    interval *= 1 + level * 0.0035 // yorulma: aralık giderek uzar
+    t += interval * (1 + (rnd() - 0.5) * (0.2 + level * 0.6))
   }
-  return { score: tappingScore(metrics), metrics, hand: 'sağ' }
+  const metrics = computeTappingMetrics(taps, 15000)
+  return { score: tappingScore(metrics), metrics, intervals: tapIntervals(taps).map(Math.round).slice(0, 300), hand: 'sağ' }
 }
 
 /** Belirti anketi; `level` 0..1 arası olumlu yanıt eğilimi. */

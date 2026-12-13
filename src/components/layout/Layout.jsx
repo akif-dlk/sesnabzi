@@ -83,9 +83,12 @@ function Navbar() {
           <Link to="/ayarlar" className="rounded-xl p-2.5 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Ayarlar ve profil">
             <Settings className="size-5" />
           </Link>
-          <Button to="/tarama" size="sm" icon={Activity} className="hidden sm:inline-flex">
-            Taramaya Başla
-          </Button>
+          {/* Button'un temel sınıfındaki inline-flex, "hidden" ile çakışmasın diye sarmalayıcı kullanılır */}
+          <span className="hidden sm:block">
+            <Button to="/tarama" size="sm" icon={Activity}>
+              Taramaya Başla
+            </Button>
+          </span>
           <button onClick={() => setOpen((o) => !o)} className="rounded-xl p-2.5 text-slate-700 hover:bg-slate-100 lg:hidden dark:text-slate-200 dark:hover:bg-slate-800" aria-label="Menüyü aç" aria-expanded={open}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>

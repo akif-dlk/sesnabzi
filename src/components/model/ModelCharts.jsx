@@ -223,7 +223,7 @@ export default function ModelCharts() {
       <Reveal delay={0.16}>
         <RocCurve />
       </Reveal>
-      <Reveal className="lg:col-span-2">
+      <Reveal className="min-w-0 lg:col-span-2">
         <ImportanceChart />
       </Reveal>
       <Reveal delay={0.08}>

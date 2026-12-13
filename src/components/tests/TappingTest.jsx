@@ -5,6 +5,7 @@ import { tappingScore } from '../../lib/scoring'
 import { TAP_DURATION_MS, computeTappingMetrics, tapIntervals } from '../../lib/tapping'
 import { Badge, Button, Card, Segmented } from '../ui/ui'
 import { cx } from '../../lib/cx'
+import { num } from '../../lib/format'
 
 const KEY_SIDE = { f: 'L', j: 'R' }
 const RING = 2 * Math.PI * 54
@@ -353,7 +354,7 @@ export default function TappingTest({ onComplete }) {
                       </motion.span>
                     ) : (
                       <div className="text-center">
-                        <p className="text-2xl font-black text-slate-900 tabular-nums dark:text-white">{remaining.toFixed(1)}</p>
+                        <p className="text-2xl font-black text-slate-900 tabular-nums dark:text-white">{num(remaining)}</p>
                         <p className="text-[11px] font-semibold text-slate-500">saniye</p>
                       </div>
                     )}
@@ -361,7 +362,7 @@ export default function TappingTest({ onComplete }) {
 
                   <div className="rounded-2xl bg-slate-50 p-3 text-center dark:bg-slate-800/60">
                     <p className="text-xs font-semibold text-slate-500">Ritim</p>
-                    <p className="font-mono text-2xl font-black text-brand-600 tabular-nums dark:text-brand-300">{rhythm.toFixed(1)}</p>
+                    <p className="font-mono text-2xl font-black text-brand-600 tabular-nums dark:text-brand-300">{num(rhythm)}</p>
                     <p className="text-[11px] text-slate-500">vuruş/sn</p>
                   </div>
                 </div>

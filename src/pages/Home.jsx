@@ -48,7 +48,7 @@ function HeroVisual() {
   const chips = [
     { label: 'Fo', value: '182 Hz', cls: '-left-6 top-10', delay: 0 },
     { label: 'Jitter', value: '0,0019', cls: '-right-4 top-24', delay: 0.6 },
-    { label: 'HNR', value: '21,4 dB', cls: '-left-2 bottom-20', delay: 1.2 },
+    { label: 'HNR', value: '21,4 dB', cls: '-left-8 -bottom-6', delay: 1.2 },
   ]
   return (
     <div className="relative mx-auto w-full max-w-md">
@@ -253,9 +253,9 @@ export default function Home() {
                 <div key={k} className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
                   <p className="text-xs font-semibold text-slate-500">{l}</p>
                   <p className="mt-1 text-sm">
-                    <span className="font-bold text-emerald-600">{dataset.stats[k].healthy.mean.toFixed(d)}</span>
+                    <span className="font-bold text-emerald-600">{dataset.stats[k].healthy.mean.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d })}</span>
                     <span className="text-slate-400"> sağlıklı · </span>
-                    <span className="font-bold text-rose-600">{dataset.stats[k].parkinson.mean.toFixed(d)}</span>
+                    <span className="font-bold text-rose-600">{dataset.stats[k].parkinson.mean.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d })}</span>
                     <span className="text-slate-400"> Parkinson {u}</span>
                   </p>
                 </div>

@@ -286,7 +286,7 @@ export function EmptyState({ icon: Icon, title, children, action }) {
 /* ---------------------------------------------------------------- Segmented */
 export function Segmented({ options, value, onChange, className }) {
   return (
-    <div className={cx('inline-flex rounded-2xl bg-slate-100 p-1 dark:bg-slate-800', className)} role="tablist">
+    <div className={cx('inline-flex max-w-full overflow-x-auto rounded-2xl bg-slate-100 p-1 dark:bg-slate-800', className)} role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
@@ -294,7 +294,7 @@ export function Segmented({ options, value, onChange, className }) {
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'relative rounded-xl px-3.5 py-1.5 text-sm font-semibold transition',
+            'relative shrink-0 rounded-xl px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition',
             value === o.value ? 'text-slate-900 dark:text-white' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400',
           )}
         >
