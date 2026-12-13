@@ -6,7 +6,7 @@
 **Canlı demo:** https://sesnabzi.vercel.app _(Vercel'e yüklendikten sonra kendi adresinizle güncelleyin)_
 **Depo:** https://github.com/KULLANICI_ADI/sesnabzi
 
-![SesNabzı ana sayfa](docs/screenshots/ana-sayfa.png)
+![SesNabzı ana sayfa](docs/screenshots/ana-sayfa.webp)
 
 ---
 
@@ -62,19 +62,19 @@ Proje, "Yapay Zeka İçin Basitleştirilmiş Python" eğitiminde Google Colab'da
 
 | Sonuç raporu | Geçmiş paneli |
 | --- | --- |
-| ![Sonuç raporu](docs/screenshots/sonuc-raporu.png) | ![Geçmiş paneli](docs/screenshots/gecmis-paneli.png) |
+| ![Sonuç raporu](docs/screenshots/sonuc-raporu.webp) | ![Geçmiş paneli](docs/screenshots/gecmis-paneli.webp) |
 
 | Ses testi | Model ve Veri |
 | --- | --- |
-| ![Ses testi](docs/screenshots/ses-testi.png) | ![Model ve Veri](docs/screenshots/model-ve-veri.png) |
+| ![Ses testi](docs/screenshots/ses-testi.webp) | ![Model ve Veri](docs/screenshots/model-ve-veri.webp) |
 
 | Spiral çizim | Parmak vurma |
 | --- | --- |
-| ![Spiral çizim testi](docs/screenshots/spiral-testi.png) | ![Parmak vurma testi](docs/screenshots/parmak-vurma-testi.png) |
+| ![Spiral çizim testi](docs/screenshots/spiral-testi.webp) | ![Parmak vurma testi](docs/screenshots/parmak-vurma-testi.webp) |
 
 | Koyu tema | Mobil |
 | --- | --- |
-| ![Koyu tema](docs/screenshots/sonuc-raporu-koyu.png) | ![Mobil görünüm](docs/screenshots/mobil-ana-sayfa.png) |
+| ![Koyu tema](docs/screenshots/sonuc-raporu-koyu.webp) | ![Mobil görünüm](docs/screenshots/mobil-ana-sayfa.webp) |
 
 Tam sayfa görüntüler [`docs/screenshots/`](docs/screenshots) klasöründedir. Hepsi `npm run screenshots` komutuyla otomatik üretilir.
 

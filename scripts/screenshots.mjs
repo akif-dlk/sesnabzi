@@ -130,8 +130,9 @@ async function main() {
       await setViewport(viewport.width, height, viewport.mobile)
       await sleep(1500)
     }
-    const { data } = await send('Page.captureScreenshot', { format: 'png' })
-    writeFileSync(new URL(`${name}.png`, OUT), Buffer.from(data, 'base64'))
+    // WebP (kalite 85): PNG'ye göre ~10 kat küçük, GitHub README'de sorunsuz görüntülenir
+    const { data } = await send('Page.captureScreenshot', { format: 'webp', quality: 85 })
+    writeFileSync(new URL(`${name}.webp`, OUT), Buffer.from(data, 'base64'))
     if (full) {
       await setViewport(viewport.width, viewport.height, viewport.mobile)
       await sleep(300)
