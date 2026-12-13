@@ -56,11 +56,25 @@ export const sanitizeProfile = (v) => {
   return p
 }
 
+const inRange = (v, lo, hi) => isNum(v) && v >= lo && v <= hi
+const optional = (v, check) => v === undefined || check(v)
+
 function validVoice(v) {
-  return isObj(v) && isNum(v.proba) && isObj(v.features) && VOICE_KEYS.every((k) => isNum(v.features[k])) && Array.isArray(v.features.MFCC)
+  return (
+    isObj(v) &&
+    inRange(v.proba, 0, 1) &&
+    isObj(v.features) &&
+    VOICE_KEYS.every((k) => isNum(v.features[k])) &&
+    Array.isArray(v.features.MFCC) &&
+    v.features.MFCC.every(isNum) &&
+    optional(v.reliable, (x) => typeof x === 'boolean') &&
+    optional(v.contour, Array.isArray) &&
+    optional(v.modelVersion, (x) => typeof x === 'string')
+  )
 }
-const validScored = (p) => isObj(p) && isNum(p.score) && (p.metrics === undefined || isObj(p.metrics))
-const validSurvey = (p) => isObj(p) && isNum(p.score) && isObj(p.answers)
+const validScored = (p) => isObj(p) && inRange(p.score, 0, 100) && optional(p.metrics, isObj)
+const validSurvey = (p) => isObj(p) && inRange(p.score, 0, 100) && isObj(p.answers)
+const PARTS = ['voice', 'spiral', 'tapping', 'survey']
 
 /**
  * Tek bir oturumu doğrular. Geçersiz test parçaları atılır, hiç geçerli parça kalmazsa `null` döner.
@@ -73,7 +87,10 @@ export function sanitizeSession(s) {
   if (!validScored(out.spiral)) delete out.spiral
   if (!validScored(out.tapping)) delete out.tapping
   if (!validSurvey(out.survey)) delete out.survey
-  if (!out.voice && !out.spiral && !out.tapping && !out.survey) return null
+  const present = PARTS.filter((k) => out[k])
+  if (!present.length) return null
+  // Tür, içerikle tutarlı olmalı: tek testlik bir türde o test yoksa tür içerikten türetilir
+  if (out.kind !== 'full' && !out[out.kind]) out.kind = present.length === 1 ? present[0] : 'full'
   if (typeof out.note !== 'string') delete out.note
   out.combined = combineScores(sessionParts(out))
   return out

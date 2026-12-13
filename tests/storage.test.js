@@ -36,6 +36,24 @@ describe('oturum doğrulama', () => {
     expect(s).not.toHaveProperty('spiral')
   })
 
+  it('aralık dışı skor ve olasılıkları reddeder', () => {
+    expect(sanitizeSession(session({ voice: { ...voice, proba: 50 } }))).toBeNull()
+    expect(sanitizeSession(session({ kind: 'tapping', voice: undefined, tapping: { score: 1e9 } }))).toBeNull()
+    expect(sanitizeSession(session({ kind: 'spiral', voice: undefined, spiral: { score: -1 } }))).toBeNull()
+  })
+
+  it('reliable alanı boolean değilse (ör. "false" dizesi) ses parçasını atar', () => {
+    expect(sanitizeSession(session({ voice: { ...voice, reliable: 'false' } }))).toBeNull()
+    expect(sanitizeSession(session({ voice: { ...voice, contour: 'x' } }))).toBeNull()
+  })
+
+  it('türü içerikle tutarlı hâle getirir', () => {
+    const s = sanitizeSession(session({ kind: 'voice', voice: undefined, survey: { score: 10, answers: {} } }))
+    expect(s.kind).toBe('survey')
+    const t = sanitizeSession(session({ kind: 'spiral', survey: { score: 10, answers: {} } }))
+    expect(t.kind).toBe('full')
+  })
+
   it('birleşik skoru saklanan değere güvenmeden yeniden hesaplar', () => {
     const s = sanitizeSession(session({ combined: { score: 99 } }))
     expect(s.combined.score).toBe(30)
