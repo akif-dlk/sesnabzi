@@ -13,6 +13,8 @@ import { useAppData } from '../context/AppDataContext'
 import { useToast } from '../context/ToastContext'
 import { KIND_LABELS, TEST_BY_KEY } from '../data/tests'
 import { PART_LABELS, PART_SOURCE, adviceFor, combineScores, levelOf, sessionParts } from '../lib/scoring'
+import { MDC, changeKind, comparablePair } from '../lib/change'
+import { MODEL } from '../lib/predictor'
 
 const SECTION = {
   voice: VoiceResult,
@@ -21,13 +23,22 @@ const SECTION = {
   survey: SurveyResult,
 }
 
-function Delta({ now, prev }) {
-  if (prev == null) return null
+const DELTA_TITLE = {
+  up: 'Önceki aynı türdeki teste göre ölçüm gürültüsünden büyük bir artış',
+  down: 'Önceki aynı türdeki teste göre ölçüm gürültüsünden büyük bir azalış',
+  noise: `Ölçüm gürültüsü içinde: aynı kişinin art arda kayıtları ${Math.round(MDC)} puana kadar farklı çıkabilir`,
+  unknown: 'Bu sezgisel testin tekrar ölçüm gürültüsü bilinmiyor; küçük farkları değişim olarak yorumlamayın',
+}
+
+/** Önceki teste göre fark. Yalnızca ölçüm gürültüsünü aşan değişim renkli ok alır (bkz. lib/change.js). */
+function Delta({ part, now, prev }) {
+  if (prev == null || now == null) return null
   const d = now - prev
-  const Icon = d > 2 ? ArrowUpRight : d < -2 ? ArrowDownRight : Minus
-  const color = d > 2 ? 'text-rose-600' : d < -2 ? 'text-emerald-600' : 'text-slate-500'
+  const kind = changeKind(part, d)
+  const Icon = kind === 'up' ? ArrowUpRight : kind === 'down' ? ArrowDownRight : Minus
+  const color = kind === 'up' ? 'text-rose-600' : kind === 'down' ? 'text-emerald-600' : 'text-slate-500'
   return (
-    <span className={cx('inline-flex items-center gap-0.5 text-xs font-semibold', color)} title="Önceki aynı türdeki teste göre değişim">
+    <span className={cx('inline-flex items-center gap-0.5 text-xs font-semibold', color)} title={DELTA_TITLE[kind]}>
       <Icon className="size-3.5" />
       {d > 0 ? '+' : ''}
       {d}
@@ -66,7 +77,8 @@ export default function Result() {
   }
 
   const parts = sessionParts(session)
-  const prevParts = previous ? sessionParts(previous) : {}
+  // Karşılaştırma yalnızca aynı model sürümüyle hesaplanan ses skorları ve iki oturumda da olan testler arasında
+  const prevParts = previous ? comparablePair(session, previous, MODEL.version).prev : {}
   // Birleşik skor kayıttan okunmaz, her açılışta alt skorlardan yeniden hesaplanır (eski/bozuk kayıtlara karşı)
   const combined = combineScores(parts)
   const level = combined ? levelOf(combined.score) : null
@@ -144,7 +156,7 @@ export default function Result() {
                       </Link>
                     ) : (
                       <span className="flex items-center gap-2">
-                        <Delta now={v} prev={prevParts[k]} />
+                        <Delta part={k} now={v} prev={prevParts[k]} />
                         <span className="font-mono font-bold" style={{ color: levelOf(v).color }}>
                           {v}
                         </span>

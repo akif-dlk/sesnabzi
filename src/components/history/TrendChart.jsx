@@ -6,6 +6,7 @@ import { Segmented } from '../ui/ui'
 import { formatDateShort, formatDateTime } from './sessionMeta'
 import { KIND_LABELS } from '../../data/tests'
 import { MODEL } from '../../lib/predictor'
+import { MDC } from '../../lib/change'
 
 /** Ses skoru yalnızca şu anki model sürümüyle hesaplananlar arasında karşılaştırılabilir. */
 const currentModel = (s) => s.voice?.modelVersion === MODEL.version
@@ -17,8 +18,8 @@ const currentModel = (s) => s.voice?.modelVersion === MODEL.version
  * - `scale`: veri setindeki ham değerin grafikte çarpılacağı katsayı (Jitter oran → %).
  */
 const METRICS = {
-  combined: { label: 'Birleşik skor', unit: '', digits: 0, risk: true, hint: 'Testlerin ağırlıklı birleşimi. Yalnızca aynı türdeki oturumlar karşılaştırılır. Yüksek değer = daha belirgin bulgu.' },
-  voice: { label: 'Ses riski', unit: '%', digits: 1, risk: true, hint: 'Ses modelinin Parkinson sınıfı olasılığı (%). Güvenilir olmayan ölçümler gösterilmez.' },
+  combined: { label: 'Birleşik skor', unit: '', digits: 0, risk: true, hint: `Testlerin ağırlıklı birleşimi. Yalnızca aynı türdeki oturumlar karşılaştırılır. Yüksek değer = daha belirgin bulgu. Art arda ölçümler arasında ${Math.round(MDC)} puanın altındaki oynama ölçüm gürültüsü içindedir.` },
+  voice: { label: 'Ses skoru', unit: '', digits: 0, risk: true, hint: `Ses modelinin skoru (0–100). Bir hastalık olasılığı değildir. Güvenilir olmayan ölçümler gösterilmez. Aynı kişinin art arda kayıtları ${Math.round(MDC)} puana kadar farklı çıkabilir.` },
   fo: { label: 'Fo (Hz)', unit: ' Hz', digits: 1, ref: 'Fo_Hz', hint: 'Ortalama temel frekans (perde). Büyük ölçüde cinsiyete bağlıdır; kendi değerinizin zaman içindeki değişimine bakın.' },
   jitter: { label: 'Jitter', unit: '%', digits: 3, ref: 'Jitter', scale: 100, hint: 'Perdenin döngüden döngüye düzensizliği (%). Yüksek değer = daha titrek ses.' },
   hnr: { label: 'HNR', unit: ' dB', digits: 1, ref: 'HNR', hint: 'Harmonik/gürültü oranı. Düşük değer = daha nefesli, pürüzlü ses.' },
@@ -33,9 +34,10 @@ function metricValue(key, s) {
   const f = s.voice?.features
   switch (key) {
     case 'combined':
-      return s.combined?.score ?? null
+      // Önceki model sürümüyle hesaplanmış bir ses skoru içeren birleşik skor, yenilerle karşılaştırılamaz
+      return s.voice && !currentModel(s) ? null : (s.combined?.score ?? null)
     case 'voice':
-      return s.voice && s.voice.reliable !== false && currentModel(s) ? +(s.voice.proba * 100).toFixed(1) : null
+      return s.voice && s.voice.reliable !== false && currentModel(s) ? Math.round(s.voice.proba * 100) : null
     case 'fo':
       return f ? +f.Fo_Hz.toFixed(2) : null
     case 'jitter':
@@ -90,7 +92,7 @@ export default function TrendChart({ sessions }) {
       const p = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1
       yDomain = [Math.max(0, lo - p), hi + p]
     }
-    const oldModel = metric === 'voice' ? sessions.filter((s) => s.voice && !currentModel(s)).length : 0
+    const oldModel = metric === 'voice' || metric === 'combined' ? sessions.filter((s) => s.voice && !currentModel(s) && (!kind || s.kind === kind)).length : 0
     return { data: rows, xDomain, yDomain, refs, kind, oldModel }
   }, [sessions, metric, m])
 
@@ -104,7 +106,7 @@ export default function TrendChart({ sessions }) {
       <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
         {m.hint}
         {kind && ` Gösterilen tür: ${KIND_LABELS[kind]}.`}
-        {oldModel > 0 && ` Modelin önceki bir sürümüyle hesaplanan ${oldModel} ses skoru karşılaştırılamayacağı için gösterilmiyor.`}
+        {oldModel > 0 && ` Modelin önceki bir sürümüyle hesaplanan ses skorunu içeren ${oldModel} oturum karşılaştırılamayacağı için gösterilmiyor.`}
       </p>
       {data.length === 0 ? (
         <div className="grid h-72 place-items-center rounded-2xl border border-dashed border-slate-300 text-sm text-slate-500 dark:border-slate-700">
@@ -146,7 +148,7 @@ export default function TrendChart({ sessions }) {
               {metric === 'combined' ? (
                 <>
                   <Area name="Birleşik skor" type="monotone" dataKey="value" stroke={COLORS.brand} strokeWidth={2.5} fill="url(#trendFill)" connectNulls dot={{ r: 3.5, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} animationDuration={1100} />
-                  <Line name="Ses riski (%)" type="monotone" dataKey="voice" stroke={COLORS.teal} strokeWidth={2} strokeDasharray="6 3" connectNulls dot={{ r: 3 }} animationDuration={1300} />
+                  <Line name="Ses skoru" type="monotone" dataKey="voice" stroke={COLORS.teal} strokeWidth={2} strokeDasharray="6 3" connectNulls dot={{ r: 3 }} animationDuration={1300} />
                 </>
               ) : (
                 <Line name={m.label} type="monotone" dataKey="value" stroke={metric === 'voice' ? COLORS.teal : COLORS.violet} strokeWidth={2.5} connectNulls dot={{ r: 3.5, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} animationDuration={1100} />

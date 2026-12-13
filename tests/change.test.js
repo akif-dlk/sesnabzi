@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import metrics from '../src/data/metrics.json'
+import { MDC, changeKind, comparablePair } from '../src/lib/change'
+
+const voice = (proba, modelVersion) => ({ proba, reliable: true, modelVersion })
+
+describe('changeKind (tur 3 bulgu 4)', () => {
+  it('eşik verilerden gelir ve kişi içi gürültüden büyüktür', () => {
+    expect(MDC).toBe(metrics.retest.mdc95)
+    expect(MDC).toBeGreaterThan(metrics.retest.sd)
+  })
+  it('gürültü altındaki değişim renklendirilmez', () => {
+    expect(changeKind('voice', 3)).toBe('noise')
+    expect(changeKind('voice', Math.ceil(MDC))).toBe('up')
+    expect(changeKind('combined', -Math.ceil(MDC))).toBe('down')
+  })
+  it('sezgisel testlerde tekrar ölçüm gürültüsü bilinmediği için "unknown"', () => {
+    expect(changeKind('survey', 40)).toBe('unknown')
+  })
+})
+
+describe('comparablePair (tur 3 bulgu 5)', () => {
+  it('farklı model sürümleriyle hesaplanan ses skorları karşılaştırılmaz', () => {
+    const now = { voice: voice(0.8, 'yeni'), survey: { score: 20 } }
+    const prev = { voice: voice(0.1, 'eski'), survey: { score: 20 } }
+    const r = comparablePair(now, prev, 'yeni')
+    expect(r.now.voice).toBeNull()
+    expect(r.prev.voice).toBeNull()
+    expect(r.combinedNow).toBe(r.combinedPrev)
+  })
+  it('aynı sürümde ses skoru karşılaştırılır; yalnızca birinde olan test birleşik skora girmez', () => {
+    const now = { voice: voice(0.5, 'v'), tapping: { score: 90 } }
+    const prev = { voice: voice(0.2, 'v') }
+    const r = comparablePair(now, prev, 'v')
+    expect(r.now.voice).toBe(50)
+    expect(r.prev.voice).toBe(20)
+    expect(r.now.tapping).toBeNull()
+    expect(r.combinedNow).toBe(50)
+    expect(r.combinedPrev).toBe(20)
+  })
+})

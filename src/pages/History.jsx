@@ -39,6 +39,8 @@ import { useAppData } from '../context/AppDataContext'
 import { useToast } from '../context/ToastContext'
 import { LEVELS, PART_LABELS, WEIGHTS, levelOf, sessionParts } from '../lib/scoring'
 import { buildBackup, downloadFile, sessionsToCsv } from '../lib/storage'
+import { changeKind, comparablePair } from '../lib/change'
+import { MODEL } from '../lib/predictor'
 
 /** Risk seviyesi anahtarını grafik rengine eşler (SVG `fill` özelliği CSS değişkeni kabul etmeyebilir). */
 const LEVEL_FILL = { low: COLORS.healthy, mid: COLORS.amber, high: COLORS.parkinson }
@@ -71,25 +73,31 @@ const capitalize = (s) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1)
 
 /* ------------------------------------------------------------------ KPI kartları */
 
-/** Üst bölümdeki dört özet kartı: toplam test, son skor (eğilimle), ortalama ses riski, son test tarihi. */
+/** Üst bölümdeki dört özet kartı: toplam test, son skor (eğilimle), ortalama ses skoru, son test tarihi. */
 function KpiCards({ sessions }) {
   const scored = sessions.filter((s) => s.combined)
   const last = scored[0]
   // Farklı türdeki oturumların birleşik skorları aynı testleri içermez: yalnızca aynı türle karşılaştırılır
   const prev = last ? scored.find((s) => s !== last && s.kind === last.kind) : null
-  const delta = last && prev ? last.combined.score - prev.combined.score : null
-  const voiceVals = sessions.map((s) => sessionParts(s).voice).filter((v) => v != null)
+  // Ses skorları farklı model sürümlerindense ya da test bileşimi farklıysa ortak kısım karşılaştırılır
+  const pair = last && prev ? comparablePair(last, prev, MODEL.version) : null
+  const delta = pair && pair.combinedNow != null && pair.combinedPrev != null ? pair.combinedNow - pair.combinedPrev : null
+  const voiceVals = sessions
+    .filter((s) => s.voice?.modelVersion === MODEL.version)
+    .map((s) => sessionParts(s).voice)
+    .filter((v) => v != null)
   const avgVoice = mean(voiceVals)
   const fullCount = sessions.filter((s) => s.kind === 'full').length
 
   let trendHint = 'Karşılaştırma için aynı türde ikinci ölçüm gerekli'
   if (delta != null) {
+    const kind = changeKind('combined', delta)
     const [Icon, cls, text] =
-      delta > 0
-        ? [TrendingUp, 'text-rose-600 dark:text-rose-400', `+${delta} puan (önceki ${prev.combined.score})`]
-        : delta < 0
-          ? [TrendingDown, 'text-emerald-600 dark:text-emerald-400', `${delta} puan (önceki ${prev.combined.score})`]
-          : [Minus, 'text-slate-500', 'Önceki ölçümle aynı']
+      kind === 'up'
+        ? [TrendingUp, 'text-rose-600 dark:text-rose-400', `+${delta} puan (önceki ${pair.combinedPrev})`]
+        : kind === 'down'
+          ? [TrendingDown, 'text-emerald-600 dark:text-emerald-400', `${delta} puan (önceki ${pair.combinedPrev})`]
+          : [Minus, 'text-slate-500', `${delta > 0 ? '+' : ''}${delta} puan · ölçüm gürültüsü içinde`]
     trendHint = (
       <span className={cx('inline-flex items-center gap-1 font-semibold', cls)}>
         <Icon className="size-3.5" aria-hidden />
@@ -110,12 +118,11 @@ function KpiCards({ sessions }) {
       />
       <StatCard
         icon={Mic}
-        label="Ortalama ses riski"
+        label="Ortalama ses skoru"
         value={avgVoice ?? '—'}
         decimals={1}
-        suffix="%"
         color="teal"
-        hint={voiceVals.length ? `${voiceVals.length} ses ölçümünün ortalaması` : 'Ses analizi yapılmadı'}
+        hint={voiceVals.length ? `Şu anki modelle yapılmış ${voiceVals.length} ses ölçümünün ortalaması (0–100)` : 'Şu anki modelle ses analizi yapılmadı'}
       />
       <StatCard icon={CalendarClock} label="Son test" value={capitalize(relativeTime(sessions[0].createdAt))} color="amber" hint={formatDateLong(sessions[0].createdAt)} />
     </div>
