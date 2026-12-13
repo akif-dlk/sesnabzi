@@ -10,7 +10,7 @@
  *            node scripts/screenshots.mjs http://localhost:4173
  */
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -30,13 +30,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 /** Örnek oturumlar: geçmiş ve sonuç sayfalarını dolu göstermek için (uygulamadaki demo verisiyle aynı üretici). */
 async function demoSessions() {
   const { buildDemoSessions } = await import('../src/components/history/demoData.js')
+  const { createPredictor } = await import('../src/lib/model.js')
+  const predictor = createPredictor(JSON.parse(readFileSync(new URL('../src/data/model.json', import.meta.url), 'utf8')))
   // Uygulama yeni oturumu listenin başına ekler: en yeni en üstte olacak şekilde ters çevrilir
-  return buildDemoSessions()
+  return buildDemoSessions(new Date(), predictor)
     .map((s, i) => ({ id: `demo-${i + 1}`, ...s }))
     .reverse()
 }
 
 async function main() {
+  // Ön kontrol: sunucu kapalıysa her sayfa "boş" görünür; bunu açık bir mesajla bildir
+  try {
+    await fetch(BASE, { signal: AbortSignal.timeout(5000) })
+  } catch {
+    console.error(`Sunucuya ulaşılamadı: ${BASE}\nÖnce başka bir terminalde "npm run dev" çalıştırın.`)
+    process.exit(2)
+  }
   const exe = BROWSERS.find((p) => existsSync(p))
   if (!exe) throw new Error('Chrome veya Edge bulunamadı. CHROME_PATH ortam değişkenini ayarlayın.')
   const profile = mkdtempSync(join(tmpdir(), 'sesnabzi-cdp-'))
@@ -159,8 +168,13 @@ async function main() {
   let failed = 0
   for (const [path, name] of pages) {
     const errs = await visit(path)
-    const title = await evaluate('document.querySelector("main h1")?.textContent ?? "(başlık yok)"')
-    console.log(`${errs.length ? '✘' : '✔'} ${path.padEnd(22)} ${title}`)
+    const title = await evaluate('document.querySelector("main h1")?.textContent ?? null')
+    // Vite derleme hatası katmanı ya da boş sayfa da hatadır (konsola hata düşmese bile)
+    if (await evaluate('!!document.querySelector("vite-error-overlay")')) errs.push('Vite derleme hatası katmanı görüntülendi')
+    if (!title) errs.push('Sayfada <h1> başlığı yok (sayfa çizilmemiş olabilir)')
+    const overflow = await evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+    if (overflow > 1) errs.push(`Yatay taşma: ${overflow} px`)
+    console.log(`${errs.length ? '✘' : '✔'} ${path.padEnd(22)} ${title ?? '(başlık yok)'}`)
     errs.forEach((e) => console.log('    hata:', String(e).split('\n')[0]))
     if (errs.length) failed++
     await shot(name)
@@ -179,6 +193,17 @@ async function main() {
   await visit('/gecmis', { theme: 'dark' })
   await shot('mobil-gecmis')
 
+  // 390 px genişlikte her sayfada yatay taşma olmamalı
+  for (const [path] of pages) {
+    await visit(path === '/sonuc/demo-8' ? `/sonuc/${fullId}` : path, { theme: 'light' })
+    const overflow = await evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+    if (overflow > 1) {
+      console.log(`✘ mobil ${path}: ${overflow} px yatay taşma`)
+      failed++
+    }
+  }
+  if (!failed) console.log('✔ Mobil (390 px): hiçbir sayfada yatay taşma yok')
+
   ws.close()
   proc.kill()
   await sleep(500)
@@ -187,7 +212,7 @@ async function main() {
   } catch {
     /* Windows dosya kilidi: geçici klasör sonra temizlenir */
   }
-  console.log(failed ? `\n${failed} sayfada konsol hatası var.` : '\nTüm sayfalar hatasız yüklendi. Görüntüler: docs/screenshots/')
+  console.log(failed ? `\n${failed} kontrol başarısız.` : '\nTüm sayfalar hatasız yüklendi. Görüntüler: docs/screenshots/')
   process.exit(failed ? 1 : 0)
 }
 
