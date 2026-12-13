@@ -82,3 +82,18 @@ describe('Perde aralığı ve oktav (tur 5, bulgu 7)', () => {
     expect(f.extras.octaveJumpRatio).toBeGreaterThan(0.1)
   })
 })
+
+describe('Gerçekçi formant bant genişlikleri (tur 5, bulgu 3)', () => {
+  // Geniş formantlı sentetik ses ±%20 veriyordu; gerçek ünlülerde F1 bant genişliği 50–100 Hz.
+  // Burada hata perdeye bağlı: harmoniklerden biri F1'e denk gelince (~160 Hz) ×1,4'e çıkıyor.
+  // Sınırlar gevşek tutuldu; amaç belgelenen aralığın (×0,9–1,4) bozulmadığını izlemek.
+  const real = [{ f: 700, bw: 80 }, { f: 1200, bw: 90 }, { f: 2600, bw: 120 }]
+  it.each([100, 130, 160, 200, 250])('%i Hz: Jitter ve Shimmer gerçeğin ×0,75–1,6 aralığında', (f0) => {
+    const s = synthVowel({ f0, jitter: 0.008, shimmer: 0.06, seed: 2, formants: real })
+    const f = extractFeatures(s.y, SR)
+    expect(f.Jitter / s.jitter).toBeGreaterThan(0.75)
+    expect(f.Jitter / s.jitter).toBeLessThan(1.6)
+    expect(f.Shimmer / s.shimmer).toBeGreaterThan(0.75)
+    expect(f.Shimmer / s.shimmer).toBeLessThan(1.6)
+  })
+})
