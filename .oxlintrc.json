@@ -7,6 +7,17 @@
     "jsx-a11y",
     "unicorn"
   ],
+  "env": {
+    "browser": true,
+    "node": true,
+    "worker": true,
+    "es2024": true
+  },
+  // AudioWorklet kapsamının globalleri (pcm-collector.worklet.js)
+  "globals": {
+    "AudioWorkletProcessor": "readonly",
+    "registerProcessor": "readonly"
+  },
   "categories": {
     "correctness": "error",
     "suspicious": "warn"
@@ -18,6 +29,8 @@
   // sort/new Array yalnızca kopyalar ve sayısal diziler üzerinde, performans için kullanılır.
   "rules": {
     "react/rules-of-hooks": "error",
+    // Tur 5: kaldırılan bir import (MODEL) lint'ten geçip Geçmiş sayfasını çalışma anında çökertti
+    "eslint/no-undef": "error",
     "react/exhaustive-deps": "warn",
     "react/only-export-components": [
       "warn",

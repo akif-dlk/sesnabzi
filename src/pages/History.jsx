@@ -40,6 +40,7 @@ import { useToast } from '../context/ToastContext'
 import { LEVELS, PART_LABELS, WEIGHTS, levelOf, sessionParts } from '../lib/scoring'
 import { buildBackup, downloadFile, sessionsToCsv } from '../lib/storage'
 import { changeKind, comparablePair } from '../lib/change'
+import { MODEL } from '../lib/predictor'
 import { isCurrentVoice } from '../lib/voiceVersion'
 
 /** Risk seviyesi anahtarını grafik rengine eşler (SVG `fill` özelliği CSS değişkeni kabul etmeyebilir). */
