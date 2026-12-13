@@ -13,7 +13,7 @@ Bu belge, SesNabzı geliştirilirken yapay zeka asistanının **hangi aşamada, 
 | Belgelerdeki model sayıları | `npm run check-docs` |
 | Bütün sayfalar | `npm run screenshots` |
 | Kod kalitesi | `npm run lint` |
-| Hepsi birden (her commit'ten önce ve CI'da) | `npm run check` |
+| Hepsi birden (CI'da; pre-commit kancası bunu commit'e girecek içerikte çalıştırır: `npm run check-staged`) | `npm run check` |
 
 ---
 
@@ -115,7 +115,7 @@ Geliştirmenin sonunda ayrı bir yapay zeka ajanına aşağıdaki rol verildi. A
 
 ## 8. Dokümantasyon
 
-README, bu belge ve uygulamadaki **Proje** sayfası yapay zeka taslağından düzenlendi. Model metrikleri (doğruluk, AUC, bantlar, destek vektörü sayısı) `scripts/check-docs.mjs` ile her commit'te `model.json`'a karşı **otomatik** denetlenir. Bu denetimin kapsamı dışındaki sayılar (ör. test sayısı, doğrulama farkı) değerlendirme turu 3'te iki kez bayatladığı için belgelerden çıkarıldı; yerine komutun kendisi gösteriliyor.
+README, bu belge ve uygulamadaki **Proje** sayfası yapay zeka taslağından düzenlendi. Model metrikleri (doğruluk, AUC, bantlar, destek vektörü sayısı) `scripts/check-docs.mjs` ile `model.json`'a karşı **otomatik** denetlenir. Tur 4'e kadar kanca bunu diskteki dosyalarda yapıyordu; tur 3'ün 7 commit'inin 6'sı tek başına bu denetimden geçmiyordu (iş bitip sonradan bölünmüştü). Tur 4'ten itibaren kanca index'i geçici bir klasöre çıkarıp orada denetliyor; CI da push'taki her commit'i ayrı ayrı deniyor. Bu denetimin kapsamı dışındaki sayılar (ör. test sayısı, doğrulama farkı) değerlendirme turu 3'te iki kez bayatladığı için belgelerden çıkarıldı; yerine komutun kendisi gösteriliyor.
 
 Eleştirmen turu 1'den sonra README'deki eski metrikler (%87,4 doğruluk, 0,931 AUC) iyimser oldukları anlaşıldığı için değiştirildi; eski değerler ve nedenleri README'nin "Karşılaştırma" satırında ve [`DEGERLENDIRME.md`](DEGERLENDIRME.md)'de duruyor.
 

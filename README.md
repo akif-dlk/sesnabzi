@@ -121,7 +121,8 @@ npm run dev
 | `npm run lint` | oxlint ile kod denetimi |
 | `npm test` | Vitest birim testleri (skorlama, depolama, spiral, parmak vurma, model) |
 | `npm run check-docs` | README ve belgelerdeki model sayılarının `model.json` ile aynı olduğunu denetler |
-| `npm run check` | lint + test + verify + check-docs + build: her commit'ten önce (pre-commit kancası) ve CI'da çalışır |
+| `npm run check` | lint + test + verify + check-docs + build; CI'da push'taki her commit için ayrı ayrı çalışır |
+| `npm run check-staged` | `check`'i commit'e girecek içerikte (git index'i geçici klasörde) çalıştırır; pre-commit kancası bunu kullanır |
 | `npm run train` | Modeli Python ile yeniden eğitir, `src/data/*.json` dosyalarını üretir |
 | `npm run verify` | JavaScript ses analizi ve SVM tahmininin Python ile aynı olduğunu doğrular |
 | `npm run screenshots` | Tüm sayfaları görünmez Chrome/Edge ile gezer, konsol hatalarını raporlar ve ekran görüntüsü alır (dev sunucusu açıkken) |

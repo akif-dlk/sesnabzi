@@ -14,7 +14,8 @@
     "test": "vitest run",
     "check": "npm run lint && npm test && npm run verify && npm run check-docs && npm run build",
     "prepare": "git config core.hooksPath .githooks || true",
-    "check-docs": "node scripts/check-docs.mjs"
+    "check-docs": "node scripts/check-docs.mjs",
+    "check-staged": "node scripts/check-staged.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

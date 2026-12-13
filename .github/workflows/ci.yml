@@ -1,4 +1,5 @@
-# Her push ve pull request'te: lint, birim testleri, JS = Python doğrulaması ve üretim derlemesi.
+# Her push ve pull request'te: lint, birim testleri, JS = Python doğrulaması, belge denetimi ve derleme.
+# Push'ta gelen her commit ayrı ayrı denetlenir (tur 4: ara commit'lerin kırık kalabildiği görüldü).
 name: CI
 on:
   push:
@@ -8,9 +9,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Her commit'i tek tek denetle
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: |
+          for c in $(git rev-list --reverse ${{ github.event.before }}..${{ github.sha }}); do
+            echo "::group::$c"
+            git checkout -q "$c"
+            npm run check
+            echo "::endgroup::"
+          done
+          git checkout -q ${{ github.sha }}
       - run: npm run check
