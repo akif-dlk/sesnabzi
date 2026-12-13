@@ -243,26 +243,31 @@ const BAND_META = [
 export function BandTable() {
   const bands = M.bands
   if (!bands) return null
-  const totH = BAND_META.reduce((s, b) => s + bands[b.key].healthy, 0)
-  const totP = BAND_META.reduce((s, b) => s + bands[b.key].parkinson, 0)
-  const post = (b, prev) => {
-    const lr = bands[b].parkinson / totP / Math.max(bands[b].healthy / totH, 1e-9)
+  // Olabilirlik oranından sonsal olasılık: yaygınlık önsel olasılık olarak alınır
+  const post = (lr, prev) => {
+    if (lr == null) return null
     const odds = (lr * prev) / (1 - prev)
     return odds / (1 + odds)
   }
+  const healthySpk = BAND_META.reduce((s, b) => Math.max(s, bands[b.key].healthySpeakers ?? 0), 0)
+  const rt = M.retest
   return (
     <Card>
-      <CardTitle icon={Gauge} sub={`Ayrılmış test kümesi: ${M.testSize} kayıt / ${M.testSpeakers} kişi · uygulamanın gösterdiği skor bantları`}>
+      <CardTitle
+        icon={Gauge}
+        sub={`İç içe kişi bazlı çapraz doğrulamanın kat dışı tahminleri: ${dataset.rows} kaydın / ${M.speakers} kişinin her biri, kendi sesini hiç görmemiş bir modelle puanlandı`}
+      >
         Skor bantları gerçekte ne anlama geliyor?
       </CardTitle>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[34rem] text-sm">
-          <caption className="sr-only">Skor bantlarına göre test kayıtlarının dağılımı ve yaygınlığa göre hastalık olasılığı</caption>
+        <table className="w-full min-w-[40rem] text-sm">
+          <caption className="sr-only">Skor bantlarına göre kayıtların dağılımı, olabilirlik oranı ve yaygınlığa göre hastalık olasılığı</caption>
           <thead>
             <tr className="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-700">
               <th scope="col" className="py-2 pr-3 font-semibold">Bant</th>
-              <th scope="col" className="py-2 pr-3 text-right font-semibold">Sağlıklı</th>
-              <th scope="col" className="py-2 pr-3 text-right font-semibold">Parkinson</th>
+              <th scope="col" className="py-2 pr-3 text-right font-semibold">Sağlıklı kayıt (kişi)</th>
+              <th scope="col" className="py-2 pr-3 text-right font-semibold">Parkinson kayıt</th>
+              <th scope="col" className="py-2 pr-3 text-right font-semibold">Olabilirlik oranı (%95 GA)</th>
               {PREVALENCES.map((p) => (
                 <th key={p} scope="col" className="py-2 pr-3 text-right font-semibold">
                   Yaygınlık {pct(p, 0)} ise hasta olma olasılığı
@@ -271,25 +276,50 @@ export function BandTable() {
             </tr>
           </thead>
           <tbody>
-            {BAND_META.map((b) => (
-              <tr key={b.key} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
-                <th scope="row" className={cx('py-2 pr-3 text-left font-semibold', b.color)}>{b.label}</th>
-                <td className="py-2 pr-3 text-right font-mono tabular-nums">{bands[b.key].healthy}</td>
-                <td className="py-2 pr-3 text-right font-mono tabular-nums">{bands[b.key].parkinson}</td>
-                {PREVALENCES.map((p) => (
-                  <td key={p} className="py-2 pr-3 text-right font-mono tabular-nums">{pct(post(b.key, p), 1)}</td>
-                ))}
-              </tr>
-            ))}
+            {BAND_META.map((b) => {
+              const d = bands[b.key]
+              return (
+                <tr key={b.key} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
+                  <th scope="row" className={cx('py-2 pr-3 text-left font-semibold', b.color)}>{b.label}</th>
+                  <td className="py-2 pr-3 text-right font-mono tabular-nums">
+                    {d.healthy} ({d.healthySpeakers})
+                  </td>
+                  <td className="py-2 pr-3 text-right font-mono tabular-nums">{d.parkinson}</td>
+                  <td className="py-2 pr-3 text-right font-mono tabular-nums">
+                    {fmt(d.lr, 2)} <span className="text-slate-500">({fmt(d.lrLow, 2)}–{d.lrHigh == null ? '∞' : fmt(d.lrHigh, 2)})</span>
+                  </td>
+                  {PREVALENCES.map((p) => (
+                    <td key={p} className="py-2 pr-3 text-right font-mono tabular-nums">
+                      {pct(post(d.lr, p), 1)}{' '}
+                      <span className="text-slate-500">
+                        ({fmt(post(d.lrLow, p) * 100, 1)}–{d.lrHigh == null ? '100' : fmt(post(d.lrHigh, p) * 100, 1)})
+                      </span>
+                    </td>
+                  ))}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-        Test kümesinde "Düşük" banttaki {bands.low.healthy + bands.low.parkinson} kaydın {bands.low.parkinson}'i Parkinson grubundandı: düşük sonuç hastalığı dışlamaz.
-        Parkinson yaygınlığı genel yetişkin nüfusta %1 civarındadır; bu durumda "Yüksek" sonuç alan 100 kişiden yalnızca yaklaşık {fmt(post('high', 0.01) * 100, 0)}'i
-        gerçekten hasta olur. Belirtileri olan ve hekime başvuran kişilerde yaygınlık daha yüksektir. Bu hesap, modelin yeni cihazlarda da test kümesindeki kadar iyi çalıştığını
-        varsayar (iyimser bir varsayım).
-      </p>
+      <div className="mt-3 space-y-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+        <p>
+          &quot;Düşük&quot; banttaki {bands.low.healthy + bands.low.parkinson} kayıttan {bands.low.parkinson} tanesi Parkinson grubundandı: düşük sonuç hastalığı dışlamaz. Parkinson
+          yaygınlığı 60–69 yaşta yaklaşık %0,4, 70–79 yaşta yaklaşık %1,1&apos;dir (Pringsheim ve ark., 2014); daha genç yetişkinlerde çok daha düşüktür. Yaygınlık %1 iken &quot;Yüksek&quot; sonuç alan 100 kişiden yalnızca yaklaşık{' '}
+          {fmt(post(bands.high.lr, 0.01) * 100, 0)} kişi gerçekten hastadır.
+        </p>
+        <p>
+          Parantez içindeki aralıklar, kişiler yeniden örneklenerek (bootstrap, 2000 tekrar) hesaplanan %95 güven aralığıdır. Veri setinde yalnızca {M.healthySpeakers} sağlıklı kişi var (bantlarda en çok {healthySpk} kişi), bu yüzden aralıklar geniştir. Hesap, modelin yeni cihazlarda da bu veri setindeki kadar iyi çalıştığını
+          varsayar (iyimser bir varsayım).
+        </p>
+        {rt && (
+          <p>
+            <strong className="text-slate-600 dark:text-slate-300">Tekrar ölçüm:</strong> Aynı kişinin aynı oturumdaki 3 kaydının skorları ortalama {fmt(rt.sd, 1)} puan
+            (standart sapma) oynuyor; {rt.speakers} kişiden {rt.speakersCrossingBand} kişide üç kayıt farklı bantlara düşüyor. İki ölçüm arasındaki farkın gerçek bir
+            değişim sayılması için en az {fmt(rt.mdc95, 0)} puan olması gerekir; uygulama daha küçük farkları &quot;ölçüm gürültüsü içinde&quot; diye gösterir.
+          </p>
+        )}
+      </div>
     </Card>
   )
 }

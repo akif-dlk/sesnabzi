@@ -15,8 +15,11 @@ olarak dışa aktarır.
     hem test ayrımını hem çapraz doğrulamayı grup bazında (StratifiedGroupKFold) yapar.
   * KAZANCA BAĞLI ÖZELLİKLER ÇIKARILDI. `meanIntensity` ve `MFCC_0` sesin mutlak
     seviyesini ölçer; tarayıcıda kalibre edilmemiş bir mikrofonla bu değerler kullanıcının
-    mikrofona uzaklığına göre değişir. Model kalan 17 özellikle eğitilir; bu özellikler
-    (Fo, Jitter, Shimmer, HNR, NHR, MFCC_1..12) ses seviyesinden bağımsızdır.
+    mikrofona uzaklığına göre değişir.
+  * Fo ÇIKARILDI (değerlendirme turu 2). Temel frekans cinsiyete güçlü biçimde bağlıdır.
+    Model kalan 16 özellikle eğitilir: Jitter, Shimmer, HNR, NHR, MFCC_1..12. Bunlar ses
+    seviyesinden bağımsızdır; ancak MFCC'ler formant bilgisini taşıdığı için skor, sesin
+    perdesinden tamamen bağımsız DEĞİLDİR (bkz. README, Sınırlılıklar; npm run verify).
 
 Çıktılar:
 
@@ -47,7 +50,8 @@ from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_score, recall_score, roc_auc_score,
                              roc_curve)
 from sklearn.model_selection import (GridSearchCV, StratifiedGroupKFold,
-                                     StratifiedKFold, cross_val_score)
+                                     StratifiedKFold, cross_val_predict,
+                                     cross_val_score)
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
@@ -147,14 +151,68 @@ fo_siz_bacc = cross_val_score(model, X, y, cv=cv, groups=gruplar, scoring="balan
 fo_siz_auc = cross_val_score(model, X, y, cv=cv, groups=gruplar, scoring="roc_auc")
 fo_li_bacc = cross_val_score(model, df[FO_LI], y, cv=cv, groups=gruplar, scoring="balanced_accuracy")
 
-# Arayüzdeki Düşük / Orta / Yüksek bantlarının test kümesindeki dağılımı. Bantlar, uygulamanın gösterdiği
-# önsel düzeltilmiş skora (model.js riskProba) ve scoring.js'teki 35 / 60 eşiklerine göre hesaplanır.
-_prior = float(np.log(y_train.mean() / (1 - y_train.mean())))
-_karar = model.decision_function(X_test)
-_risk = 100 / (1 + np.exp(svc.probA_[0] * _karar - svc.probB_[0] + _prior))
-_bant = np.where(_risk < 35, "low", np.where(_risk < 60, "mid", "high"))
-bantlar = {b: {"healthy": int(((_bant == b) & (y_test.values == 0)).sum()),
-               "parkinson": int(((_bant == b) & (y_test.values == 1)).sum())} for b in ("low", "mid", "high")}
+# Arayüzdeki Düşük / Orta / Yüksek bantlarının dağılımı (değerlendirme turu 3, bulgu 3).
+# Tek test katı yalnızca 13 sağlıklı kişi içeriyordu ve CV ortalamasından şanslı çıkmıştı. Bu yüzden bantlar,
+# iç içe kişi bazlı CV'nin KAT DIŞI tahminlerinden hesaplanır: her kayıt, kendi konuşmacısını hiç görmemiş bir
+# modelle puanlanır ve 755 kaydın / 252 kişinin tamamı kullanılır. Skor, uygulamanın gösterdiği önsel
+# düzeltilmiş skordur (model.js riskProba: logit(p') = logit(p) − priorLogOdds), eşikler scoring.js'teki 35 / 60.
+_prior = float(np.log(y.mean() / (1 - y.mean())))
+_oof_p = np.clip(cross_val_predict(_ic, X, y, cv=cv, groups=gruplar, method="predict_proba", params=_ic_param)[:, 1], 1e-9, 1 - 1e-9)
+oof_risk = 100 / (1 + np.exp(-(np.log(_oof_p / (1 - _oof_p)) - _prior)))
+_bant = np.where(oof_risk < 35, "low", np.where(oof_risk < 60, "mid", "high"))
+_yv = y.values
+BANT = ("low", "mid", "high")
+
+
+def _lr(maske_h, maske_p):
+    """Bant başına olabilirlik oranı: P(bant | Parkinson) / P(bant | sağlıklı)."""
+    out = {}
+    for b in BANT:
+        ph = ((_bant == b) & maske_h).sum() / maske_h.sum()
+        pp = ((_bant == b) & maske_p).sum() / maske_p.sum()
+        out[b] = pp / ph if ph > 0 else np.inf
+    return out
+
+
+# Kişi düzeyinde bootstrap: aynı kişinin 3 kaydı bağımsız değildir, bu yüzden kayıtlar değil kişiler yeniden
+# örneklenir (her sınıf içinde, sınıf büyüklükleri korunarak). %95 güven aralığı = 2,5 ve 97,5 yüzdelikleri.
+_rng = np.random.default_rng(42)
+_kisi_h = np.unique(gruplar[_yv == 0])
+_kisi_p = np.unique(gruplar[_yv == 1])
+_kayit = {g: np.where(gruplar == g)[0] for g in np.unique(gruplar)}
+_boot = {b: [] for b in BANT}
+for _ in range(2000):
+    idx = np.concatenate([_kayit[g] for g in np.concatenate([_rng.choice(_kisi_h, len(_kisi_h)), _rng.choice(_kisi_p, len(_kisi_p))])])
+    sb, sy = _bant[idx], _yv[idx]
+    for b in BANT:
+        ph, pp = ((sb == b) & (sy == 0)).sum() / (sy == 0).sum(), ((sb == b) & (sy == 1)).sum() / (sy == 1).sum()
+        _boot[b].append(pp / ph if ph > 0 else np.inf)
+_lr_nokta = _lr(_yv == 0, _yv == 1)
+bantlar = {}
+for b in BANT:
+    m = _bant == b
+    lo, hi = np.percentile(_boot[b], [2.5, 97.5])
+    bantlar[b] = {
+        "healthy": int((m & (_yv == 0)).sum()), "parkinson": int((m & (_yv == 1)).sum()),
+        "healthySpeakers": int(len(np.unique(gruplar[m & (_yv == 0)]))),
+        "lr": r(_lr_nokta[b], 3), "lrLow": r(lo, 3), "lrHigh": None if not np.isfinite(hi) else r(hi, 3),
+    }
+
+# Tekrar ölçüm (test-tekrar) gürültüsü (bulgu 4): her kişinin aynı oturumdaki 3 kaydının kat dışı skorları.
+# Kişi içi std (havuzlanmış) ve %95 en küçük saptanabilir değişim: MDC95 = 1,96 · √2 · SD.
+_tablo = pd.DataFrame({"g": gruplar, "risk": oof_risk, "bant": _bant, "y": _yv})
+_kisi = _tablo.groupby("g")
+retest_sd = float(np.sqrt(_kisi.risk.var(ddof=1).mean()))
+retest = {
+    "sd": r(retest_sd, 2),
+    "mdc95": r(1.96 * np.sqrt(2) * retest_sd, 1),
+    "maxRange": r((_kisi.risk.max() - _kisi.risk.min()).max(), 1),
+    "speakersCrossingBand": int((_kisi.bant.nunique() > 1).sum()),
+    "speakers": int(_kisi.ngroups),
+    # Aynı oturumda alınan 3 kaydın ortalaması tek kayıttan daha kararlıdır: kişi düzeyinde AUC
+    "speakerMeanAuc": r(roc_auc_score(_kisi.y.first(), _kisi.risk.mean()), 4),
+    "recordAuc": r(roc_auc_score(_yv, oof_risk), 4),
+}
 
 metrikler = {
     "trainAccuracy": r(accuracy_score(y_train, model.predict(X_train)), 4),
@@ -175,7 +233,10 @@ metrikler = {
     "noFoCvAuc": r(fo_siz_auc.mean(), 4),
     "withFoCvBalancedAccuracy": r(fo_li_bacc.mean(), 4),
     "bands": bantlar,
+    "bandsSource": "oof",
+    "retest": retest,
     "speakers": int(len(set(gruplar))),
+    "healthySpeakers": int(len(_kisi_h)),
     "testSpeakers": int(len(set(gruplar[test_i]))),
     "split": "speaker",
     "f1Healthy": r(f1_score(y_test, y_pred, pos_label=0), 4),
@@ -389,7 +450,8 @@ print(f"Kayıt bazlı CV (sızıntılı, yalnızca karşılaştırma): %{metrikl
 print(f"19 özellikle kişi bazlı CV: %{metrikler['all19CvMean'] * 100:.2f}")
 print(f"Kişi bazlı CV dengeli doğruluk: %{metrikler['cvBalancedAccuracy'] * 100:.2f}   çoğunluk taban çizgisi: %{metrikler['majorityBaseline'] * 100:.1f}")
 print(f"Fo'suz CV dengeli doğruluk: %{metrikler['noFoCvBalancedAccuracy'] * 100:.2f} (Fo ile %{metrikler['withFoCvBalancedAccuracy'] * 100:.2f})  AUC {metrikler['noFoCvAuc']:.3f}")
-print(f"Test bantları: {metrikler['bands']}")
+print(f"Bantlar (kat dışı, 755 kayıt): {metrikler['bands']}")
+print(f"Tekrar ölçüm: {metrikler['retest']}")
 print(f"ROC AUC (test)         : {metrikler['auc']:.3f}   dengeli doğruluk: %{metrikler['balancedAccuracy'] * 100:.1f}")
 print(f"Test: {metrikler['testSize']} kayıt / {metrikler['testSpeakers']} kişi   karmaşıklık: {metrikler['confusionMatrix']}")
 for s in ses_testleri:

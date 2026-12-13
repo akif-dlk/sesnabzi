@@ -7,6 +7,13 @@ const model = JSON.parse(readFileSync(new URL('../src/data/model.json', import.m
 const dataset = JSON.parse(readFileSync(new URL('../src/data/dataset.json', import.meta.url), 'utf8'))
 const p = createPredictor(model)
 
+/** public/samples altındaki 16 kHz mono PCM16 WAV dosyasını okur */
+function readWav(file) {
+  const b = readFileSync(new URL(`../public/samples/${file}`, import.meta.url))
+  const n = (b.length - 44) / 2
+  return Float64Array.from({ length: n }, (_, i) => b.readInt16LE(44 + 2 * i) / 32768)
+}
+
 /** Veri setindeki bir grubun ortalamasıyla özellik nesnesi */
 function meanVoice(group) {
   const st = dataset.stats
@@ -36,25 +43,17 @@ describe('model girdisi', () => {
     expect(p.vectorize(f)).toHaveLength(model.features.length)
   })
 
-  it('gerçek bir sinyal 12 dB kısıldığında (mikrofondan uzaklaşma) skor değişmez', () => {
-    // Sentetik sesli "aaa": 140 Hz temel frekans, 10 harmonik, hafif perde oynaması, 1,5 sn, 16 kHz
-    const sr = 16000
-    const sig = Float32Array.from({ length: sr * 1.5 }, (_, i) => {
-      const t = i / sr
-      const f0 = 140 * (1 + 0.01 * Math.sin(2 * Math.PI * 4 * t))
-      let v = 0
-      for (let h = 1; h <= 10; h++) v += Math.sin(2 * Math.PI * f0 * h * t) / h
-      return 0.3 * v
+  // Uygulamadaki iki örnek kayıt: ikisi de eğitim aralığında (tur 3 bulgu 8: önceki sentetik sinyal aralık
+  // dışındaydı ve test yalnızca "güvenilir olmayan bir girdide skor sabit" olduğunu gösteriyordu)
+  for (const file of ['ornek_saglikli_ses.wav', 'ornek_parkinson_ses.wav']) {
+    it(`${file}: aralık içinde ve 12 dB kısıldığında (mikrofondan uzaklaşma) skor değişmez`, () => {
+      const sig = readWav(file)
+      const a = p.evaluate(extractFeatures(sig, 16000))
+      const b = p.evaluate(extractFeatures(sig.map((v) => v * 0.25), 16000))
+      expect(a.reliable).toBe(true)
+      expect(b.proba).toBeCloseTo(a.proba, 6)
     })
-    const a = p.evaluate(extractFeatures(sig, sr))
-    const b = p.evaluate(extractFeatures(sig.map((v) => v * 0.25), sr))
-    expect(b.proba).toBeCloseTo(a.proba, 6)
-  })
-
-  it('perde (Fo) değişse de skor değişmez: model cinsiyete bağlı ölçümü kullanmaz', () => {
-    const f = meanVoice('healthy')
-    expect(p.evaluate({ ...f, Fo_Hz: 110 }).proba).toBe(p.evaluate({ ...f, Fo_Hz: 240 }).proba)
-  })
+  }
 })
 
 describe('olasılık', () => {

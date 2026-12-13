@@ -4,6 +4,12 @@
  *
  * Önce:  python scripts/train_model.py
  * Sonra: npm run verify
+ *
+ * Kapsam dışı: tarayıcının çözme ve yeniden örnekleme adımı (decodeAudioData → resample). Uygulamada aynı
+ * örneğin değerleri bu yüzden küçük farklılık gösterebilir (ör. HNR'de ~0,1 dB).
+ *
+ * Betik sonunda iki duyarlılık tablosu da basılır (yalnızca bilgi, eşik yok; README "Sınırlılıklar"):
+ * sesin perdesi kaydırılınca ve ortama gürültü eklenince skorun nasıl değiştiği.
  */
 import { readFileSync } from 'node:fs'
 import { extractFeatures } from '../src/lib/audio/features.js'
@@ -75,10 +81,45 @@ for (const a of ref.audio) {
   kontrol('Parkinson olasılığı', model.predictProba(model.vectorize(f)), a.proba, 5e-3)
   const disarida = model.outOfRange(model.vectorize(f))
   // Kazanç bağımsızlığı: aynı ses 12 dB kısıldığında (mikrofondan uzaklaşma) olasılık değişmemeli
+  // (JS'nin kendi kısılmamış sonucuyla karşılaştırılır; Python ile değil)
   const kisik = model.predictProba(model.vectorize(extractFeatures(data.map((v) => v * 0.25), sr)))
-  kontrol('Olasılık, ses −12 dB kısıldığında', kisik, model.predictProba(model.vectorize(f)), 1e-6)
+  const asil = model.predictProba(model.vectorize(f))
+  const kfark = Math.abs(kisik - asil)
+  if (kfark > 1e-6) hata++
+  console.log(`${kfark <= 1e-6 ? '✔' : '✘'} ${'12 dB kısık ses (JS↔JS)'.padEnd(28)} kısık=${kisik.toPrecision(7)}  orijinal=${asil.toPrecision(7)}  fark=${kfark.toExponential(1)}`)
   console.log(`ℹ Uygulamada gösterilen (önsel düzeltilmiş) skor: %${(model.riskProba(model.vectorize(f)) * 100).toFixed(1)}`)
-  console.log(disarida.length ? `ℹ Eğitim aralığı dışında: ${disarida.map((d) => d.feature).join(', ')} → uygulamada "güvenilir değil" gösterilir` : 'ℹ Tüm özellikler eğitim aralığında')
+  // İki demo örneği de aralık içinde olmalı: aksi hâlde uygulamada "güvenilir değil" çıkar (tur 3 bulgu 11)
+  if (disarida.length) hata++
+  console.log(disarida.length ? `✘ Eğitim aralığı dışında: ${disarida.map((d) => d.feature).join(', ')} → uygulamada "güvenilir değil" gösterilir` : '✔ Tüm özellikler eğitim aralığında')
+}
+
+// ---------------------------------------------------------------- Duyarlılık (bilgi amaçlı)
+const { data: saglikli } = readWav('../public/samples/ornek_saglikli_ses.wav')
+const skor = (x) => {
+  const f = extractFeatures(x, 16000)
+  const e = model.evaluate(f)
+  return { fo: f.Fo_Hz, risk: model.riskProba(model.vectorize(f)) * 100, reliable: e.reliable }
+}
+console.log('\n— Duyarlılık: perde (sağlıklı örnek, perde ve formantlar birlikte kaydırıldı) —')
+for (const k of [0.6, 0.75, 0.9, 1, 1.25]) {
+  const m = Math.floor((saglikli.length - 2) / k)
+  const x = Float64Array.from({ length: m }, (_, i) => {
+    const t = i * k
+    const j = Math.floor(t)
+    return saglikli[j] * (1 - (t - j)) + saglikli[j + 1] * (t - j)
+  })
+  const r = skor(x)
+  console.log(`ℹ ×${String(k).padEnd(5)} Fo=${r.fo.toFixed(0).padStart(4)} Hz  skor=${r.risk.toFixed(1).padStart(5)}  güvenilir=${r.reliable}`)
+}
+console.log('\n— Duyarlılık: ortam gürültüsü (sağlıklı örnek + beyaz gürültü) —')
+let tohum = 1
+const rnd = () => ((tohum = (tohum * 1103515245 + 12345) % 2147483648) / 2147483648)
+const gurultu = Float64Array.from(saglikli, () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd()))
+const rms = Math.sqrt(saglikli.reduce((a, v) => a + v * v, 0) / saglikli.length)
+for (const snr of [Infinity, 30, 25, 20, 15]) {
+  const k = snr === Infinity ? 0 : rms / 10 ** (snr / 20)
+  const r = skor(saglikli.map((v, i) => v + k * gurultu[i]))
+  console.log(`ℹ SNR ${String(snr).padEnd(8)} skor=${r.risk.toFixed(1).padStart(5)}  güvenilir=${r.reliable}`)
 }
 
 console.log(hata ? `\n${hata} kontrol başarısız.` : '\nTüm kontroller başarılı: JS ve Python sonuçları aynı.')
