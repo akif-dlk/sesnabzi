@@ -9,8 +9,11 @@ Bu belge, SesNabzı geliştirilirken yapay zeka asistanının **hangi aşamada, 
 | Parça | Otomatik kontrol |
 | --- | --- |
 | Model ve ses analizi | `npm run verify` |
+| Saf fonksiyonlar (skorlama, depolama, spiral, vurma, model) | `npm test` (Vitest) |
+| Belgelerdeki model sayıları | `npm run check-docs` |
 | Bütün sayfalar | `npm run screenshots` |
 | Kod kalitesi | `npm run lint` |
+| Hepsi birden (her commit'ten önce ve CI'da) | `npm run check` |
 
 ---
 
@@ -40,12 +43,12 @@ Bu belge, SesNabzı geliştirilirken yapay zeka asistanının **hangi aşamada, 
 
 **Sonuç:**
 
-- `scripts/train_model.py` modeli eğitir ve dışa aktarır: 368 destek vektörü, `dual_coef_`, `intercept_`, `_gamma`, `probA_`, `probB_`. Bunlar 74 KB'lık bir JSON dosyasına yazılır.
+- `scripts/train_model.py` modeli eğitir ve dışa aktarır: 480 destek vektörü, `dual_coef_`, `intercept_`, `_gamma`, `probA_`, `probB_`. Bunlar yaklaşık 80 KB'lık bir JSON dosyasına yazılır. (Sayılar güncel modele aittir; ilk sürümde 368 destek vektörü vardı. Güncelliği `npm run check-docs` denetler.)
 - `src/lib/model.js` RBF çekirdeği, karar fonksiyonu ve Platt olasılığını saf JavaScript'le hesaplar.
 
-**Doğrulama:** `scripts/verify.mjs` 151 test örneğinde JS ile Python'u karşılaştırır.
+**Doğrulama:** `scripts/verify.mjs` 153 test örneğinde JS ile Python'u karşılaştırır.
 
-- Karar fonksiyonundaki en büyük fark 3,5×10⁻⁶.
+- Karar fonksiyonundaki en büyük fark 2×10⁻⁶'nın altında.
 - Sınıf uyuşmazlığı yok.
 
 ## 3. Ses özelliklerinin JavaScript'e aktarılması
@@ -97,7 +100,7 @@ Aşağıdaki hatalar yapay zekayla birlikte bulundu ve düzeltildi.
 - **`scripts/verify.mjs`:** JavaScript ve Python sonuçlarının eşitliği (model ve ses özellikleri).
 - **`scripts/screenshots.mjs`:**
   - Görünmez Chrome'u Chrome DevTools Protokolü ile yönetir.
-  - Örnek verileri yükler ve 14 rotayı gezer.
+  - Örnek verileri yükler; 13 sayfayı ve 404 sayfasını (toplam 14 adres) gezer.
   - Konsol hatalarını ve mobilde yatay taşmayı raporlar.
   - README için masaüstü, koyu tema ve mobil ekran görüntülerini üretir.
 - **`npm run lint`:** oxlint ile kod denetimi.

@@ -29,9 +29,9 @@
 
 ## Proje açıklaması
 
-Parkinson hastalarının büyük çoğunluğunda ses ve konuşma değişiklikleri görülür. Ses kısılır, monotonlaşır ve titrekleşir. Bu değişiklikler bazen diğer belirtilerden önce ortaya çıkar. SesNabzı, kullanıcının 5 saniyelik bir "Aaaa" kaydından **19 akustik ölçüm** çıkarır: temel frekans, Jitter, Shimmer, HNR, NHR, ses şiddeti ve 13 MFCC. Bunlardan mikrofon kazancına bağlı olmayan **17'si**, 252 kişiden alınmış 755 klinik ses kaydıyla eğitilmiş bir **Destek Vektör Makinesi (SVM)** modeline verilir.
+Parkinson hastalarının büyük çoğunluğunda ses ve konuşma değişiklikleri görülür. Ses kısılır, monotonlaşır ve titrekleşir. Bu değişiklikler bazen diğer belirtilerden önce ortaya çıkar. SesNabzı, kullanıcının 5 saniyelik bir "Aaaa" kaydından **19 akustik ölçüm** çıkarır: temel frekans, Jitter, Shimmer, HNR, NHR, ses şiddeti ve 13 MFCC. Bunlardan mikrofon kazancına ve cinsiyete bağlı olmayan **16'sı**, 252 kişiden alınmış 755 klinik ses kaydından oluşan veri setinin eğitim bölümüyle (602 kayıt) eğitilmiş bir **Destek Vektör Makinesi (SVM)** modeline verilir.
 
-> **Dürüst performans özeti:** Modelin daha önce hiç duymadığı kişilerdeki doğruluğu **yaklaşık %70**'tir (kişi bazlı iç içe çapraz doğrulama, AUC 0,78). Bu, bir tarama aracı için orta düzeydir: sonuç bir **yönlendirme sinyalidir**, tanı değildir. Neden daha yüksek değil? Bkz. [Yapay zeka modeli](#yapay-zeka-modeli).
+> **Dürüst performans özeti:** Model, daha önce hiç duymadığı kişilerde **%68 dengeli doğruluk** ve **0,77 AUC** gösterir (kişi bazlı iç içe çapraz doğrulama; yazı tura %50 / 0,50). Ham doğruluk (%70) tek başına anlamsızdır: veri setinin %74,6'sı Parkinson olduğu için herkese "Parkinson" diyen bir model bile %74,6 alır. Parkinson kayıtlarının yaklaşık **üçte biri kaçırılır**. Genel nüfusta "Yüksek" sonuç alanların büyük çoğunluğu hasta değildir (bkz. [skor bantları](#skor-bantları-ne-anlama-geliyor)). Sonuç bir **yönlendirme sinyalidir**, tanı değildir.
 
 Ses analizine ek olarak üç tamamlayıcı test vardır:
 
@@ -120,7 +120,8 @@ npm run dev
 | `npm run preview` | Üretim derlemesini yerelde önizleme |
 | `npm run lint` | oxlint ile kod denetimi |
 | `npm test` | Vitest birim testleri (skorlama, depolama, spiral, parmak vurma, model) |
-| `npm run check` | lint + test + verify + build: teslimden önce tek komutla tüm kontroller |
+| `npm run check-docs` | README ve belgelerdeki model sayılarının `model.json` ile aynı olduğunu denetler |
+| `npm run check` | lint + test + verify + check-docs + build: her commit'ten önce (pre-commit kancası) ve CI'da çalışır |
 | `npm run train` | Modeli Python ile yeniden eğitir, `src/data/*.json` dosyalarını üretir |
 | `npm run verify` | JavaScript ses analizi ve SVM tahmininin Python ile aynı olduğunu doğrular |
 | `npm run screenshots` | Tüm sayfaları görünmez Chrome/Edge ile gezer, konsol hatalarını raporlar ve ekran görüntüsü alır (dev sunucusu açıkken) |
@@ -141,19 +142,34 @@ npm run verify
 | --- | --- |
 | **Veri seti** | Sakar ve ark. (2019) Parkinson ses veri seti, UCI ML Repository (İstanbul Üniversitesi Cerrahpaşa). 252 kişi × 3 kayıt = 756 satır; projede kullanılan CSV'de 755 satır (563 Parkinson, 192 sağlıklı) |
 | **Veri kaynağı notu** | Orijinal veri setinde 754 ses özelliği vardır. Bu projede, ders kapsamındaki Python çalışmasında seçilen **19 sütun** Türkçe adlarla (`scripts/data/parkinsons_ses_verisi.csv`) kullanılır |
-| **Modele giren özellikler** | `Fo_Hz`, `Jitter`, `Shimmer`, `HNR`, `NHR`, `MFCC_1` … `MFCC_12` (17). `meanIntensity` ve `MFCC_0` **bilerek çıkarıldı**: ikisi de mikrofon kazancıyla değişir, yani aynı ses farklı cihazda farklı skor alırdı |
+| **Modele giren özellikler** | `Jitter`, `Shimmer`, `HNR`, `NHR`, `MFCC_1` … `MFCC_12` (16). **Bilerek çıkarılanlar:** `meanIntensity` ve `MFCC_0` mikrofon kazancıyla değişir (aynı ses farklı cihazda farklı skor alırdı); `Fo_Hz` (temel frekans) cinsiyete bağlıdır ve kalın sesli kişilere yalnızca perdeleri yüzünden yüksek skor verdiriyordu. Fo'suz model kişi bazlı CV'de Fo'lu modelle aynı başarıyı veriyor (dengeli doğruluk %68,7'ye karşı %68,6) |
 | **Model** | `StandardScaler` + `SVC(kernel="rbf", C=0.3, γ=0.01, class_weight="balanced", probability=True)`; C ve γ kişi gruplu iç çapraz doğrulamayla (GridSearchCV, ROC AUC) seçildi |
 | **Bölme** | **Kişi bazlı**: aynı kişinin üç kaydı hep aynı tarafta (StratifiedGroupKFold). Eğitim 602 kayıt / 201 kişi, test 153 kayıt / 51 kişi |
-| **Kişi bazlı iç içe 5 katlı CV** | **%70,5 ± %4,4** doğruluk, **AUC 0,78 ± 0,04**: yeni bir kişide beklenen başarı budur |
-| **Ayrılmış test kümesi** | doğruluk %68,0, dengeli doğruluk %70,9, AUC 0,81 |
-| **Duyarlılık / özgüllük (test)** | %64,9 (74/114) / %76,9 (30/39) |
-| **Karşılaştırma** | Satır bazlı (sızıntılı) bölmeyle aynı model %72,9 görünür. İlk sürümde raporlanan %87'lik doğruluk, aynı kişinin kayıtlarının hem eğitimde hem testte bulunmasından kaynaklanan **iyimser bir tahmindi** ve düzeltildi |
+| **Kişi bazlı iç içe 5 katlı CV** | **dengeli doğruluk %68,1 ± %4,6**, **AUC 0,77 ± 0,06**, ham doğruluk %69,9 ± %3,2: yeni bir kişide beklenen başarı budur |
+| **Taban çizgisi** | Herkese "Parkinson" diyen model: ham doğruluk **%74,6**, dengeli doğruluk %50, AUC 0,50. Ham doğruluk bu yüzden manşet metrik değildir |
+| **Ayrılmış test kümesi** | dengeli doğruluk %74,3, AUC 0,84, ham doğruluk %69,3 (tek bir bölme olduğu için CV'den daha iyimser) |
+| **Duyarlılık / özgüllük (test)** | %64,0 (73/114) / %84,6 (33/39): Parkinson kayıtlarının %36'sı kaçırıldı |
+| **Karşılaştırma** | Satır bazlı (sızıntılı) bölmeyle aynı model %72,3 ham doğruluk görünür. İlk sürümde raporlanan %87'lik doğruluk, aynı kişinin kayıtlarının hem eğitimde hem testte bulunmasından kaynaklanan **iyimser bir tahmindi** ve düzeltildi |
+
+### Skor bantları ne anlama geliyor?
+
+Uygulama ses skorunu Düşük (< 35), Orta (35–59) ve Yüksek (≥ 60) olarak gösterir. Bu bantların ayrılmış test kümesindeki dağılımı:
+
+| Bant | Sağlıklı | Parkinson | Yaygınlık %1 iken hasta olma olasılığı | Yaygınlık %20 iken |
+| --- | ---: | ---: | ---: | ---: |
+| Düşük | 24 | 14 | %0,2 | %4,8 |
+| Orta | 12 | 51 | %1,4 | %26,7 |
+| Yüksek | 3 | 49 | %5,3 | %58,3 |
+
+- "Düşük" banttaki 38 kaydın 14'ü Parkinson grubundandı: **düşük sonuç hastalığı dışlamaz.**
+- Genel yetişkin nüfusta Parkinson yaygınlığı %1 civarındadır; bu durumda "Yüksek" sonuç alan 100 kişiden yalnızca **yaklaşık 5'i** gerçekten hastadır. Belirtileri olup hekime başvuran kişilerde yaygınlık daha yüksektir.
+- Hesap, bant başına olabilirlik oranıyla yapılır (sonsal odds = LR × önsel odds) ve modelin yeni cihazlarda da test kümesindeki kadar iyi çalıştığını varsayar; bu iyimser bir varsayımdır. Aynı tablo uygulamanın Model sayfasında `model.json`'dan canlı olarak üretilir.
 
 **Olasılık ve önsel düzeltme.** Veri setinde Parkinson oranı %74,6'dır; gerçek hayatta tarama yapan kişilerde bu oran çok daha düşüktür. Gösterilen risk, modelin ham olasılığından veri setinin önsel log-oddsunun (ln(0,746/0,254) ≈ 1,08) çıkarılmasıyla hesaplanır (Saerens ve ark., 2002). Böylece "dengeli" bir önsel varsayılır; ham olasılık da sonuç sayfasında saklanır.
 
 **Eğitim aralığı kontrolü.** Bir ölçüm, eğitim verisindeki [min, max] aralığının aralık genişliğinin %10'undan daha fazla dışına çıkarsa sonuç "güvenilir değil" olarak işaretlenir ve birleşik skora katılmaz (ör. gürültülü ortam, fısıltı, yanlış ses).
 
-**Tarayıcıya aktarım.** `scripts/train_model.py`; ölçekleyicinin ortalama ve standart sapmalarını, 466 destek vektörünü, ikili katsayıları (αᵢ), kesişim değerini (b), RBF γ parametresini ve Platt ölçekleme katsayılarını (A, B) JSON'a yazar. `src/lib/model.js` karar fonksiyonunu doğrudan hesaplar:
+**Tarayıcıya aktarım.** `scripts/train_model.py`; ölçekleyicinin ortalama ve standart sapmalarını, 480 destek vektörünü, ikili katsayıları (αᵢ), kesişim değerini (b), RBF γ parametresini ve Platt ölçekleme katsayılarını (A, B) JSON'a yazar. `src/lib/model.js` karar fonksiyonunu doğrudan hesaplar:
 
 ```
 f(x) = Σ αᵢ · exp(−γ‖svᵢ − z‖²) + b        z = (x − μ) / σ
@@ -162,7 +178,7 @@ P(Parkinson) = 1 / (1 + exp(A·f − B))
 
 **Doğrulama.** `npm run verify` şunları kontrol eder:
 
-- 153 test örneğinde JS karar fonksiyonu scikit-learn ile en fazla 1,6×10⁻⁶ farklı ve sınıf tahminleri %100 aynı.
+- 153 test örneğinde JS karar fonksiyonu scikit-learn ile en fazla 2×10⁻⁶ farklı ve sınıf tahminleri %100 aynı.
 - Olasılıklarda en fazla 0,005'lik fark kalır: libsvm iki sınıflı olasılığı kapalı Platt formülü yerine yinelemeli bir yöntemle (pairwise coupling) hesaplar.
 - İki örnek ses dosyasında 19 ölçüm, projenin **kendi Python uygulamasıyla** (`train_model.py` içindeki referans kod) 10⁻⁶ hassasiyetle aynı. Bu, JS'nin Python koduyla tutarlı olduğunu gösterir; Praat gibi klinik bir yazılımla birebir aynı olduğunu **göstermez** (veri setindeki ölçümler Praat ile alınmıştır).
 - Ses kazancı −12 dB değiştirildiğinde skor değişmiyor (kazanç bağımsızlığı testi).
@@ -180,7 +196,7 @@ Geliştirme boyunca **Claude (Claude Code)** yapay zeka asistanı kullanıldı. 
 | **Planlama** | Proje fikirleri karşılaştırıldı. Ekranlar (13 rota), oturum veri modeli ve LocalStorage anahtarları birlikte tasarlandı |
 | **Model aktarımı** | scikit-learn modelini JSON'a aktaran betik ve JavaScript karar fonksiyonu üretildi |
 | **Bileşen üretimi** | Kayıt bileşeni, test bileşenleri, grafikler ve sayfalar istemlerle üretilip düzenlendi |
-| **Hata ayıklama** | Kişi bazlı sızıntının fark edilip düzeltilmesi (%87 → dürüst %70), kazanca bağlı özelliklerin çıkarılması, Platt ölçeklemesindeki işaret hatası, Chrome'da `scrollTo`'nun Promise döndürmesinden kaynaklanan React hatası, sıfır genişlikli SVG gradyanı, ibre dönme merkezi ve mobilde yatay taşma bulunup düzeltildi |
+| **Hata ayıklama** | Kişi bazlı sızıntının fark edilip düzeltilmesi (%87 → dürüst %68 dengeli doğruluk), kazanca bağlı özelliklerin çıkarılması, MFCC'deki sabit log tabanının yarattığı gizli kazanç bağımlılığı, Platt ölçeklemesindeki işaret hatası, Chrome'da `scrollTo`'nun Promise döndürmesinden kaynaklanan React hatası, sıfır genişlikli SVG gradyanı, ibre dönme merkezi ve mobilde yatay taşma bulunup düzeltildi |
 | **Doğrulama** | Üretilen kod körü körüne kabul edilmedi. Python'a karşı otomatik test (`verify.mjs`) ve tarayıcıda uçtan uca test (`screenshots.mjs`) yazıldı |
 | **Kod incelemesi** | Bir "üniversite hocası" rolündeki eleştirmen ajan projeyi turlar hâlinde inceledi. Bulgular ve düzeltmeler [`docs/DEGERLENDIRME.md`](docs/DEGERLENDIRME.md) dosyasında |
 | **Dokümantasyon** | README ve belgeler yapay zeka taslağından düzenlendi |
@@ -211,7 +227,9 @@ sesnabzi/
 │   ├── pages/                   # 13 sayfa (lazy yüklenir)
 │   └── data/                    # model.json, dataset.json, metin içerikleri
 ├── docs/                        # Ekran görüntüleri, YZ kullanımı, değerlendirme raporu
-└── vercel.json                  # SPA yönlendirmesi ve güvenlik başlıkları
+├── .githooks/pre-commit         # Her commit'ten önce npm run check
+├── .github/workflows/ci.yml     # GitHub Actions: npm ci + npm run check
+└── vercel.json                  # SPA yönlendirmesi, CSP ve güvenlik başlıkları
 ```
 
 ## Veri saklama ve gizlilik
@@ -252,6 +270,7 @@ sesnabzi/
 | 3. Kurulum ve ortam | `npm create vite@latest`, yapay zeka destekli IDE, Tailwind CSS |
 | 4. Yapay zeka ile planlama | Fikir, ekranlar ve veri modeli yapay zeka ile planlandı |
 | 5. Geliştirme | Bileşen üretimi, hata ayıklama, kod açıklama ve stil önerileri |
+| 6. Fikir üretme | Yönergedeki örnek istemlere benzer şekilde ses kayıt arayüzü ve LocalStorage kayıt fonksiyonu yapay zekayla üretildi |
 | 7. Dokümantasyon ve teslim | Bu README ve ekran görüntüleri hazır. Public GitHub deposu ve Vercel canlı linki öğrenci tarafından yüklenip buraya eklenecek |
 | HTML temelleri | Anlamsal etiketler, erişilebilir formlar, ARIA, SVG |
 | CSS temelleri ve kütüphane | Tailwind CSS 4, özel tema, koyu mod, animasyonlar, yazdırma stilleri |
@@ -259,15 +278,15 @@ sesnabzi/
 | React temelleri | Bileşenler, Context, özel kancalar, Router, lazy/Suspense |
 | İstem yazma ve kod doğrulama | `docs/YAPAY_ZEKA_KULLANIMI.md`, `npm run verify`, `npm test` |
 | YZ destekli hata ayıklama ve dokümantasyon | Hata günlüğü, eleştirmen turları (`docs/DEGERLENDIRME.md`) |
-| GitHub ve sürüm kontrolü | Anlamlı mesajlarla adım adım commit geçmişi |
+| GitHub ve sürüm kontrolü | Her değerlendirme turunun ayrı commit'lerde izlenebildiği geçmiş, pre-commit kancası ve GitHub Actions CI (`npm run check`) |
 | Canlıya alma | `vercel.json` hazır (SPA yönlendirmesi, güvenlik başlıkları); yayın adımları yukarıda |
 
 ## Sınırlılıklar
 
-- **Orta düzey doğruluk.** Yeni kişilerde ~%70 doğruluk, her on kişiden üçünün yanlış sınıflanması demektir. Düşük bir sonuç hastalık olmadığını, yüksek bir sonuç hastalık olduğunu göstermez.
+- **Orta düzey başarı.** Yeni kişilerde %68 dengeli doğruluk; Parkinson kayıtlarının üçte biri kaçırılır. Düşük bir sonuç hastalık olmadığını, yüksek bir sonuç hastalık olduğunu göstermez.
 - **Cihaz farkı.** Veri seti klinik ortamda profesyonel mikrofonla toplanmış ve Praat ile ölçülmüştür. Kazanca bağlı iki özellik çıkarıldı, ancak telefon mikrofonlarının frekans yanıtı MFCC'leri yine de etkileyebilir. Modelin tüketici cihazlarında doğrulaması **yapılmamıştır**.
 - **Tek dil, tek merkez.** Kayıtlar tek bir merkezden, Türkçe konuşan katılımcılardan alınmıştır; başka popülasyonlara genellenebilirliği bilinmiyor.
-- **Cinsiyet.** Temel frekans (Fo) cinsiyete güçlü biçimde bağlıdır ve veri setinde cinsiyet bilgisi kullanılmamıştır. Arayüz Fo değerini yorumlamaz.
+- **Cinsiyet.** Temel frekans (Fo) cinsiyete güçlü biçimde bağlıdır; bu yüzden modelden çıkarıldı. Ancak diğer özellikler (özellikle MFCC'ler) de cinsiyetten etkilenebilir ve veri setinde cinsiyet sütunu bu projede kullanılmadı. Modelin kadın ve erkeklerde eşit çalıştığı **doğrulanmamıştır**.
 - **Sezgisel testler.** Spiral, parmak vurma ve anket skorları literatürdeki bulgulardan esinlenen **sezgisel** ölçümlerdir; eşik ve ağırlıklar tasarım kararıdır, verilerle doğrulanmamıştır. Esinlenilen çalışmalar: spiral analizi için Saunders-Pullman ve ark. (2008), dijital parmak vurma için Noyce ve ark. (2014), anket maddeleri için Tanner ve ark. (1990) tarama anketi. Birleşik skordaki ağırlıklar (ses %45, anket %25, spiral %15, vurma %15) ve 35/60 eşikleri de tasarım kararıdır.
 - SesNabzı bir tıbbi cihaz değildir ve tanı koymaz. Belirtileri olan herkes bir nöroloji uzmanına başvurmalıdır.
 

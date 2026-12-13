@@ -12,8 +12,9 @@
     "train": "python scripts/train_model.py",
     "screenshots": "node scripts/screenshots.mjs",
     "test": "vitest run",
-    "check": "npm run lint && npm test && npm run verify && npm run build",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "check": "npm run lint && npm test && npm run verify && npm run check-docs && npm run build",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "check-docs": "node scripts/check-docs.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

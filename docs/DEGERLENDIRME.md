@@ -54,4 +54,45 @@ Hoca, kazanç bağımlılığını kendisi denemiş: aynı sağlıklı ses yaln�
 - **Bulgu 2'yi otomatik test yakalayamazdı.** `verify` JS ile Python'un aynı olduğunu kanıtlıyordu, ama ikisi de aynı yanlışı yapıyordu. Hoca soruyu farklı sordu: "Ses kısılınca ne olur?" Bu soru artık `verify`'ın bir parçası.
 - Yapay zekanın yazdığı doğrulama araçları, yapay zekanın yazdığı kodun **bilimsel** hatalarını yakalamadı. Alan bilgisi gerektiren sorular insan (ya da farklı rol verilmiş bir ajan) tarafından sorulmalı.
 
+---
+
+## Tur 2: Not 68 / 100 (+7)
+
+**Hocanın genel izlenimi (özet):** Bilimsel düzeltmeler gerçek: hoca eğitim betiğini kendisi çalıştırmış ve depodaki JSON dosyalarını **bayt bayt aynı** üretmiş. Ama tur 1'in son commit'i (`8c0cb0b`) **derlenmiyordu**: belgeleri düzeltirken tek tırnaklı bir dizeye kaçışsız kesme işareti girmiş ve `npm run check` çalıştırılmadan commit atılmış. Ayrıca manşetteki %70,5 doğruluk, herkese "Parkinson" diyen bir modelin alacağı %74,6'nın **altındaydı** ve bu hiçbir yerde söylenmiyordu. Hocanın özeti: "Bilim çok ilerlemiş, mühendislik disiplini geri gitmiş."
+
+### Tur 1 düzeltmelerinin doğrulanması
+
+Hoca 22 maddenin 13'ünü tam, 7'sini kısmi doğruladı, 1'ini doğrulamadı (belgelerdeki bayat sayılar). 1 madde açık kaldı (sözlü savunma). Kısmi kalanlar aşağıdaki yeni bulgularla birlikte ele alındı.
+
+### Yeni bulgular ve yapılanlar
+
+| # | Önem | Bulgu | Yapılan | Commit |
+| --- | --- | --- | --- | --- |
+| 1 | Kritik | HEAD derlenmiyor (lint ve build kırık) | Dizeler düzeltildi. **Pre-commit kancası** (`.githooks/pre-commit`, her commit'ten önce `npm run check`) ve **GitHub Actions CI** eklendi. Bu turdaki bütün commit'ler kancadan geçerek atıldı | `a0ce856` |
+| 2 | Önemli | Doğruluk, çoğunluk taban çizgisinin (%74,6) altında; söylenmiyor | Manşet metrik dengeli doğruluk (%68,1) ve AUC (0,77). Taban çizgisi ve %36 kaçırma oranı README, ana sayfa, Model sayfası ve SSS'de yazılı | `4388f8f`, `5ae6cd5` |
+| 3 | Önemli | Düşük/Orta/Yüksek bantları değerlendirilmemiş; gerçek nüfustaki anlamı yok | Bant başına test dağılımı ve %1/%5/%20 yaygınlıkta hasta olma olasılığı tablosu (Model sayfası ve README). Yaygınlık %1 iken "Yüksek" alan 100 kişiden ~5'i hasta | `4388f8f`, `5ae6cd5` |
+| 4 | Önemli | Arayüzde eski modele ait metinler ("ses şiddeti en önemli", "HNR ≤ 23 dB", %87'ye göre ayarlı eksen, gürültü düzeyinde önem) | Metinler düzeltildi; CV grafiği dengeli doğruluk ve %50 çizgisiyle; önem AUC tabanlı, belirsiz olanlar gri | `5ae6cd5` |
+| 5 | Önemli | YZ belgesinde bayat sayılar + "her sayı karşılaştırıldı" iddiası | Sayılar güncellendi. **`scripts/check-docs.mjs`**: README ve YZ belgesindeki 17 model sayısını `model.json` ile karşılaştırıyor; `npm run check`'in parçası. İlk çalıştırmada README'ye elle yazdığım bant tablosunda 3 yanlış sayı yakaladı | bu commit |
+| 6 | Önemli | Fo modelde; cinsiyet karıştırıcısı duruyor | Fo'lu ve Fo'suz model karşılaştırıldı: başarı aynı (%68,6 / %68,7). Fo modelden çıkarıldı; artık perde değişince skor değişmiyor (birim testi var) | `4388f8f` |
+| 7 | Önemli | Git: aynı saniyede commit'ler, alakasız değişiklikler, ara commit'lerde kırık durum | Bkz. aşağıdaki not | — |
+| 8 | Küçük | Şema doğrulaması aralık ve tür kontrol etmiyor | Aralık, tür ve tür-içerik tutarlılığı kontrolleri; 4 yeni birim testi | `51d54e3` |
+| 9 | Küçük | 10 radiogroup'un erişilebilir adı yok | Hepsine `label`; etiket kuralı yeniden açıldı | `b3ceecd` |
+| 10 | Küçük | Oturumda model sürümü yok | `model.json`'a sürüm özeti; her ses ölçümüne yazılıyor; eski sürüm skorları trendde ayrılıyor | `4388f8f`, `5ae6cd5` |
+| 11 | Küçük | CSP yok, yönerge 6. adımı README'de eksik, "755 kayıtla eğitildi", not taslağı sıfırlanmıyor, öneri metni | Sıkı CSP (yerelde aynı başlıklarla denendi), 6. adım eklendi, diğerleri düzeltildi | `2c85004`, `5ae6cd5` |
+| Tablo #15 | — | Model testindeki kazanç testi totolojik | Gerçek bir sentetik sesle 12 dB testi yazıldı. **Test başarısız oldu**: MFCC'lerde sabit log tabanı yüzünden küçük bir kazanç bağımlılığı vardı. Taban göreli yapıldı (JS ve Python) | `4388f8f` |
+
+### Git geçmişi hakkında dürüst not (bulgu 7)
+
+Hoca haklı. Tur 1 düzeltmeleri, iş bittikten sonra birkaç saniye içinde 7 commit'e bölünerek atıldı. `4a8299b` motor testleriyle ilgili olduğu hâlde PNG'leri sildi, bu yüzden üç ara commit'te README kırık görsellere işaret ediyor. Geçmiş yeniden yazılmadı: yeniden yazmak, gerçekte ne olduğunu gizlemek olurdu. Eski PNG'ler bu yüzden geçmişte duruyor (`.git` ~37 MB). Bu turdan itibaren:
+
+- Her commit pre-commit kancasından geçiyor. Bir sınırlama var: kanca çalışma ağacının tamamını denetler, yalnızca o commit'e eklenenleri değil. Ara commit'lerin tek başına derlendiği bu yüzden garanti değildir; CI her push'ta son durumu denetler.
+- Konuyla ilgisiz dosyalar ayrı commit'e alınıyor.
+
+### Bu turda öğrenilenler
+
+- **"Düzelttim" demek, düzeltmek değildir.** Tur 1'in son commit'i belgeleri dürüstleştirirken projeyi kırdı. Çözüm iradeye değil otomasyona bırakıldı: kanca ve CI.
+- **Yüksek doğruluk sayısı bağlamsız anlamsızdır.** %70 kulağa makul geliyordu; taban çizgisi %74,6'ydı. Dengesiz veride manşet metrik dengeli doğruluk ve AUC olmalı.
+- **Bir ölçüt iyileşince başka yer bozulabilir.** Totolojik testi gerçek testle değiştirmek, tur 1'de "düzeltildi" denen kazanç bağımsızlığında kalan küçük bir açığı ortaya çıkardı.
+- **Fo'yu çıkarmak bedava çıktı.** Karıştırıcı bir değişkeni modelden çıkarmanın başarıyı düşüreceği varsayılmıştı; ölçünce düşürmediği görüldü. Varsayım yerine ölçüm.
+
 <!-- Sonraki turlar aşağıya eklenir -->
