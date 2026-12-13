@@ -12,14 +12,7 @@
     <meta property="og:title" content="SesNabzı — Yapay Zeka Destekli Parkinson Ön Tarama" />
     <meta property="og:description" content="Sesinizi kaydedin, akustik ölçümleri tarayıcıda analiz edin, sonuçlarınızı zaman içinde takip edin." />
     <title>SesNabzı — Yapay Zeka Destekli Parkinson Ön Tarama</title>
-    <script>
-      // Tema tercihini sayfa çizilmeden uygula (beyaz yanıp sönmeyi önler)
-      try {
-        const s = JSON.parse(localStorage.getItem('sesnabzi:settings') || '{}')
-        const dark = s.theme ? s.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-        if (dark) document.documentElement.classList.add('dark')
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <noscript>SesNabzı'nı kullanmak için JavaScript'i etkinleştirin.</noscript>
