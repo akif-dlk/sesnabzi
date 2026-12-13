@@ -26,7 +26,7 @@ jobs:
         run: |
           if [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             # İlk push: kancanın commit içeriğini denetlemeye başladığı commit'ten (check-staged.mjs'i ekleyen) itibaren.
-            # Daha eski commit'lerin bir kısmının tek başına geçmediği tur 2–4 değerlendirmelerinde kayıtlı (docs/DEGERLENDIRME.md).
+            # Kancadan önceki commit'lerin bir kısmı tek başına npm run check'ten geçmiyor.
             first=$(git log --format=%H --diff-filter=A -- scripts/check-staged.mjs | tail -1)
             if [ -n "$first" ]; then range=$(git rev-list --reverse "$first^..HEAD"); else range=$(git rev-list --reverse HEAD); fi
           else
