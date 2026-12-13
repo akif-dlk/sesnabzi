@@ -20,7 +20,7 @@
 
 Parkinson hastalarının çoğunda ses kısılır, monotonlaşır ve titrekleşir; bu değişiklikler bazen diğer belirtilerden önce görülür. SesNabzı, kullanıcının sesinden Jitter, Shimmer, HNR, NHR ve MFCC gibi akustik ölçümler çıkarır ve bunları 252 kişiden alınmış klinik ses kayıtlarıyla eğitilmiş bir modele verir.
 
-Proje, "Yapay Zeka İçin Basitleştirilmiş Python" eğitiminde Google Colab'da geliştirilen Parkinson ses modelinin (StandardScaler + SVC) herkesin kullanabileceği bir web uygulamasına dönüştürülmüş hâlidir. Model Python'da eğitilip JSON'a aktarılır; tahmin **sunucu olmadan, JavaScript ile** yapılır.
+Proje, Google Colab'da geliştirilen Parkinson ses modelinin (StandardScaler + SVC) herkesin kullanabileceği bir web uygulamasına dönüştürülmüş hâlidir. Model Python'da eğitilip JSON'a aktarılır; tahmin **sunucu olmadan, JavaScript ile** yapılır.
 
 ## Özellikler
 
@@ -98,17 +98,7 @@ Geliştirmede **Claude (Claude Code)** kullanıldı: planlama, model aktarımı,
 
 Sunucu yoktur. Ses dosyası saklanmaz; yalnızca hesaplanan ölçümler tarayıcının **LocalStorage**'ında tutulur. Kullanıcı verilerini yedekleyebilir, taşıyabilir veya tek tıkla silebilir. Yazı tipleri dahil hiçbir dosya üçüncü taraf sunucudan yüklenmez.
 
-## Yönergeye uygunluk
 
-| Yönerge | Projedeki karşılığı |
-| --- | --- |
-| Teknoloji seçimi | React (Vite), LocalStorage, Vercel |
-| Yapay zeka aracı ve planlama | Claude Code ile fikir, ekranlar ve veri modeli planlandı |
-| Geliştirme ve fikir üretme | Bileşen üretimi, hata ayıklama, kod açıklama ve stil önerileri yapay zekayla |
-| HTML, CSS, JavaScript, React | Anlamsal HTML ve ARIA; Tailwind ve koyu tema; FFT, MFCC ve SVM saf JS ile; Context, kancalar, Router |
-| İstem yazma ve kod doğrulama | `docs/YAPAY_ZEKA_KULLANIMI.md`, `npm run verify`, `npm test` |
-| GitHub ve sürüm kontrolü | Her inceleme turu ayrı commit'lerde; pre-commit kancası ve CI |
-| Canlıya alma | `vercel.json` hazır (SPA yönlendirmesi, güvenlik başlıkları) |
 
 ## Sınırlılıklar
 
