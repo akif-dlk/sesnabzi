@@ -82,7 +82,7 @@ export default function About() {
         </h2>
         <p className="mb-8 max-w-3xl text-sm text-slate-500">
           Geliştirme boyunca Claude (Claude Code) yapay zeka asistanı kullanıldı. Aşağıda her aşamadan örnek bir istem ve sonucu yer alıyor. Üretilen kod körü körüne kabul edilmedi: Python
-          referansıyla otomatik olarak doğrulandı (<code className="font-mono">npm run verify</code>), tarayıcıda test edildi ve eleştirmen incelemesinden geçirildi.
+          referansıyla otomatik olarak doğrulandı (<code className="font-mono">npm run verify</code>) ve tarayıcıda test edildi.
         </p>
         <ol className="relative space-y-6 border-l-2 border-brand-200 pl-8 dark:border-brand-900">
           {AI_LOG.map((a, i) => (

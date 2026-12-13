@@ -89,10 +89,9 @@ Tüm sayılar, skor bantları, doğrulama ve ölçüm ayrıntıları: [docs/MODE
 
 ## Yapay zekanın geliştirmede kullanımı
 
-Geliştirmede **Claude (Claude Code)** kullanıldı: planlama, model aktarımı, bileşen üretimi, hata ayıklama ve dokümantasyon. Üretilen kod körü körüne kabul edilmedi; Python'a karşı otomatik doğrulama ve tarayıcıda uçtan uca test yazıldı. Bir "üniversite hocası" rolündeki eleştirmen ajan projeyi turlar hâlinde inceledi ve her bulgu ayrı commit'lerle düzeltildi.
+Geliştirmede **Claude (Claude Code)** kullanıldı: planlama, model aktarımı, bileşen üretimi, hata ayıklama ve dokümantasyon. Üretilen kod körü körüne kabul edilmedi; Python'a karşı otomatik doğrulama ve tarayıcıda uçtan uca test yazıldı.
 
 - Örnek istemler ve sonuçları: [docs/YAPAY_ZEKA_KULLANIMI.md](docs/YAPAY_ZEKA_KULLANIMI.md)
-- İnceleme turları: [docs/DEGERLENDIRME.md](docs/DEGERLENDIRME.md)
 
 ## Veri saklama ve gizlilik
 
