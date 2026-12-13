@@ -286,6 +286,7 @@ export default function TappingTest({ onComplete }) {
             {phase === 'idle' && (
               <motion.div key="idle" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col items-center py-4 text-center">
                 <Segmented
+                  label="Vuruş yapılan el"
                   value={hand}
                   onChange={setHand}
                   options={[

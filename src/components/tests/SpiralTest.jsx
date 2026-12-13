@@ -233,6 +233,7 @@ export default function SpiralTest({ onComplete }) {
       <Card className="relative overflow-hidden lg:col-span-3">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <Segmented
+            label="Çizim yapılan el"
             value={hand}
             onChange={setHand}
             options={[

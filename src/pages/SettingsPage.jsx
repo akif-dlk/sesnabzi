@@ -316,7 +316,7 @@ export default function SettingsPage() {
             </CardTitle>
             <div className="divide-y divide-slate-200 dark:divide-slate-800">
               <SettingRow icon={themeValue === 'dark' ? Moon : themeValue === 'light' ? Sun : Monitor} title="Tema" desc="Sistem seçeneği işletim sisteminizin açık/koyu tercihini izler.">
-                <Segmented options={THEME_OPTIONS} value={themeValue} onChange={setTheme} />
+                <Segmented options={THEME_OPTIONS} value={themeValue} onChange={setTheme} label="Tema" />
               </SettingRow>
               <SettingRow icon={Sparkles} title="Hareketi azalt" desc="Sayfa geçişleri, gösterge ibresi ve beliren bölüm animasyonlarını kapatır. İşletim sisteminizde hareket azaltma açıksa zaten uygulanır.">
                 <Segmented
@@ -327,7 +327,7 @@ export default function SettingsPage() {
                 />
               </SettingRow>
               <SettingRow icon={Timer} title="Ses kayıt süresi" desc="Ses testinde 'aaa' sesinin kaydedileceği süre. 5 saniye önerilir; daha uzun kayıt daha kararlı ölçüm sağlar.">
-                <Segmented options={RECORD_OPTIONS} value={settings.recordSeconds} onChange={setRecord} />
+                <Segmented options={RECORD_OPTIONS} value={settings.recordSeconds} onChange={setRecord} label="Kayıt süresi" />
               </SettingRow>
             </div>
           </Card>

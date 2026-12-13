@@ -334,7 +334,13 @@ export function EmptyState({ icon: Icon, title, children, action }) {
  * Tek seçimli düğme grubu (ARIA radiogroup). Sekme paneli yönetmediği için "tablist" değil,
  * "radiogroup" rolü kullanılır. Ok tuşlarıyla seçim değişir; yalnızca seçili düğme sekme sırasındadır.
  */
+/**
+ * Tek seçimli düğme grubu (ARIA radiogroup, ok tuşlarıyla gezinme).
+ * @param {{ options: { value: any, label: string }[], value: any, onChange: (v: any) => void, label: string, className?: string }} props
+ *   `label` zorunludur: ekran okuyucu grubun neyi seçtiğini bu adla duyurur.
+ */
 export function Segmented({ options, value, onChange, className, label }) {
+  if (import.meta.env?.DEV && !label) console.warn('Segmented: erişilebilir ad için `label` gerekli')
   const refs = useRef([])
   const current = Math.max(
     0,

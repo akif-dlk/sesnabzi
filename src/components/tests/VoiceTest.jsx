@@ -233,6 +233,7 @@ export default function VoiceTest({ onComplete }) {
           {(phase === 'idle' || phase === 'error') && (
             <div className="mb-6 flex justify-center">
               <Segmented
+                label="Ses kaynağı"
                 value={source}
                 onChange={setSource}
                 options={[

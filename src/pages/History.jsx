@@ -275,6 +275,7 @@ function SessionList({ sessions, onEdit, onDelete }) {
       <div className="no-print mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="overflow-x-auto">
           <Segmented
+            label="Oturum türü filtresi"
             options={KIND_OPTIONS}
             value={kind}
             onChange={(v) => {
