@@ -76,8 +76,12 @@ const BADGE = {
   teal: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300',
   violet: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
 }
-export function Badge({ color = 'slate', className, children }) {
-  return <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold', BADGE[color], className)}>{children}</span>
+export function Badge({ color = 'slate', className, children, ...rest }) {
+  return (
+    <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold', BADGE[color], className)} {...rest}>
+      {children}
+    </span>
+  )
 }
 
 export function RiskBadge({ score }) {
@@ -218,30 +222,72 @@ export function Progress({ value, className, color = 'from-brand-500 to-violet-5
 }
 
 /* ---------------------------------------------------------------- Modal */
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Erişilebilir iletişim kutusu: açılınca odağı içeri alır, Tab ile odak kutunun dışına çıkmaz,
+ * Escape ile kapanır ve kapanınca odak, kutuyu açan öğeye geri döner.
+ */
 export function Modal({ open, onClose, title, children, footer }) {
+  const boxRef = useRef(null)
+  const titleId = useId()
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  })
   useEffect(() => {
     if (!open) return
-    const onKey = (e) => e.key === 'Escape' && onClose?.()
+    const opener = document.activeElement
+    // Animasyon başladıktan sonra ilk odaklanabilir öğeye geç
+    const t = setTimeout(() => {
+      const first = boxRef.current?.querySelector('[data-autofocus]') ?? boxRef.current?.querySelector(FOCUSABLE)
+      first?.focus()
+    }, 30)
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        closeRef.current?.()
+        return
+      }
+      if (e.key !== 'Tab' || !boxRef.current) return
+      const items = [...boxRef.current.querySelectorAll(FOCUSABLE)]
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('keydown', onKey)
+      if (opener instanceof HTMLElement) opener.focus()
+    }
+  }, [open])
   return (
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50 grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" onClick={onClose} />
+          <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" onClick={onClose} aria-hidden />
           <motion.div
+            ref={boxRef}
             role="dialog"
             aria-modal="true"
-            aria-label={title}
+            aria-labelledby={titleId}
             className="card relative w-full max-w-lg bg-white p-6 dark:bg-slate-900"
             initial={{ scale: 0.94, y: 12 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.96, y: 8 }}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h2>
-              <button onClick={onClose} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Kapat">
+              <h2 id={titleId} className="text-lg font-bold text-slate-900 dark:text-white">
+                {title}
+              </h2>
+              <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Kapat">
                 <X className="size-5" />
               </button>
             </div>
@@ -284,18 +330,44 @@ export function EmptyState({ icon: Icon, title, children, action }) {
 }
 
 /* ---------------------------------------------------------------- Segmented */
-export function Segmented({ options, value, onChange, className }) {
+/**
+ * Tek seçimli düğme grubu (ARIA radiogroup). Sekme paneli yönetmediği için "tablist" değil,
+ * "radiogroup" rolü kullanılır. Ok tuşlarıyla seçim değişir; yalnızca seçili düğme sekme sırasındadır.
+ */
+export function Segmented({ options, value, onChange, className, label }) {
+  const refs = useRef([])
+  const current = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  )
+  const onKeyDown = (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (e.key === 'Home' || e.key === 'End' || step) {
+      e.preventDefault()
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 : (current + step + options.length) % options.length
+      onChange(options[next].value)
+      refs.current[next]?.focus()
+    }
+  }
   return (
-    <div className={cx('inline-flex max-w-full overflow-x-auto rounded-2xl bg-slate-100 p-1 dark:bg-slate-800', className)} role="tablist">
-      {options.map((o) => (
+    <div
+      className={cx('inline-flex max-w-full overflow-x-auto rounded-2xl bg-slate-100 p-1 dark:bg-slate-800', className)}
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+    >
+      {options.map((o, i) => (
         <button
           key={o.value}
-          role="tab"
-          aria-selected={value === o.value}
+          ref={(el) => (refs.current[i] = el)}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          tabIndex={i === current ? 0 : -1}
           onClick={() => onChange(o.value)}
           className={cx(
             'relative shrink-0 rounded-xl px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition',
-            value === o.value ? 'text-slate-900 dark:text-white' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400',
+            value === o.value ? 'text-slate-900 dark:text-white' : 'text-slate-600 hover:text-slate-800 dark:text-slate-400',
           )}
         >
           {value === o.value && <motion.span layoutId={`seg-${options.map((x) => x.value).join()}`} className="absolute inset-0 rounded-xl bg-white shadow dark:bg-slate-700" />}

@@ -1,5 +1,17 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { STORAGE_KEYS, createId, readJSON, writeJSON } from '../lib/storage'
+import { MotionConfig } from 'framer-motion'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  DEFAULT_PROFILE,
+  DEFAULT_SETTINGS,
+  STORAGE_KEYS,
+  createId,
+  readJSON,
+  sanitizeProfile,
+  sanitizeSession,
+  sanitizeSessions,
+  sanitizeSettings,
+  writeJSON,
+} from '../lib/storage'
 
 /**
  * Uygulama genelindeki kalıcı durum: profil, ayarlar ve test oturumları.
@@ -8,30 +20,30 @@ import { STORAGE_KEYS, createId, readJSON, writeJSON } from '../lib/storage'
  */
 const AppDataContext = createContext(null)
 
-const DEFAULT_SETTINGS = { theme: null, reduceMotion: false, recordSeconds: 5, showTips: true }
-const DEFAULT_PROFILE = { name: '', birthYear: '', sex: '', hand: 'sağ', notes: '' }
-
-function usePersistentState(key, fallback) {
-  const [value, setValue] = useState(() => readJSON(key, fallback))
+/**
+ * LocalStorage ile eşlenmiş durum. Okunan değer her zaman `sanitize` fonksiyonundan geçer:
+ * elle bozulmuş ya da eski sürümden kalma veri uygulamayı çökertmez.
+ */
+function usePersistentState(key, sanitize) {
+  const sanitizeRef = useRef(sanitize)
+  const [value, setValue] = useState(() => sanitize(readJSON(key, null)))
   useEffect(() => {
     writeJSON(key, value)
   }, [key, value])
   useEffect(() => {
     const onStorage = (e) => {
-      if (e.key === key) setValue(readJSON(key, fallback))
+      if (e.key === key) setValue(sanitizeRef.current(readJSON(key, null)))
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
-    // fallback bilerek bağımlılık dışı: yalnızca ilk değer için kullanılır
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   return [value, setValue]
 }
 
 export function AppDataProvider({ children }) {
-  const [sessions, setSessions] = usePersistentState(STORAGE_KEYS.sessions, [])
-  const [profile, setProfile] = usePersistentState(STORAGE_KEYS.profile, DEFAULT_PROFILE)
-  const [settings, setSettings] = usePersistentState(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
+  const [sessions, setSessions] = usePersistentState(STORAGE_KEYS.sessions, sanitizeSessions)
+  const [profile, setProfile] = usePersistentState(STORAGE_KEYS.profile, sanitizeProfile)
+  const [settings, setSettings] = usePersistentState(STORAGE_KEYS.settings, sanitizeSettings)
 
   // Tema: kullanıcı seçimi yoksa işletim sistemi tercihini izler
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
@@ -43,7 +55,8 @@ export function AppDataProvider({ children }) {
   /** Yeni oturum ekler ve kimliğini döndürür. */
   const addSession = useCallback(
     (data) => {
-      const session = { id: createId(), createdAt: new Date().toISOString(), ...data }
+      const session = sanitizeSession({ id: createId(), createdAt: new Date().toISOString(), ...data })
+      if (!session) throw new Error('Kaydedilecek geçerli bir test sonucu yok.')
       setSessions((prev) => [session, ...prev])
       return session.id
     },
@@ -51,7 +64,7 @@ export function AppDataProvider({ children }) {
   )
 
   const updateSession = useCallback(
-    (id, patch) => setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s))),
+    (id, patch) => setSessions((prev) => prev.map((s) => (s.id === id ? (sanitizeSession({ ...s, ...patch }) ?? s) : s))),
     [setSessions],
   )
 
@@ -59,9 +72,9 @@ export function AppDataProvider({ children }) {
 
   const replaceAll = useCallback(
     ({ sessions: s, profile: p, settings: st }) => {
-      setSessions(s ?? [])
-      if (p) setProfile({ ...DEFAULT_PROFILE, ...p })
-      if (st) setSettings({ ...DEFAULT_SETTINGS, ...st })
+      setSessions(sanitizeSessions(s))
+      if (p) setProfile(sanitizeProfile(p))
+      if (st) setSettings(sanitizeSettings(st))
     },
     [setSessions, setProfile, setSettings],
   )
@@ -70,14 +83,13 @@ export function AppDataProvider({ children }) {
     setSessions([])
     setProfile(DEFAULT_PROFILE)
     setSettings(DEFAULT_SETTINGS)
-    localStorage.removeItem(STORAGE_KEYS.onboarding)
   }, [setSessions, setProfile, setSettings])
 
   const value = useMemo(
     () => ({
       sessions,
-      profile: { ...DEFAULT_PROFILE, ...profile },
-      settings: { ...DEFAULT_SETTINGS, ...settings },
+      profile,
+      settings,
       isDark,
       setProfile,
       setSettings,
@@ -91,7 +103,16 @@ export function AppDataProvider({ children }) {
     [sessions, profile, settings, isDark, setProfile, setSettings, addSession, updateSession, deleteSession, replaceAll, clearAll],
   )
 
-  return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
+  // Hareket azaltma: ayar açıksa her zaman, değilse işletim sistemi tercihine göre (Framer Motion animasyonları)
+  useEffect(() => {
+    document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion)
+  }, [settings.reduceMotion])
+
+  return (
+    <AppDataContext.Provider value={value}>
+      <MotionConfig reducedMotion={settings.reduceMotion ? 'always' : 'user'}>{children}</MotionConfig>
+    </AppDataContext.Provider>
+  )
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

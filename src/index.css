@@ -114,7 +114,8 @@
   }
 }
 
-/* Hareket azaltma tercihine saygı */
+/* Hareket azaltma: işletim sistemi tercihi veya Ayarlar'daki "Hareketi azalt" seçeneği (html.reduce-motion).
+   Framer Motion animasyonları ayrıca AppDataContext'teki MotionConfig ile kısılır. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -124,4 +125,12 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

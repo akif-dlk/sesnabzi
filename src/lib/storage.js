@@ -6,14 +6,87 @@
  * Anahtarlar `sesnabzi:` önekiyle ayrılır, şema sürümü ile ileriye dönük uyumluluk sağlanır.
  */
 
+import { combineScores, sessionParts } from './scoring.js'
+
 export const STORAGE_KEYS = {
   sessions: 'sesnabzi:sessions',
   profile: 'sesnabzi:profile',
   settings: 'sesnabzi:settings',
-  onboarding: 'sesnabzi:onboarded',
 }
 
 export const SCHEMA_VERSION = 1
+
+/** LocalStorage'a yazılamadığında (kota dolu, gizli mod vb.) pencereye gönderilen olay. */
+export const STORAGE_ERROR_EVENT = 'sesnabzi:storage-error'
+
+export const DEFAULT_SETTINGS = { theme: null, reduceMotion: false, recordSeconds: 5 }
+export const DEFAULT_PROFILE = { name: '', birthYear: '', hand: 'sağ', notes: '' }
+
+/* ------------------------------------------------------------------ Şema doğrulama */
+// LocalStorage elle değiştirilebilir, yedek dosyası bozuk olabilir: okunan her veri bu
+// fonksiyonlardan geçer. Geçersiz parçalar atılır; uygulama hiçbir zaman bozuk veriyle çökmez.
+
+const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v)
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
+const KINDS = ['full', 'voice', 'spiral', 'tapping', 'survey']
+const VOICE_KEYS = ['Fo_Hz', 'Jitter', 'Shimmer', 'HNR', 'NHR']
+
+/** Varsayılan nesnedeki anahtarları, türü uyuşan değerlerle doldurur; gerisini atar. */
+export function sanitizeShape(value, defaults) {
+  if (!isObj(value)) return { ...defaults }
+  const out = { ...defaults }
+  for (const [k, d] of Object.entries(defaults)) {
+    const v = value[k]
+    if (v === undefined) continue
+    if (d === null ? v === null || typeof v === 'string' : typeof v === typeof d) out[k] = v
+  }
+  return out
+}
+
+export const sanitizeSettings = (v) => {
+  const s = sanitizeShape(v, DEFAULT_SETTINGS)
+  if (![null, 'light', 'dark'].includes(s.theme)) s.theme = null
+  if (![3, 5, 7, 10].includes(s.recordSeconds)) s.recordSeconds = DEFAULT_SETTINGS.recordSeconds
+  return s
+}
+export const sanitizeProfile = (v) => {
+  const p = sanitizeShape(v, DEFAULT_PROFILE)
+  // Doğum yılı formdan sayı olarak kaydedilir
+  if (isObj(v) && isNum(v.birthYear)) p.birthYear = v.birthYear
+  return p
+}
+
+function validVoice(v) {
+  return isObj(v) && isNum(v.proba) && isObj(v.features) && VOICE_KEYS.every((k) => isNum(v.features[k])) && Array.isArray(v.features.MFCC)
+}
+const validScored = (p) => isObj(p) && isNum(p.score) && (p.metrics === undefined || isObj(p.metrics))
+const validSurvey = (p) => isObj(p) && isNum(p.score) && isObj(p.answers)
+
+/**
+ * Tek bir oturumu doğrular. Geçersiz test parçaları atılır, hiç geçerli parça kalmazsa `null` döner.
+ * Birleşik skor saklanan değere güvenilmeden alt skorlardan yeniden hesaplanır.
+ */
+export function sanitizeSession(s) {
+  if (!isObj(s) || typeof s.id !== 'string' || typeof s.createdAt !== 'string' || Number.isNaN(Date.parse(s.createdAt))) return null
+  const out = { ...s, kind: KINDS.includes(s.kind) ? s.kind : 'full' }
+  if (!validVoice(out.voice)) delete out.voice
+  if (!validScored(out.spiral)) delete out.spiral
+  if (!validScored(out.tapping)) delete out.tapping
+  if (!validSurvey(out.survey)) delete out.survey
+  if (!out.voice && !out.spiral && !out.tapping && !out.survey) return null
+  if (typeof out.note !== 'string') delete out.note
+  out.combined = combineScores(sessionParts(out))
+  return out
+}
+
+/** Oturum listesini doğrular ve yeniden eskiye sıralar. */
+export function sanitizeSessions(list) {
+  if (!Array.isArray(list)) return []
+  return list
+    .map(sanitizeSession)
+    .filter(Boolean)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
 
 /** JSON okuma; bozuk veya eksik veride varsayılan değeri döndürür. */
 export function readJSON(key, fallback) {
@@ -25,13 +98,14 @@ export function readJSON(key, fallback) {
   }
 }
 
-/** JSON yazma; kota aşımı gibi hatalarda `false` döndürür. */
+/** JSON yazma; kota aşımı gibi hatalarda `false` döndürür ve STORAGE_ERROR_EVENT olayını yayar. */
 export function writeJSON(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value))
     return true
   } catch (err) {
     console.warn('LocalStorage yazma hatası:', err)
+    globalThis.dispatchEvent?.(new CustomEvent(STORAGE_ERROR_EVENT, { detail: { key } }))
     return false
   }
 }
@@ -81,8 +155,14 @@ export function parseBackup(text) {
   if (data.schema > SCHEMA_VERSION) {
     throw new Error('Yedek, uygulamanın daha yeni bir sürümüyle oluşturulmuş.')
   }
-  const sessions = data.sessions.filter((s) => s && typeof s.id === 'string' && typeof s.createdAt === 'string')
-  return { profile: data.profile ?? null, settings: data.settings ?? null, sessions }
+  const sessions = sanitizeSessions(data.sessions)
+  if (data.sessions.length && !sessions.length) throw new Error('Yedekte geçerli bir test kaydı bulunamadı.')
+  return {
+    profile: isObj(data.profile) ? sanitizeProfile(data.profile) : null,
+    settings: isObj(data.settings) ? sanitizeSettings(data.settings) : null,
+    sessions,
+    skipped: data.sessions.length - sessions.length,
+  }
 }
 
 /** Tarayıcıda dosya indirme tetikler. */

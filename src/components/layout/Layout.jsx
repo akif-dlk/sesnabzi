@@ -5,6 +5,9 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAppData } from '../../context/AppDataContext'
 import { Button } from '../ui/ui'
 import { cx } from '../../lib/cx'
+import { STORAGE_ERROR_EVENT } from '../../lib/storage'
+import { useToast } from '../../context/ToastContext'
+import ErrorBoundary from '../ErrorBoundary'
 
 const YEAR = new Date().getFullYear()
 
@@ -153,13 +156,48 @@ function Footer() {
   )
 }
 
-/** Sayfa değişiminde en üste kaydırır. */
-function ScrollToTop() {
+/** Rota → sekme başlığı. Ekran okuyucular sayfa değişimini başlıktan da anlar. */
+const TITLES = {
+  '/': 'Yapay Zeka Destekli Parkinson Ön Tarama',
+  '/testler': 'Testler',
+  '/tarama': 'Tam Ön Tarama',
+  '/test/ses': 'Ses Analizi',
+  '/test/spiral': 'Spiral Çizim Testi',
+  '/test/dokunma': 'Parmak Vurma Testi',
+  '/test/anket': 'Belirti Anketi',
+  '/gecmis': 'Geçmişim',
+  '/model': 'Model ve Veri',
+  '/rehber': 'Parkinson Rehberi',
+  '/hakkinda': 'Proje ve Yapay Zeka Kullanımı',
+  '/ayarlar': 'Ayarlar',
+}
+const titleFor = (path) => TITLES[path] ?? (path.startsWith('/sonuc/') ? 'Sonuç Raporu' : 'Sayfa Bulunamadı')
+
+/** Sayfa değişiminde en üste kaydırır ve sekme başlığını günceller. */
+function RouteEffects() {
   const { pathname } = useLocation()
   useEffect(() => {
     // Gövdeli yazılır: yeni tarayıcılarda scrollTo bir Promise döndürebilir, React bunu temizleme fonksiyonu sanar
     window.scrollTo({ top: 0 })
+    document.title = `${titleFor(pathname)} · SesNabzı`
   }, [pathname])
+  return null
+}
+
+/** LocalStorage'a yazılamadığında kullanıcıyı uyarır (sessiz veri kaybını önler). */
+function StorageErrorToast() {
+  const toast = useToast()
+  useEffect(() => {
+    let last = 0
+    const onError = () => {
+      // Aynı anda birden fazla anahtar başarısız olabilir: uyarıyı tek sefer göster
+      if (Date.now() - last < 3000) return
+      last = Date.now()
+      toast('Veriler kaydedilemedi: tarayıcı depolama alanı dolu ya da kapalı (gizli mod). Ayarlar sayfasından yedek alıp eski kayıtları silebilirsiniz.', 'error')
+    }
+    window.addEventListener(STORAGE_ERROR_EVENT, onError)
+    return () => window.removeEventListener(STORAGE_ERROR_EVENT, onError)
+  }, [toast])
   return null
 }
 
@@ -171,12 +209,15 @@ export default function Layout() {
       <a href="#icerik" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">
         İçeriğe geç
       </a>
-      <ScrollToTop />
+      <RouteEffects />
+      <StorageErrorToast />
       <Navbar />
       <main id="icerik" className="flex-1">
         <AnimatePresence mode="wait">
           <motion.div key={location.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}>
-            <Outlet />
+            <ErrorBoundary resetKey={location.pathname}>
+              <Outlet />
+            </ErrorBoundary>
           </motion.div>
         </AnimatePresence>
       </main>

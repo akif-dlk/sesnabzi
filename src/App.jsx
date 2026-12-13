@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react'
 import { Suspense, lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import ErrorBoundary from './components/ErrorBoundary'
 import Layout from './components/layout/Layout'
 import { AppDataProvider } from './context/AppDataContext'
 import { ToastProvider } from './context/ToastContext'
@@ -31,6 +32,8 @@ function PageLoader() {
 
 export default function App() {
   return (
+    // Dış sınır: sağlayıcıların kendisi hata verirse; sayfa hataları Layout içindeki sınırda yakalanır
+    <ErrorBoundary>
     <AppDataProvider>
       <ToastProvider>
         <BrowserRouter>
@@ -57,5 +60,6 @@ export default function App() {
         </BrowserRouter>
       </ToastProvider>
     </AppDataProvider>
+    </ErrorBoundary>
   )
 }
