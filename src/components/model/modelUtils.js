@@ -45,7 +45,9 @@ export function quantile(sorted, p) {
  * kaydırıcıyla gördüğü özellikler) üzerinden hesaplanır. Önceki sürüm modelden çıkarılan Fo ve ses
  * şiddetini de kullanıyordu; görünmeyen bu değerler MFCC'yi ve dolayısıyla skoru değiştiriyordu.
  *
- * @param {{ basic: number[][], mfcc: number[][], status: number[] }} rows Veri seti satırları
+ * Tur 4, bulgu 8: `exclude` verilen kaydın kişisinin (rows.group) bütün kayıtları komşulardan çıkarılır.
+ *
+ * @param {{ basic: number[][], mfcc: number[][], status: number[], group?: number[] }} rows Veri seti satırları
  * @param {string[]} keys Komşuluk için kullanılacak temel özellikler (BASIC'in alt kümesi)
  * @returns {(values: Record<string, number>, k?: number, exclude?: number) => { mfcc: number[], neighbors: number[] }}
  */
@@ -60,13 +62,14 @@ export function createMfccCompleter(rows, keys = BASIC) {
   for (let j = 0; j < d; j++) std[j] = Math.sqrt(std[j]) || 1
   const z = rows.basic.map((r) => cols.map((c, j) => (r[c] - mean[j]) / std[j]))
 
-  /** `exclude`: komşulardan çıkarılacak kayıt (rastgele seçilen kaydın kendi MFCC'si sızmasın diye) */
+  /** `exclude`: komşulardan çıkarılacak kayıt ve aynı kişinin diğer kayıtları (MFCC sızmasın diye) */
   return function complete(values, k = 5, exclude = -1) {
+    const exGroup = exclude >= 0 && rows.group ? rows.group[exclude] : null
     const q = keys.map((key, j) => (values[key] - mean[j]) / std[j])
     // En yakın k komşu: küçük k için basit "en iyi k" listesi tam sıralamadan hızlıdır
     const best = []
     for (let i = 0; i < n; i++) {
-      if (i === exclude) continue
+      if (i === exclude || (exGroup !== null && rows.group[i] === exGroup)) continue
       let dist = 0
       for (let j = 0; j < d; j++) {
         const t = z[i][j] - q[j]

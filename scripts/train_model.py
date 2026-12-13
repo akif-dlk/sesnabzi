@@ -320,6 +320,9 @@ satir_json = {
     "basic": r(df[TEMEL].values, 6),
     "mfcc": r(df[MFCC].values, 4),
     "status": df["status"].astype(int).tolist(),
+    # Konuşmacı kimliği (tur 4, bulgu 8): "Ne olur?" laboratuvarı seçilen kaydın kişisinin
+    # diğer kayıtlarını da komşulardan çıkarır; aksi hâlde aynı kişinin MFCC'si sızıyordu.
+    "group": [int(g) for g in gruplar],
 }
 
 # ---------------------------------------------------------------------------
