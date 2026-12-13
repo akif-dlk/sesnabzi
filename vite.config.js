@@ -13,8 +13,9 @@ export default defineConfig({
     // React, grafik ve animasyon kütüphaneleri ayrı parçalara bölünür (daha hızlı ilk yükleme)
     rolldownOptions: {
       output: {
-        // advancedChunks: manualChunks, React'i recharts'ın parçasında bırakıyordu (rolldown)
-        advancedChunks: {
+        // codeSplitting grupları (rolldown): manualChunks React'i recharts'ın parçasında bırakıyordu (tur 4);
+        // tur 5: eski adı advancedChunks Vite 8'de kullanımdan kaldırıldı uyarısı veriyordu
+        codeSplitting: {
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-is|use-sync-external-store)[\\/]/, priority: 30 },
             { name: 'charts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/, priority: 20 },
