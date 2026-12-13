@@ -11,16 +11,22 @@ import { MODEL } from '../../lib/predictor'
 import { ZONE_LABEL, featureZone } from '../../lib/featureZone'
 import { isCurrentVoice } from '../../lib/voiceVersion'
 import { F0_MAX, F0_MIN } from '../../lib/audio/features'
+import { SNR_MIN_DB, SNR_WARN_DB } from '../../lib/audio/quality'
 
 /**
  * Gösterilen temel ölçümler: modelin kullandıkları + bilgi amaçlı Fo (cinsiyete bağlı olduğu için modelde yok).
  * Ses şiddeti mikrofon uzaklığına bağlı olduğu için gösterilmez.
  */
 /**
- * Ölçümün geçerliliğini sınırlayan perde durumları (tur 5, bulgu 7). Skoru engellemez, kullanıcıya söyler.
+ * Ölçümün geçerliliğini sınırlayan durumlar: perde (tur 5, bulgu 7) ve ortam gürültüsü (bulgu 6).
+ * Skoru engellemez, kullanıcıya söyler.
  */
-function PitchNotes({ fo, octaveJumpRatio = 0 }) {
+function PitchNotes({ fo, octaveJumpRatio = 0, noiseUnknown = false, snrDb = null }) {
   const notes = []
+  if (noiseUnknown)
+    notes.push('Bu kayıtta sessiz bölüm olmadığı için ortam gürültüsü ölçülemedi. Gürültü skoru yükseltir; kayıt gürültülü bir ortamda alındıysa sonucu temkinle okuyun.')
+  if (snrDb != null && snrDb >= SNR_MIN_DB && snrDb < SNR_WARN_DB)
+    notes.push(`Ortamda gürültü vardı (sinyal/gürültü ${Math.round(snrDb)} dB). Bu düzeyde gürültü skoru yaklaşık 6–14 puan yükseltebilir.`)
   if (fo > 300)
     notes.push(
       `Perdeniz yüksek (${Math.round(fo)} Hz). 16 kHz örneklemede bir döngü ${Math.round(16000 / fo)} örnekten kısa olduğu için Jitter olduğundan yüksek ölçülebilir; veri setinde bu perdede az kayıt var.`,
@@ -141,7 +147,7 @@ export default function VoiceResult({ voice }) {
             : 'Bu ses sonucu ölçüm yönteminin önceki bir sürümüyle alındı (Jitter ve Shimmer o zaman döngü döngü ölçülmüyordu, değerler sistematik olarak düşük çıkıyordu). Skor, yeni ölçümlerle doğrudan karşılaştırılamaz ve geçmiş grafiğinde gösterilmez.'}
         </p>
       )}
-      <PitchNotes fo={f.Fo_Hz} octaveJumpRatio={voice.octaveJumpRatio} />
+      <PitchNotes fo={f.Fo_Hz} octaveJumpRatio={voice.octaveJumpRatio} noiseUnknown={voice.source === 'file' && voice.quality != null && voice.quality.snrDb == null} snrDb={voice.quality?.snrDb ?? null} />
       {voice.reliable === false && (
         <div role="alert" className="flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
           <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />

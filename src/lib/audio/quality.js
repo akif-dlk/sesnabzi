@@ -73,7 +73,7 @@ export function qualityReport(samples, sr, { noiseUntil } = {}) {
   if (snrDb != null && snrDb < SNR_MIN_DB) {
     warnings.push(`Ortam çok gürültülü (sinyal/gürültü ${Math.round(snrDb)} dB). Gürültü skoru yükselttiği için bu ölçüm skora katılmaz; daha sessiz bir yerde tekrar deneyin.`)
   } else if (snrDb != null && snrDb < SNR_WARN_DB) {
-    warnings.push(`Ortamda gürültü var (sinyal/gürültü ${Math.round(snrDb)} dB). Gürültü skoru bir miktar yükseltebilir; mümkünse daha sessiz bir yerde tekrar deneyin.`)
+    warnings.push(`Ortamda gürültü var (sinyal/gürültü ${Math.round(snrDb)} dB). Bu düzeyde gürültü ses skorunu yaklaşık 6–14 puan yükseltebilir (beyaz gürültüyle ölçüldü); mümkünse daha sessiz bir yerde tekrar deneyin.`)
   }
   return { duration: samples.length / sr, peak, rms, clippedRatio: clipped / Math.max(1, samples.length), snrDb, warnings }
 }

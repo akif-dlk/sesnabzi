@@ -137,5 +137,22 @@ for (const snr of [Infinity, 35, 30, 25, 20]) {
   console.log(`ℹ SNR ${String(snr).padEnd(8)} ölçülen=${olculen == null ? '  —  ' : olculen.toFixed(1).padStart(5)} skor=${r.risk.toFixed(1).padStart(5)}  güvenilir=${r.reliable && !kapi}${kapi ? ' (gürültü kapısı)' : ''}`)
 }
 
+// Alçak frekanslı gürültü (fan/şebeke uğultusu: 50 Hz ve harmonikleri + kırmızı gürültü), uygulama yolu
+console.log('\n— Uygulama yolu: alçak frekanslı uğultu (50 Hz + harmonikler + kırmızı gürültü) —')
+for (const snr of [35, 30, 25]) {
+  let kirmizi = 0
+  const ugultu = Float64Array.from({ length: ON + saglikli.length }, (_, i) => {
+    kirmizi = 0.98 * kirmizi + 0.2 * gurultu[i % gurultu.length]
+    return Math.sin((2 * Math.PI * 50 * i) / 16000) + 0.5 * Math.sin((2 * Math.PI * 100 * i) / 16000) + 0.3 * Math.sin((2 * Math.PI * 150 * i) / 16000) + kirmizi
+  })
+  const urms = Math.sqrt(ugultu.reduce((a, v) => a + v * v, 0) / ugultu.length)
+  const k = rms / 10 ** (snr / 20) / urms
+  const kayit = Float64Array.from(ugultu, (u, i) => (i >= ON ? saglikli[i - ON] : 0) + k * u)
+  const olculen = estimateSnr(kayit, 16000, { noiseUntil: 1.8 })
+  const r = skor(kayit.subarray(ON))
+  const kapi = olculen != null && olculen < SNR_MIN_DB
+  console.log(`ℹ SNR ${String(snr).padEnd(8)} ölçülen=${olculen.toFixed(1).padStart(5)} skor=${r.risk.toFixed(1).padStart(5)}  güvenilir=${r.reliable && !kapi}${kapi ? ' (gürültü kapısı)' : ''}`)
+}
+
 console.log(hata ? `\n${hata} kontrol başarısız.` : '\nTüm kontroller başarılı: JS ve Python sonuçları aynı.')
 process.exit(hata ? 1 : 0)
