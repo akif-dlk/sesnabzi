@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAppData } from '../../context/AppDataContext'
 import { analyzeVoice } from '../../lib/audio/analyze'
 import { quickPitch } from '../../lib/audio/livePitch'
-import { TARGET_SR, checkSupport, decodeFile, encodeWav, qualityReport, resample, startRecording } from '../../lib/audio/recorder'
+import { SNR_MIN_DB, TARGET_SR, checkSupport, decodeFile, encodeWav, qualityReport, resample, startRecording } from '../../lib/audio/recorder'
 import { Badge, Button, Card, Segmented } from '../ui/ui'
 import { cx } from '../../lib/cx'
 import { StaticWaveform } from '../charts/Waveform'
@@ -12,7 +12,7 @@ import { num } from '../../lib/format'
 
 const SAMPLES = [
   { file: 'ornek_saglikli_ses.wav', label: 'Örnek: Temiz ses', desc: '210 Hz, düşük titreşim, sentetik "aaa"', color: 'emerald' },
-  { file: 'ornek_parkinson_ses.wav', label: 'Örnek: Titrek ses', desc: '128 Hz, yüksek jitter ve gürültü', color: 'rose' },
+  { file: 'ornek_parkinson_ses.wav', label: 'Örnek: Titrek ses', desc: 'Yapay: 125 Hz, yüksek jitter ve shimmer, 5 Hz titreme', color: 'rose' },
 ]
 
 // Gerçek aşamalar: dönüştürme kayıt/dosya hazırlanırken biter; diğer iki aşamayı worker bildirir
@@ -24,13 +24,16 @@ const ANALYSIS_STEPS = [
 const STAGE_INDEX = { features: 1, model: 2 }
 
 const TIPS = [
-  'Sessiz bir odada olun; TV, fan ve klima gibi sesleri kapatın.',
+  'Sessiz bir odada olun; TV, fan ve klima gibi sesleri kapatın. Geri sayım sırasında sessiz kalın: ortam gürültüsü o sırada ölçülür.',
   'Mikrofonu ağzınızdan yaklaşık 20 cm uzakta tutun.',
   'Derin bir nefes alın ve rahat, sabit bir tonda "Aaaaa" deyin.',
   'Kayıt boyunca sesinizi kesmeyin; bağırmayın, fısıldamayın.',
 ]
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/** Geri sayım 3 × 0,8 sn sürer; ilk 0,25 sn atıldıktan sonra kalan bölümün güvenli kısmı (sn) */
+const COUNTDOWN_NOISE_S = 1.8
 
 /**
  * Ses testi: mikrofon kaydı / dosya yükleme / örnek ses → önizleme → analiz.
@@ -71,8 +74,8 @@ export default function VoiceTest({ onComplete }) {
     setElapsed(0)
   }
 
-  const prepare = useCallback(async (samples, sampleRate, label) => {
-    const quality = qualityReport(samples, sampleRate)
+  const prepare = useCallback(async (samples, sampleRate, label, opts) => {
+    const quality = qualityReport(samples, sampleRate, opts)
     setAudio({ samples, sampleRate, url: URL.createObjectURL(encodeWav(samples, sampleRate)), label, quality })
     setPhase('review')
   }, [])
@@ -88,7 +91,8 @@ export default function VoiceTest({ onComplete }) {
       // İlk 0,25 sn'yi at: mikrofon açılırken oluşan tıkırtı ölçümleri bozmasın
       const trimmed = samples.subarray(Math.floor(sampleRate * 0.25))
       const s16 = await resample(trimmed, sampleRate, TARGET_SR)
-      await prepare(s16, TARGET_SR, 'Mikrofon kaydı')
+      // Kayıt geri sayımla birlikte başlar: geri sayımın kalan ~2 saniyesi ortam gürültüsü ölçümü için kullanılır
+      await prepare(s16, TARGET_SR, 'Mikrofon kaydı', { noiseUntil: COUNTDOWN_NOISE_S })
     } catch (e) {
       setError(e.message)
       setPhase('error')
@@ -207,14 +211,16 @@ export default function VoiceTest({ onComplete }) {
         features: result.features,
         proba: result.proba,
         decision: result.decision,
-        reliable: result.reliable,
+        // Ortam gürültüsü eşiği aşıyorsa ölçüm skora katılmaz (gürültü skoru yükseltir)
+        reliable: result.reliable && !(audio.quality.snrDb != null && audio.quality.snrDb < SNR_MIN_DB),
+        ...(audio.quality.snrDb != null && audio.quality.snrDb < SNR_MIN_DB ? { unreliableReason: 'noise' } : {}),
         outOfRange: result.outOfRange,
         contour: result.extras.contour,
         voicedFrames: result.extras.voicedFrames,
         duration: result.extras.duration,
         source: source === 'mic' ? 'mic' : source === 'file' ? 'file' : 'sample',
         sourceLabel: audio.label,
-        quality: { peak: audio.quality.peak, clippedRatio: audio.quality.clippedRatio, warnings: audio.quality.warnings },
+        quality: { peak: audio.quality.peak, clippedRatio: audio.quality.clippedRatio, snrDb: audio.quality.snrDb, warnings: audio.quality.warnings },
       })
     } catch (e) {
       setError(e.message)
@@ -261,7 +267,7 @@ export default function VoiceTest({ onComplete }) {
                 </button>
                 <p className="mt-6 text-lg font-bold text-slate-900 dark:text-white">Kayda başlamak için dokunun</p>
                 <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-                  3'ten geriye sayımdan sonra <strong>{seconds} saniye</strong> boyunca sabit bir tonda <strong>"Aaaaa"</strong> deyin.
+                  Geri sayım sırasında sessiz kalın, ardından <strong>{seconds} saniye</strong> boyunca sabit bir tonda <strong>"Aaaaa"</strong> deyin.
                 </p>
                 {support && <p className="mt-4 text-sm font-medium text-rose-600">{support}</p>}
               </motion.div>
@@ -298,7 +304,7 @@ export default function VoiceTest({ onComplete }) {
                   </button>
                 ))}
                 <p className="text-xs text-slate-500 sm:col-span-2">
-                  Örnek sesler, 1. projede (Python) formant sentezi ile üretilmiş yapay "aaa" sesleridir. Uygulamayı mikrofonsuz denemek içindir.
+                  Örnek sesler formant sentezi ile üretilmiş yapay "aaa" sesleridir, hasta kaydı değildir (temiz ses 1. projeden, titrek ses <code>scripts/make-sample.mjs</code> ile). Uygulamayı mikrofonsuz denemek içindir.
                 </p>
               </motion.div>
             )}

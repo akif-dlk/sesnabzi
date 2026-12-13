@@ -6,18 +6,10 @@
  * örnekleri bir AudioWorklet ile doğrudan toplanır.
  */
 
-export const TARGET_SR = 16000 // 1. projedeki Colab akışı ile aynı (ffmpeg -ar 16000)
+// no-inline: küçük dosyalar data: URL olarak gömülür, bu da CSP script-src 'self' ile engellenirdi
+import workletUrl from './pcm-collector.worklet.js?url&no-inline'
 
-const WORKLET_CODE = `
-class PcmCollector extends AudioWorkletProcessor {
-  process(inputs) {
-    const ch = inputs[0] && inputs[0][0]
-    if (ch) this.port.postMessage(ch.slice(0))
-    return true
-  }
-}
-registerProcessor('pcm-collector', PcmCollector)
-`
+export const TARGET_SR = 16000 // 1. projedeki Colab akışı ile aynı (ffmpeg -ar 16000)
 
 /** Tarayıcının mikrofon ve AudioWorklet desteğini kontrol eder. */
 export function checkSupport() {
@@ -45,12 +37,7 @@ export async function startRecording() {
   let ctx
   try {
     ctx = new AC()
-    const blobUrl = URL.createObjectURL(new Blob([WORKLET_CODE], { type: 'application/javascript' }))
-    try {
-      await ctx.audioWorklet.addModule(blobUrl)
-    } finally {
-      URL.revokeObjectURL(blobUrl)
-    }
+    await ctx.audioWorklet.addModule(workletUrl)
   } catch (err) {
     // Kurulum başarısızsa mikrofon açık kalmasın, ses bağlamı kapansın
     stream.getTracks().forEach((t) => t.stop())
@@ -133,8 +120,52 @@ export async function decodeFile(arrayBuffer) {
   }
 }
 
-/** Kayıt kalitesi ölçümleri: süre, kırpılma (clipping) oranı, tepe ve ortalama seviye. */
-export function qualityReport(samples, sr) {
+/**
+ * Sinyal/gürültü oranı eşikleri (dB). Değerlendirme turu 3, bulgu 7: sağlıklı örneğe beyaz gürültü
+ * eklendiğinde skor SNR 30 dB'de ~3, 20 dB'de ~13, 15 dB'de ~21 puan yükseliyor (npm run verify'daki
+ * duyarlılık tablosu). 25 dB altında uyarı verilir, 20 dB altında ses ölçümü skora katılmaz.
+ */
+export const SNR_WARN_DB = 25
+export const SNR_MIN_DB = 20
+
+const median = (a) => {
+  if (!a.length) return 0
+  const s = [...a].sort((x, y) => x - y)
+  return s[Math.floor(s.length / 2)]
+}
+
+/** 25 ms'lik çerçevelerin RMS değerleri */
+function frameRms(samples, sr, from = 0, to = samples.length) {
+  const n = Math.floor(0.025 * sr)
+  const out = []
+  for (let s = from; s + n <= to; s += n) {
+    let sum = 0
+    for (let i = s; i < s + n; i++) sum += samples[i] * samples[i]
+    out.push(Math.sqrt(sum / n))
+  }
+  return out
+}
+
+/**
+ * Ortam gürültüsüne göre sinyal/gürültü oranı (dB).
+ * Gürültü tabanı: `noiseUntil` verilirse kaydın o saniyeye kadarki bölümü (mikrofon kaydında geri sayım
+ * sırasında alınan sessizlik); verilmezse tepe seviyenin %3'ünün altındaki çerçeveler (en az 0,2 sn).
+ * Sinyal: tepe seviyenin %10'unu aşan (sesli) çerçevelerin medyanı. Gürültü ölçülemiyorsa `null`.
+ */
+export function estimateSnr(samples, sr, { noiseUntil } = {}) {
+  let peak = 0
+  for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]))
+  if (peak === 0) return null
+  const split = noiseUntil ? Math.min(samples.length, Math.floor(noiseUntil * sr)) : 0
+  const voiced = frameRms(samples, sr, split).filter((r) => r > 0.1 * peak)
+  const noise = noiseUntil ? frameRms(samples, sr, 0, split) : frameRms(samples, sr).filter((r) => r < 0.03 * peak)
+  if (voiced.length < 8 || noise.length < 8) return null
+  const nf = Math.max(median(noise), 1e-7)
+  return 20 * Math.log10(median(voiced) / nf)
+}
+
+/** Kayıt kalitesi ölçümleri: süre, kırpılma (clipping) oranı, tepe ve ortalama seviye, ortam gürültüsü. */
+export function qualityReport(samples, sr, { noiseUntil } = {}) {
   let peak = 0
   let clipped = 0
   let sum = 0
@@ -145,11 +176,17 @@ export function qualityReport(samples, sr) {
     sum += samples[i] * samples[i]
   }
   const rms = Math.sqrt(sum / Math.max(1, samples.length))
+  const snrDb = estimateSnr(samples, sr, { noiseUntil })
   const warnings = []
   if (samples.length / sr < 2) warnings.push('Kayıt çok kısa. En az 3 saniye kesintisiz ses verin.')
   if (peak < 0.05) warnings.push('Ses seviyesi çok düşük. Mikrofona biraz daha yaklaşın veya daha yüksek sesle deneyin.')
   if (clipped / samples.length > 0.002) warnings.push('Ses çok yüksek, kırpılma (bozulma) var. Mikrofondan biraz uzaklaşın.')
-  return { duration: samples.length / sr, peak, rms, clippedRatio: clipped / Math.max(1, samples.length), warnings }
+  if (snrDb != null && snrDb < SNR_MIN_DB) {
+    warnings.push(`Ortam çok gürültülü (sinyal/gürültü ${Math.round(snrDb)} dB). Gürültü skoru yükselttiği için bu ölçüm skora katılmaz; daha sessiz bir yerde tekrar deneyin.`)
+  } else if (snrDb != null && snrDb < SNR_WARN_DB) {
+    warnings.push(`Ortamda gürültü var (sinyal/gürültü ${Math.round(snrDb)} dB). Gürültü skoru bir miktar yükseltebilir; mümkünse daha sessiz bir yerde tekrar deneyin.`)
+  }
+  return { duration: samples.length / sr, peak, rms, clippedRatio: clipped / Math.max(1, samples.length), snrDb, warnings }
 }
 
 /** Float32 örneklerden oynatılabilir 16-bit WAV dosyası (Blob) üretir. */
