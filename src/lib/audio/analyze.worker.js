@@ -22,6 +22,7 @@ self.onmessage = (e) => {
         contour: thin(features.extras.contour, 240).map((c) => ({ t: +c.t.toFixed(3), f0: +c.f0.toFixed(2), rms: +c.rms.toFixed(5), voicing: +c.voicing.toFixed(3) })),
         voicedFrames: features.extras.voicedFrames,
         cycles: features.extras.cycles,
+        octaveJumpRatio: features.extras.octaveJumpRatio,
         duration: features.extras.duration,
         sampleRate,
       },

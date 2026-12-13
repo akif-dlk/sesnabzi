@@ -10,11 +10,39 @@ import { num } from '../../lib/format'
 import { MODEL } from '../../lib/predictor'
 import { ZONE_LABEL, featureZone } from '../../lib/featureZone'
 import { isCurrentVoice } from '../../lib/voiceVersion'
+import { F0_MAX, F0_MIN } from '../../lib/audio/features'
 
 /**
  * Gösterilen temel ölçümler: modelin kullandıkları + bilgi amaçlı Fo (cinsiyete bağlı olduğu için modelde yok).
  * Ses şiddeti mikrofon uzaklığına bağlı olduğu için gösterilmez.
  */
+/**
+ * Ölçümün geçerliliğini sınırlayan perde durumları (tur 5, bulgu 7). Skoru engellemez, kullanıcıya söyler.
+ */
+function PitchNotes({ fo, octaveJumpRatio = 0 }) {
+  const notes = []
+  if (fo > 300)
+    notes.push(
+      `Perdeniz yüksek (${Math.round(fo)} Hz). 16 kHz örneklemede bir döngü ${Math.round(16000 / fo)} örnekten kısa olduğu için Jitter olduğundan yüksek ölçülebilir; veri setinde bu perdede az kayıt var.`,
+    )
+  if (fo < 75) notes.push(`Perdeniz ölçüm aralığının alt kenarında (${Math.round(fo)} Hz; ölçülebilen aralık ${F0_MIN}–${F0_MAX} Hz).`)
+  if (octaveJumpRatio > 0.1)
+    notes.push(
+      `Perde izinde oktav sıçramaları var (çerçevelerin %${Math.round(octaveJumpRatio * 100)}'i). Ses çatallı (diplofoni) ya da kararsız olabilir; bu durumda Jitter ve Shimmer güvenilir ölçülemez.`,
+    )
+  if (!notes.length) return null
+  return (
+    <div className="flex gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-sky-950 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-100">
+      <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <ul className="space-y-1">
+        {notes.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 const BASIC = ['Fo_Hz', ...['Jitter', 'Shimmer', 'HNR', 'NHR'].filter((k) => MODEL.features.includes(k))]
 
 const featureName = (k) => (k.startsWith('MFCC_') ? `MFCC ${k.slice(5)}` : FEATURE_INFO[k]?.label ?? k)
@@ -83,8 +111,9 @@ function FeatureRow({ k, value, i }) {
 export default function VoiceResult({ voice }) {
   const f = voice.features
 
-  // Radar: her özellik için z-skoru (veri seti ortalamasına göre), Parkinson yönünde pozitif olacak şekilde
-  const radar = BASIC.map((k) => {
+  // Radar: her özellik için z-skoru (veri seti ortalamasına göre), Parkinson yönünde pozitif olacak şekilde.
+  // Fo radarda yok (tur 5, bulgu 4): cinsiyete bağlı perde, erkek sesini "Parkinson yönünde" gösteriyordu.
+  const radar = BASIC.filter((k) => k !== 'Fo_Hz').map((k) => {
     const s = dataset.stats[k]
     const dir = FEATURE_INFO[k].pdDirection === 'up' ? 1 : -1
     const z = (v) => Math.max(-3, Math.min(3, (dir * (v - s.all.mean)) / s.all.std))
@@ -112,6 +141,7 @@ export default function VoiceResult({ voice }) {
             : 'Bu ses sonucu ölçüm yönteminin önceki bir sürümüyle alındı (Jitter ve Shimmer o zaman döngü döngü ölçülmüyordu, değerler sistematik olarak düşük çıkıyordu). Skor, yeni ölçümlerle doğrudan karşılaştırılamaz ve geçmiş grafiğinde gösterilmez.'}
         </p>
       )}
+      <PitchNotes fo={f.Fo_Hz} octaveJumpRatio={voice.octaveJumpRatio} />
       {voice.reliable === false && (
         <div role="alert" className="flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
           <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
@@ -143,7 +173,7 @@ export default function VoiceResult({ voice }) {
       )}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardTitle icon={RadarIcon} sub="Dışa doğru büyüme = Parkinson ile ilişkili yön (z-skoru)">
+          <CardTitle icon={RadarIcon} sub="Modele giren ölçümler. Dışa doğru büyüme = Parkinson ile ilişkili yön (z-skoru)">
             Ses profiliniz
           </CardTitle>
           <div className="h-80">

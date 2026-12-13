@@ -464,7 +464,7 @@ def yerel_bozulma(runs, faktor):
 def sesten_ozellik_cikar(sig, sr):
     sig = sig - np.mean(sig)
     win_len, hop_len = int(0.040 * sr), int(0.010 * sr)
-    min_lag, max_lag = int(sr / 350.0), int(sr / 70.0)
+    min_lag, max_lag = int(sr / 500.0), int(sr / 60.0)  # 60–500 Hz (features.js: F0_MIN/F0_MAX)
     win = np.hanning(win_len)
     win_ac = np.correlate(win, win, mode="full")[win_len - 1:]
     win_ac_norm = win_ac / win_ac[0]
@@ -480,6 +480,15 @@ def sesten_ozellik_cikar(sig, sr):
             continue
         ac_norm = ac / ac[0]
         lag = min_lag + int(np.argmax(ac_norm[min_lag:max_lag]))
+        best = ac_norm[lag]
+        half = int(np.floor(lag / 2 + 0.5))  # oktav denetimi (features.js ile aynı)
+        if half - 1 >= min_lag:
+            hb = half - 1
+            for k in (half, half + 1):
+                if ac[k] > ac[hb]:
+                    hb = k
+            if ac_norm[hb] > 0.9 * best:
+                lag = hb
         r_val = float(np.clip(ac_norm[lag] / max(win_ac_norm[lag], 1e-6), 0.05, 0.9997))
         if 1 <= lag < len(ac_norm) - 1:
             y0, y1, y2 = ac_norm[lag - 1], ac_norm[lag], ac_norm[lag + 1]

@@ -70,3 +70,15 @@ describe('Kırpılma ve kısa kayıt (tur 5, bulgu 1)', () => {
     expect(voiceReliability({ reliable: true }, qualityReport(k.y, SR), f.extras.cycles).reason).toBe('short')
   })
 })
+
+describe('Perde aralığı ve oktav (tur 5, bulgu 7)', () => {
+  it.each([65, 100, 220, 400, 480])('%i Hz doğru ölçülür (eski 70–350 Hz aralığı 400 Hz\'i 200 Hz ölçüyordu)', (f0) => {
+    const f = extractFeatures(synthVowel({ f0, jitter: 0.006, shimmer: 0.05, seed: 4 }).y, SR)
+    expect(Math.abs(f.Fo_Hz / f0 - 1)).toBeLessThan(0.03)
+    expect(f.extras.octaveJumpRatio).toBe(0)
+  })
+  it('güçlü dönüşümlü genlikte (diplofoni) perde izi oktav sıçraması olarak işaretlenir', () => {
+    const f = extractFeatures(synthVowel({ f0: 220, jitter: 0.006, shimmer: 0.05, alt: 0.6, seed: 4 }).y, SR)
+    expect(f.extras.octaveJumpRatio).toBeGreaterThan(0.1)
+  })
+})

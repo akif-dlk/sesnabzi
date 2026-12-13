@@ -224,6 +224,7 @@ export default function VoiceTest({ onComplete }) {
         outOfRange: result.outOfRange,
         contour: result.extras.contour,
         voicedFrames: result.extras.voicedFrames,
+        octaveJumpRatio: result.extras.octaveJumpRatio,
         duration: result.extras.duration,
         source: source === 'mic' ? 'mic' : source === 'file' ? 'file' : 'sample',
         sourceLabel: audio.label,

@@ -78,6 +78,7 @@ function validVoice(v) {
     optional(v.contour, (a) => Array.isArray(a) && a.every((c) => isObj(c) && isNum(c.t) && isNum(c.f0) && isNum(c.rms))) &&
     optional(v.modelVersion, (x) => typeof x === 'string') &&
     optional(v.featureVersion, (x) => typeof x === 'string') &&
+    optional(v.octaveJumpRatio, (x) => inRange(x, 0, 1)) &&
     optional(v.unreliableReason, (x) => UNRELIABLE_REASONS.includes(x))
   )
 }

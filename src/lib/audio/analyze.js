@@ -45,7 +45,7 @@ async function fallback(samples, sampleRate, onStage) {
   onStage?.('model')
   return {
     features: { ...f, extras: undefined },
-    extras: { contour: f.extras.contour, voicedFrames: f.extras.voicedFrames, cycles: f.extras.cycles, duration: f.extras.duration, sampleRate },
+    extras: { contour: f.extras.contour, voicedFrames: f.extras.voicedFrames, cycles: f.extras.cycles, octaveJumpRatio: f.extras.octaveJumpRatio, duration: f.extras.duration, sampleRate },
     ...predictor.evaluate(f),
   }
 }

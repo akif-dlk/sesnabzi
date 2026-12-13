@@ -128,10 +128,15 @@ export function extractMfcc(sig, sr, nMfcc = 13, nMels = 26, nFft = 512) {
  * (tur 5, bulgu 2). Kayıtlı ses sonuçlarına `featureVersion` olarak yazılır. Yöntemi değiştiren her
  * düzenlemede artırın.
  */
-export const FEATURE_VERSION = 'dongu-1'
+export const FEATURE_VERSION = 'dongu-2' // dongu-2: 60–500 Hz perde aralığı ve oktav denetimi (tur 5)
 
 /** Sesli/sessiz kapısı: periyodiklik (normalize otokorelasyon) bunun altındaysa çerçeve sessiz sayılır. */
 export const VOICING_MIN = 0.45
+/** Ölçülebilen perde aralığı (Hz) */
+export const F0_MIN = 60
+export const F0_MAX = 500
+/** Oktav denetimi: T/2'deki tepe, T'dekinin bu oranını aşarsa T/2 seçilir */
+const OCTAVE_RATIO = 0.9
 
 /**
  * Döngü bazlı periyot ve genlik ölçümü (Praat'ın "local jitter/shimmer" tanımına yakın).
@@ -246,6 +251,16 @@ export function markCycles(sig, sr, frames, winLen, hopLen) {
   return { periods: runs.map((r) => r.per), amps: runs.map((r) => r.amp) }
 }
 
+/** Çerçeve periyotlarından medyana göre yarım ya da iki katına sıçramış olanların oranı */
+export function octaveJumps(periods) {
+  if (!periods.length) return 0
+  const s = [...periods].sort((a, b) => a - b)
+  const med = s[Math.floor(s.length / 2)]
+  let n = 0
+  for (const p of periods) if (Math.abs(Math.log2(p / med)) > 0.75) n++
+  return n / periods.length
+}
+
 /** Ardışık değer çiftlerinin ortalama mutlak farkı / ortalama değer; oranı `factor`'ü aşan çiftler atlanır (Praat). */
 export function localPerturbation(runs, factor) {
   let sum = 0
@@ -279,8 +294,9 @@ export function extractFeatures(signal, sr) {
   const sig = removeDc(signal)
   const winLen = Math.floor(0.04 * sr)
   const hopLen = Math.floor(0.01 * sr)
-  const minLag = Math.floor(sr / 350)
-  const maxLag = Math.floor(sr / 70)
+  // Perde aralığı 60–500 Hz (tur 5, bulgu 7: eski 70–350 Hz sınırı 400 Hz'lik sesi sessizce 200 Hz ölçüyordu)
+  const minLag = Math.floor(sr / F0_MAX)
+  const maxLag = Math.floor(sr / F0_MIN)
   const win = hanning(winLen)
 
   // Pencerenin kendi otokorelasyonu (normalize)
@@ -323,6 +339,14 @@ export function extractFeatures(signal, sr) {
         best = v
         lag = k
       }
+    }
+    // Oktav denetimi: yarım gecikmede de neredeyse aynı güçte bir tepe varsa gerçek periyot odur
+    // (en büyük otokorelasyon bazen iki periyotta, 2T'de çıkar ve perde yarıya düşer).
+    const half = Math.floor(lag / 2 + 0.5)
+    if (half - 1 >= minLag) {
+      let hb = half - 1
+      for (let k = half; k <= half + 1; k++) if (ac[k] > ac[hb]) hb = k
+      if (ac[hb] / ac0 > OCTAVE_RATIO * best) lag = hb
     }
     const rVal = clip(ac[lag] / ac0 / Math.max(winAc[lag] / winAc0, 1e-6), 0.05, 0.9997)
 
@@ -375,6 +399,8 @@ export function extractFeatures(signal, sr) {
       mfccFrames: mfcc.frames,
       voicedFrames: periods.length,
       cycles: cycles.periods.reduce((s, r) => s + r.length, 0),
+      // Perde izinde oktav sıçraması oranı (diplofoni ya da kararsız perde; tur 5, bulgu 7)
+      octaveJumpRatio: octaveJumps(periods),
       duration: sig.length / sr,
       sampleRate: sr,
     },
