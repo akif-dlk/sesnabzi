@@ -87,8 +87,8 @@ export const OUTCOMES = [
   { outcome: 'React vb. kütüphane ve çatıların temellerini uygular, geliştirme yapar.', where: 'React 19 bileşenleri, Context API, özel kancalar (hooks), React Router 7 ve tembel yükleme (lazy/Suspense).' },
   { outcome: 'Yapay zeka araçlarıyla etkili istem yazmayı, üretilen kodu değerlendirmeyi ve doğrulamayı öğrenir.', where: 'Kullanılan istemler ve sonuçları yapay zeka günlüğünde. Üretilen kod npm run verify ile Python\'a karşı, npm test ile 41 birim testiyle doğrulandı.' },
   { outcome: 'Yapay zeka destekli hata ayıklama ve dokümantasyon deneyimi kazanır.', where: 'Kişi bazlı veri sızıntısı ve Platt işaret hatası bulunup düzeltildi. README ve docs/ belgeleri yapay zeka taslağından düzenlendi. Eleştirmen ajanının inceleme turları belgelendi.' },
-  { outcome: "GitHub'a proje yükleyerek sürüm kontrolü deneyimi kazanır.", where: 'Her değerlendirme turunun ayrı commit'lerle izlenebildiği git geçmişi; depo public olarak GitHub'a yüklenecek.' },
-  { outcome: 'Projeyi canlıya alarak yayınlama sürecini deneyimler.', where: 'vercel.json ile SPA yönlendirmesi ve güvenlik başlıkları tanımlandı; proje Vercel'e yüklenmeye hazır, canlı adres README'ye eklenecek.' },
+  { outcome: "GitHub'a proje yükleyerek sürüm kontrolü deneyimi kazanır.", where: "Her değerlendirme turunun ayrı commit'lerle izlenebildiği git geçmişi; depo public olarak GitHub'a yüklenecek." },
+  { outcome: 'Projeyi canlıya alarak yayınlama sürecini deneyimler.', where: "vercel.json ile SPA yönlendirmesi ve temel güvenlik başlıkları tanımlandı; proje Vercel'e yüklenmeye hazır, canlı adres README'ye eklenecek." },
   { outcome: 'Gerçek bir web projesine başlamış olur.', where: '13 sayfalık, ölçülebilir modeli olan, gizliliğe saygılı, gerçek kullanıcıların kullanabileceği bir uygulama.' },
 ]
 

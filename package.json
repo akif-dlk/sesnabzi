@@ -12,7 +12,8 @@
     "train": "python scripts/train_model.py",
     "screenshots": "node scripts/screenshots.mjs",
     "test": "vitest run",
-    "check": "npm run lint && npm test && npm run verify && npm run build"
+    "check": "npm run lint && npm test && npm run verify && npm run build",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
@@ -33,5 +34,8 @@
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

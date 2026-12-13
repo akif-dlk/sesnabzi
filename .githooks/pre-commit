@@ -1,0 +1,8 @@
+#!/bin/sh
+# Her commit'ten önce tüm kontroller: lint + birim testleri + Python eşitliği + derleme.
+# Etkinleştirmek için (bir kez): git config core.hooksPath .githooks
+echo "pre-commit: npm run check çalışıyor…"
+npm run check --silent || {
+  echo "pre-commit: kontroller başarısız, commit iptal edildi." >&2
+  exit 1
+}
