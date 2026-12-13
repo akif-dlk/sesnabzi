@@ -9,8 +9,11 @@ import { cx } from '../../lib/cx'
 import { num } from '../../lib/format'
 import { MODEL } from '../../lib/predictor'
 
-/** Modelin kullandığı temel ölçümler (ses şiddeti, mikrofon uzaklığına bağlı olduğu için modelde yok). */
-const BASIC = ['Fo_Hz', 'Jitter', 'Shimmer', 'HNR', 'NHR'].filter((k) => MODEL.features.includes(k))
+/**
+ * Gösterilen temel ölçümler: modelin kullandıkları + bilgi amaçlı Fo (cinsiyete bağlı olduğu için modelde yok).
+ * Ses şiddeti mikrofon uzaklığına bağlı olduğu için gösterilmez.
+ */
+const BASIC = ['Fo_Hz', ...['Jitter', 'Shimmer', 'HNR', 'NHR'].filter((k) => MODEL.features.includes(k))]
 
 const featureName = (k) => (k.startsWith('MFCC_') ? `MFCC ${k.slice(5)}` : FEATURE_INFO[k]?.label ?? k)
 
@@ -51,8 +54,8 @@ function FeatureRow({ k, value, i }) {
           </p>
           {k === 'Fo_Hz' ? (
             // Temel frekans büyük ölçüde cinsiyete bağlıdır; veri setindeki grup farkı cinsiyet oranından da gelir
-            <Badge color="slate" title="Kadın sesleri erkeklerden belirgin biçimde daha yüksektir; bu yüzden tek başına yorumlanmaz">
-              Cinsiyete bağlı · yorumlanmaz
+            <Badge color="slate" title="Kadın sesleri erkeklerden belirgin biçimde daha yüksektir; bu yüzden model bu ölçümü kullanmaz">
+              Cinsiyete bağlı · modelde yok
             </Badge>
           ) : (
             <Badge color={near === 'healthy' ? 'emerald' : 'rose'}>{near === 'healthy' ? 'Sağlıklı ortalamaya daha yakın' : 'Parkinson ortalamasına daha yakın'}</Badge>
@@ -109,6 +112,11 @@ export default function VoiceResult({ voice }) {
 
   return (
     <div className="space-y-6">
+      {voice.modelVersion !== MODEL.version && (
+        <p className="rounded-2xl bg-slate-100 p-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+          Bu ses skoru modelin önceki bir sürümüyle hesaplandı. Model o tarihten sonra yeniden eğitildiği için skor, yeni ölçümlerle doğrudan karşılaştırılamaz.
+        </p>
+      )}
       {voice.reliable === false && (
         <div role="alert" className="flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
           <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />

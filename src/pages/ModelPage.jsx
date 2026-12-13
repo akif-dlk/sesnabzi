@@ -66,11 +66,11 @@ const LIMITS = [
   },
   {
     title: 'Ölçüm yöntemi farkı',
-    text: 'Veri setindeki Jitter/Shimmer periyottan periyoda (Praat tarzı) ölçülmüştür; tarayıcıdaki ölçüm 10 ms çerçevelerden hesaplanan bir yaklaşımdır. HNR en fazla ~23 dB ölçülebilir. Ses şiddeti ve MFCC 0 mikrofon uzaklığına bağlı olduğu için modelden çıkarıldı.',
+    text: 'Veri setindeki Jitter/Shimmer periyottan periyoda (Praat tarzı) ölçülmüştür; tarayıcıdaki ölçüm 10 ms çerçevelerden hesaplanan bir yaklaşımdır. HNR en fazla ~33 dB ölçülebilir. Ses şiddeti ve MFCC 0 mikrofon uzaklığına bağlı olduğu için, temel frekans (Fo) ise cinsiyete bağlı olduğu için modelden çıkarıldı.',
   },
   {
     title: 'Küçük veri seti',
-    text: `${M.speakers} kişiden ${dataset.rows} kayıt makine öğrenmesi için küçüktür. Kişi bazlı doğrulamada başarı yaklaşık ${pct(M.cvMean, 0)}'dir; farklı mikrofonlarda daha düşük olabilir.`,
+    text: `${M.speakers} kişiden ${dataset.rows} kayıt makine öğrenmesi için küçüktür. Kişi bazlı doğrulamada dengeli doğruluk yaklaşık ${pct(M.cvBalancedAccuracy, 0)}, AUC ${fmt(M.cvAuc, 2)}'dir; farklı mikrofonlarda daha düşük olabilir.`,
   },
   {
     title: 'Tıbbi cihaz değildir',
@@ -123,7 +123,7 @@ export default function ModelPage() {
                 ['Kayıt sayısı', `${dataset.rows} kayıt · ${M.speakers} kişi (kişi başına 3 kayıt)`],
                 ['Sınıflar', `${dataset.classCounts.healthy} sağlıklı · ${dataset.classCounts.parkinson} Parkinson`],
                 ['Özellik sayısı', `19 çıkarılır · model ${MODEL.features.length} tanesini kullanır`],
-                ['Temel özellikler', 'Fo, Jitter, Shimmer, HNR, NHR, ortalama şiddet'],
+                ['Modele girmeyenler', 'Ses şiddeti ve MFCC 0 (mikrofona bağlı), Fo (cinsiyete bağlı)'],
                 ['Eğitim / test bölmesi', `${M.trainSize} / ${M.testSize} kayıt · kişi bazlı (aynı kişi iki tarafta olmaz)`],
               ]}
             />
@@ -145,9 +145,9 @@ export default function ModelPage() {
               items={[
                 ['Destek vektörü', `${svCount} adet × ${MODEL.features.length} boyut`],
                 ['Hiperparametre seçimi', 'Izgara arama · kişi bazlı iç doğrulama'],
-                ['Kullanılmayan özellikler', 'Ses şiddeti, MFCC 0 (mikrofon uzaklığına bağlı)'],
+                ['Kullanılmayan özellikler', 'Ses şiddeti, MFCC 0 (mikrofon uzaklığına bağlı), Fo (cinsiyete bağlı)'],
                 ['Olasılık', 'Platt ölçeklemesi + önsel düzeltme (sınıflar eşit)'],
-                ['Eğitim doğruluğu', pct(M.trainAccuracy)],
+                ['Eğitim doğruluğu', `${pct(M.trainAccuracy)} (çoğunluk taban çizgisi ${pct(M.majorityBaseline)})`],
                 ['Çıkarım', 'Tamamen cihazda · sunucuya veri gitmez'],
               ]}
             />
@@ -165,7 +165,12 @@ export default function ModelPage() {
       {/* Başarı metrikleri */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Reveal>
-          <StatCard icon={Target} label="Kişi bazlı CV doğruluğu" value={<Pct v={M.cvMean} />} hint={`± ${fmt(M.cvStd * 100, 1)} puan · daha önce görülmemiş kişilerde, iç içe 5 katlı`} />
+          <StatCard
+            icon={Target}
+            label="Dengeli doğruluk (kişi bazlı CV)"
+            value={<Pct v={M.cvBalancedAccuracy} />}
+            hint={`Yazı tura %50 · ham doğruluk ${pct(M.cvMean)}, ama herkese "Parkinson" demek bile ${pct(M.majorityBaseline)} alır`}
+          />
         </Reveal>
         <Reveal delay={0.05}>
           <StatCard icon={TrendingUp} label="ROC AUC (CV)" value={M.cvAuc} decimals={3} color="teal" hint={`Ayrılmış testte ${fmt(M.auc, 3)} · 1,0 kusursuz, 0,5 yazı tura`} />
@@ -174,7 +179,7 @@ export default function ModelPage() {
           <StatCard icon={Layers} label="Dengeli doğruluk (test)" value={<Pct v={M.balancedAccuracy} />} color="brand" hint={`${M.testSize} kayıt / ${M.testSpeakers} kişilik ayrılmış test · iki sınıfın ortalaması`} />
         </Reveal>
         <Reveal delay={0.15}>
-          <StatCard icon={Microscope} label="Parkinson duyarlılığı" value={<Pct v={M.recallParkinson} />} color="rose" hint="Testte gerçek Parkinson kayıtlarının yakalanma oranı" />
+          <StatCard icon={Microscope} label="Parkinson duyarlılığı" value={<Pct v={M.recallParkinson} />} color="rose" hint={`Testte Parkinson kayıtlarının yakalanma oranı · ${pct(1 - M.recallParkinson, 0)}'i kaçırıldı`} />
         </Reveal>
         <Reveal delay={0.2}>
           <StatCard icon={ShieldCheck} label="Özgüllük" value={<Pct v={M.specificity} />} color="amber" hint="Testte sağlıklı kayıtların doğru tanınma oranı" />
@@ -189,7 +194,8 @@ export default function ModelPage() {
       </Reveal>
 
       <SectionHeading eyebrow="Başarı" title="Model ne kadar iyi?">
-        Model, eğitimde hiç görmediği {M.testSpeakers} kişinin {M.testSize} kaydı üzerinde sınandı. Aynı kişinin kayıtları hem eğitimde hem testte olursa model kişiyi
+        Model, eğitimde hiç görmediği {M.testSpeakers} kişinin {M.testSize} kaydı üzerinde sınandı. Veri setinin {pct(M.majorityBaseline, 0)}'i Parkinson olduğu için ham doğruluk
+        yanıltıcıdır; bu yüzden dengeli doğruluk ve AUC esas alınır. Aynı kişinin kayıtları hem eğitimde hem testte olursa model kişiyi
         tanıyarak başarılı görünür; bu yüzden bölme kişi bazında yapıldı. Kayıt bazında rastgele bölmeyle (eski yöntem) aynı model {pct(M.leakyCvMean)} doğruluk gösterirdi;
         1. projedeki ayarlarla bu fark daha da büyüktü.
       </SectionHeading>

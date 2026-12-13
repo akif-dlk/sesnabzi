@@ -144,7 +144,7 @@ export function buildDemoSessions(now = new Date(), predictor = null) {
       s.voice = demoVoice(p, rnd)
       if (predictor) {
         const { decision, proba, reliable, outOfRange } = predictor.evaluate(s.voice.features)
-        Object.assign(s.voice, { decision, proba, reliable, outOfRange })
+        Object.assign(s.voice, { decision, proba, reliable, outOfRange, modelVersion: predictor.info.version })
       }
     }
     if (kind === 'full' || kind === 'spiral') s.spiral = demoSpiral(level, rnd)

@@ -170,9 +170,9 @@ export default function DataExplorer({ rows }) {
           </CardTitle>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="max-w-full overflow-x-auto">
-              <Segmented options={FEATURE_OPTIONS} value={feature} onChange={setFeature} />
+              <Segmented options={FEATURE_OPTIONS} value={feature} onChange={setFeature} label="İncelenecek özellik" />
             </div>
-            <Segmented options={MODE_OPTIONS} value={mode} onChange={setMode} />
+            <Segmented options={MODE_OPTIONS} value={mode} onChange={setMode} label="Grafik türü" />
           </div>
           <Histogram feature={feature} mode={mode} />
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">

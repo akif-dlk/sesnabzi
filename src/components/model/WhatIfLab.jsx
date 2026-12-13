@@ -89,7 +89,7 @@ export default function WhatIfLab({ rows }) {
   const result = useMemo(() => {
     const basic = BASIC.map((k) => deferred[k])
     const knn = complete ? complete(basic, 5) : { mfcc: FALLBACK_MFCC, neighbors: [] }
-    // Model, özellikleri adlarıyla seçer (17 özellik); vektör sırası model.json'dan gelir
+    // Model, özellikleri adlarıyla seçer (model.json features); vektör sırası model.json'dan gelir
     const x = predictor.vectorize({ ...deferred, MFCC: knn.mfcc })
     const proba = predictor.riskProba(x)
     const decision = predictor.decisionFunction(x)

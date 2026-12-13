@@ -108,11 +108,18 @@ export const PART_LABELS = {
   tapping: 'Parmak Vurma',
 }
 
-/** Birleşik skora göre kullanıcıya gösterilecek öneri metni. */
-export function adviceFor(levelKey) {
+/**
+ * Birleşik skora göre kullanıcıya gösterilecek öneri metni.
+ * @param {'low' | 'mid' | 'high'} levelKey
+ * @param {{ hasVoice?: boolean }} [opts] Skora güvenilir bir ses ölçümü katıldı mı (metin buna göre değişir)
+ */
+export function adviceFor(levelKey, { hasVoice = true } = {}) {
+  const why = hasVoice
+    ? 'ses modeli yeni kişilerde Parkinson kayıtlarının yaklaşık üçte birini kaçırır ve sağlıklı kişilerin bir kısmını yanlış işaretler, diğer testler ise sezgiseldir'
+    : 'bu skor yalnızca sezgisel testlerden (anket, çizim, vurma) hesaplandı; bu testler verilerle doğrulanmamıştır'
   switch (levelKey) {
     case 'high':
-      return 'Bu taramada Parkinson ile ilişkilendirilen bulgular belirgin çıktı. Bu bir tanı değildir: ses modeli daha önce görmediği kişilerde yaklaşık %70 doğruluğa sahiptir, diğer testler ise sezgiseldir. Belirtileriniz varsa bir nöroloji uzmanına danışın; raporu yazdırıp götürebilirsiniz.'
+      return `Bu taramada Parkinson ile ilişkilendirilen bulgular belirgin çıktı. Bu bir tanı değildir: ${why}. Genel nüfusta "Yüksek" sonuç alanların büyük çoğunluğu hasta değildir. Belirtileriniz varsa bir nöroloji uzmanına danışın; raporu yazdırıp götürebilirsiniz.`
     case 'mid':
       return 'Bazı ölçümler sınırda. Ortam gürültüsü, mikrofon, yorgunluk, soğuk algınlığı veya kullandığınız cihaz sonucu etkileyebilir. Birkaç gün arayla aynı cihazla tekrarlayın; belirtileriniz sürüyorsa bir uzmana danışın.'
     default:

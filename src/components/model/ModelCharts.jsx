@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { BarChart3, Grid2x2Check, Layers, PieChart as PieIcon, TrendingUp } from 'lucide-react'
+import { BarChart3, Gauge, Grid2x2Check, Layers, PieChart as PieIcon, TrendingUp } from 'lucide-react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import dataset from '../../data/dataset.json'
 import { MODEL } from '../../lib/predictor'
@@ -143,12 +143,21 @@ function RocCurve() {
   )
 }
 
-/** Permütasyon önemi: bir özellik karıştırıldığında test doğruluğundaki ortalama düşüş (ilk 10). */
+/**
+ * Permütasyon önemi: bir özellik karıştırıldığında test AUC'sindeki ortalama düşüş (ilk 10).
+ * Ortalaması iki standart sapmasından küçük olanlar gürültüden ayırt edilemez ve gri gösterilir.
+ */
 function ImportanceChart() {
-  const data = M.importance.slice(0, 10).map((d) => ({ ...d, label: featureLabel(d.feature, true), full: featureLabel(d.feature) }))
+  const data = M.importance.slice(0, 10).map((d) => ({
+    ...d,
+    clear: d.mean - 2 * d.std > 0,
+    label: featureLabel(d.feature, true),
+    full: featureLabel(d.feature),
+  }))
+  const clearCount = M.importance.filter((d) => d.mean - 2 * d.std > 0).length
   return (
     <Card className="h-full">
-      <CardTitle icon={BarChart3} sub="Özellik karıştırıldığında test doğruluğundaki ortalama düşüş (15 tekrar)">
+      <CardTitle icon={BarChart3} sub="Özellik karıştırıldığında test AUC'sindeki ortalama düşüş (30 tekrar) · gri: gürültüden ayırt edilemez">
         En etkili 10 özellik
       </CardTitle>
       <div className="h-80">
@@ -161,50 +170,125 @@ function ImportanceChart() {
               </linearGradient>
             </defs>
             <CartesianGrid {...gridProps} horizontal={false} />
-            <XAxis type="number" {...axisProps} tickFormatter={(v) => `%${fmt(v * 100, 1)}`} />
+            <XAxis type="number" {...axisProps} tickFormatter={(v) => fmt(v, 2)} />
             <YAxis type="category" dataKey="label" {...axisProps} width={128} />
             <Tooltip
               {...tooltipProps}
               labelFormatter={(_, p) => p?.[0]?.payload?.full ?? ''}
-              formatter={(v, _n, p) => [`%${fmt(v * 100, 2)} ± ${fmt(p.payload.std * 100, 2)}`, 'Doğruluk kaybı']}
+              formatter={(v, _n, p) => [`${fmt(v, 3)} ± ${fmt(p.payload.std, 3)}`, 'AUC kaybı']}
             />
-            <Bar dataKey="mean" fill="url(#impFill)" radius={[0, 6, 6, 0]} barSize={16} animationDuration={1300} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-        Ses şiddeti ve orta MFCC katsayıları (tını / artikülasyon) modelin en çok dayandığı bilgiler. Bu nedenle mikrofon farkları sonucu belirgin biçimde etkileyebilir.
-      </p>
-    </Card>
-  )
-}
-
-/** 5-katlı çapraz doğrulama: her katmandaki doğruluk ve ortalama çizgisi. */
-function CvChart() {
-  const data = M.cvScores.map((v, i) => ({ fold: `${i + 1}. katman`, v }))
-  return (
-    <Card className="h-full">
-      <CardTitle icon={Layers} sub={`Ortalama ${pct(M.cvMean)} ± ${pct(M.cvStd)} · kişi bazlı, iç içe (ayar seçimi her katta yeniden)`}>
-        5-katlı çapraz doğrulama
-      </CardTitle>
-      <div className="h-64">
-        <ResponsiveContainer>
-          <BarChart data={data} margin={{ left: -12, right: 8, top: 16 }}>
-            <CartesianGrid {...gridProps} vertical={false} />
-            <XAxis dataKey="fold" {...axisProps} />
-            <YAxis domain={[0.7, 0.95]} ticks={[0.7, 0.75, 0.8, 0.85, 0.9, 0.95]} {...axisProps} tickFormatter={(v) => `%${fmt(v * 100, 0)}`} />
-            <ReferenceLine y={M.cvMean} stroke={COLORS.amber} strokeDasharray="6 4" label={{ value: `ort. ${pct(M.cvMean)}`, position: 'insideTopRight', fill: COLORS.amber, fontSize: 11 }} />
-            <Tooltip {...tooltipProps} formatter={(v) => [pct(v, 2), 'Doğruluk']} />
-            <Bar dataKey="v" radius={[8, 8, 0, 0]} barSize={36} animationDuration={1200}>
+            <Bar dataKey="mean" radius={[0, 6, 6, 0]} barSize={16} animationDuration={1300}>
               {data.map((d) => (
-                <Cell key={d.fold} fill={d.v >= M.cvMean ? COLORS.teal : COLORS.brand} />
+                <Cell key={d.feature} fill={d.clear ? 'url(#impFill)' : '#cbd5e1'} />
               ))}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>
       <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-        Veri 5 parçaya bölünür; model her seferinde 4 parçada eğitilip kalan parçada sınanır. Katmanlar arası düşük fark, sonucun şansa bağlı olmadığını gösterir.
+        {M.importance.length} özellikten yalnızca {clearCount} tanesinin etkisi gürültüden belirgin biçimde ayrışıyor; bunların başında MFCC katsayıları (tını / artikülasyon) geliyor.
+        MFCC'ler mikrofonun frekans yanıtından etkilenebildiği için farklı cihazlarda sonuç değişebilir.
+      </p>
+    </Card>
+  )
+}
+
+/** 5 katlı kişi bazlı çapraz doğrulama: her kattaki dengeli doğruluk; %50 yazı tura düzeyidir. */
+function CvChart() {
+  const scores = M.cvBalancedScores ?? M.cvScores
+  const mean = M.cvBalancedAccuracy ?? M.cvMean
+  const data = scores.map((v, i) => ({ fold: `${i + 1}. kat`, v }))
+  return (
+    <Card className="h-full">
+      <CardTitle icon={Layers} sub={`Dengeli doğruluk ${pct(mean)} ± ${pct(M.cvBalancedAccuracyStd ?? M.cvStd)} · kişi bazlı, iç içe`}>
+        5 katlı çapraz doğrulama
+      </CardTitle>
+      <div className="h-64">
+        <ResponsiveContainer>
+          <BarChart data={data} margin={{ left: -12, right: 8, top: 16 }}>
+            <CartesianGrid {...gridProps} vertical={false} />
+            <XAxis dataKey="fold" {...axisProps} />
+            <YAxis domain={[0.4, 0.9]} ticks={[0.4, 0.5, 0.6, 0.7, 0.8, 0.9]} {...axisProps} tickFormatter={(v) => `%${fmt(v * 100, 0)}`} />
+            <ReferenceLine y={0.5} stroke="#94a3b8" strokeDasharray="3 3" label={{ value: 'yazı tura', position: 'insideBottomRight', fill: '#64748b', fontSize: 11 }} />
+            <ReferenceLine y={mean} stroke={COLORS.amber} strokeDasharray="6 4" label={{ value: `ort. ${pct(mean)}`, position: 'insideTopRight', fill: COLORS.amber, fontSize: 11 }} />
+            <Tooltip {...tooltipProps} formatter={(v) => [pct(v, 2), 'Dengeli doğruluk']} />
+            <Bar dataKey="v" radius={[8, 8, 0, 0]} barSize={36} animationDuration={1200}>
+              {data.map((d) => (
+                <Cell key={d.fold} fill={d.v >= mean ? COLORS.teal : COLORS.brand} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+        Kişiler 5 gruba bölünür; model her seferinde 4 grupta eğitilip hiç görmediği kişilerde sınanır. Dengeli doğruluk iki sınıfın doğru tanınma oranlarının ortalamasıdır;
+        sınıflar dengesiz olduğu için ham doğruluktan daha anlamlıdır (herkese "Parkinson" diyen bir model ham doğrulukta {pct(M.majorityBaseline ?? 0.746)} alır, dengeli doğrulukta %50).
+      </p>
+    </Card>
+  )
+}
+
+/** Gerçek nüfustaki Parkinson yaygınlığı varsayımları (tarama yapılan yetişkinler için kabaca aralık). */
+const PREVALENCES = [0.01, 0.05, 0.2]
+const BAND_META = [
+  { key: 'low', label: 'Düşük (< 35)', color: 'text-emerald-700 dark:text-emerald-300' },
+  { key: 'mid', label: 'Orta (35–59)', color: 'text-amber-700 dark:text-amber-300' },
+  { key: 'high', label: 'Yüksek (≥ 60)', color: 'text-rose-700 dark:text-rose-300' },
+]
+
+/**
+ * Arayüzdeki skor bantlarının test kümesindeki dağılımı ve "bu bandı gören birinin gerçekte hasta olma
+ * olasılığı"nın yaygınlığa göre değişimi (olabilirlik oranı ile Bayes: odds' = LR · odds).
+ */
+export function BandTable() {
+  const bands = M.bands
+  if (!bands) return null
+  const totH = BAND_META.reduce((s, b) => s + bands[b.key].healthy, 0)
+  const totP = BAND_META.reduce((s, b) => s + bands[b.key].parkinson, 0)
+  const post = (b, prev) => {
+    const lr = bands[b].parkinson / totP / Math.max(bands[b].healthy / totH, 1e-9)
+    const odds = (lr * prev) / (1 - prev)
+    return odds / (1 + odds)
+  }
+  return (
+    <Card>
+      <CardTitle icon={Gauge} sub={`Ayrılmış test kümesi: ${M.testSize} kayıt / ${M.testSpeakers} kişi · uygulamanın gösterdiği skor bantları`}>
+        Skor bantları gerçekte ne anlama geliyor?
+      </CardTitle>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[34rem] text-sm">
+          <caption className="sr-only">Skor bantlarına göre test kayıtlarının dağılımı ve yaygınlığa göre hastalık olasılığı</caption>
+          <thead>
+            <tr className="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-700">
+              <th scope="col" className="py-2 pr-3 font-semibold">Bant</th>
+              <th scope="col" className="py-2 pr-3 text-right font-semibold">Sağlıklı</th>
+              <th scope="col" className="py-2 pr-3 text-right font-semibold">Parkinson</th>
+              {PREVALENCES.map((p) => (
+                <th key={p} scope="col" className="py-2 pr-3 text-right font-semibold">
+                  Yaygınlık {pct(p, 0)} ise hasta olma olasılığı
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {BAND_META.map((b) => (
+              <tr key={b.key} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
+                <th scope="row" className={cx('py-2 pr-3 text-left font-semibold', b.color)}>{b.label}</th>
+                <td className="py-2 pr-3 text-right font-mono tabular-nums">{bands[b.key].healthy}</td>
+                <td className="py-2 pr-3 text-right font-mono tabular-nums">{bands[b.key].parkinson}</td>
+                {PREVALENCES.map((p) => (
+                  <td key={p} className="py-2 pr-3 text-right font-mono tabular-nums">{pct(post(b.key, p), 1)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+        Test kümesinde "Düşük" banttaki {bands.low.healthy + bands.low.parkinson} kaydın {bands.low.parkinson}'i Parkinson grubundandı: düşük sonuç hastalığı dışlamaz.
+        Parkinson yaygınlığı genel yetişkin nüfusta %1 civarındadır; bu durumda "Yüksek" sonuç alan 100 kişiden yalnızca yaklaşık {fmt(post('high', 0.01) * 100, 0)}'i
+        gerçekten hasta olur. Belirtileri olan ve hekime başvuran kişilerde yaygınlık daha yüksektir. Bu hesap, modelin yeni cihazlarda da test kümesindeki kadar iyi çalıştığını
+        varsayar (iyimser bir varsayım).
       </p>
     </Card>
   )
@@ -228,6 +312,9 @@ export default function ModelCharts() {
       </Reveal>
       <Reveal delay={0.08}>
         <CvChart />
+      </Reveal>
+      <Reveal className="min-w-0 lg:col-span-3">
+        <BandTable />
       </Reveal>
     </div>
   )

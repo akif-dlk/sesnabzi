@@ -165,9 +165,9 @@ export default function Home() {
         <Reveal>
           <div className="card grid grid-cols-2 gap-6 bg-gradient-to-br from-white to-brand-50/60 p-8 md:grid-cols-5 dark:from-slate-900 dark:to-brand-950/40">
             {[
-              [dataset.rows, 0, '', 'klinik ses kaydıyla eğitildi'],
+              [dataset.rows, 0, '', 'klinik ses kaydı'],
               [m.speakers, 0, '', 'kişi'],
-              [m.cvMean * 100, 1, '%', 'yeni kişilerde doğruluk'],
+              [m.cvBalancedAccuracy * 100, 1, '%', 'dengeli doğruluk (yeni kişiler, yazı tura %50)'],
               [m.cvAuc, 3, '', 'ROC AUC (kişi bazlı)'],
               [4, 0, '', 'farklı test'],
             ].map(([v, d, p, label]) => (

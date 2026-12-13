@@ -25,7 +25,7 @@ const STEPS = [
   {
     icon: ScanSearch,
     title: 'Özellik çıkarımı',
-    text: 'Otokorelasyonla perde bulunur; Fo, Jitter, Shimmer, HNR, NHR ve MFCC 1–12 hesaplanır. Mikrofon uzaklığına bağlı ses şiddeti modele girmez.',
+    text: 'Otokorelasyonla perde bulunur; Jitter, Shimmer, HNR, NHR ve MFCC 1–12 hesaplanır. Mikrofona bağlı ses şiddeti ve cinsiyete bağlı perde (Fo) modele girmez.',
     chip: `${MODEL.features.length} sayı`,
     color: 'from-fuchsia-500 to-rose-500',
   },

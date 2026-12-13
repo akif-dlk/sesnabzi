@@ -42,6 +42,12 @@ export default function Result() {
   const toast = useToast()
   const session = sessions.find((s) => s.id === id)
   const [note, setNote] = useState(session?.note ?? '')
+  // Başka bir sonuca geçildiğinde (aynı bileşen, farklı id) not taslağı o oturumun notuyla yenilenir
+  const [noteFor, setNoteFor] = useState(id)
+  if (noteFor !== id) {
+    setNoteFor(id)
+    setNote(session?.note ?? '')
+  }
 
   // Aynı türden bir önceki oturum (ilerleme karşılaştırması için)
   const previous = useMemo(() => {
@@ -165,7 +171,7 @@ export default function Result() {
             )}
           >
             <strong>Değerlendirme: </strong>
-            {adviceFor(level.key)}
+            {adviceFor(level.key, { hasVoice: parts.voice != null })}
           </div>
           )}
           {combined && combined.contributions.length > 1 && (

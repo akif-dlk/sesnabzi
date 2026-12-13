@@ -119,7 +119,7 @@ export const FAQ = [
   },
   {
     q: 'Model ne kadar doğru?',
-    a: 'Model, eğitimde hiç görmediği kişilerde yaklaşık %70 doğruluk gösterir (252 kişilik veri setinde kişi bazlı çapraz doğrulama). Yani her on kişiden yaklaşık üçü yanlış sınıflanabilir. Üstelik veri profesyonel mikrofonla toplanmıştır; sizin cihazınızda doğruluk daha düşük olabilir. Ayrıntılar Model ve Veri sayfasında yer alır.',
+    a: 'Model, eğitimde hiç görmediği kişilerde yaklaşık %68 dengeli doğruluk ve 0,77 AUC gösterir (252 kişilik veri setinde kişi bazlı çapraz doğrulama). Dengeli doğrulukta yazı tura %50, kusursuz model %100 alır. Parkinson kayıtlarının yaklaşık üçte biri kaçırılır. Genel nüfusta Parkinson seyrek olduğu için "Yüksek" sonuç alanların büyük çoğunluğu hasta değildir. Veri profesyonel mikrofonla toplandığından sizin cihazınızda başarı daha düşük olabilir. Ayrıntılar Model ve Veri sayfasında.',
   },
   {
     q: 'Verilerimi nasıl silerim veya taşırım?',
