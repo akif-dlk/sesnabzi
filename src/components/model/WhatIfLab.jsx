@@ -84,18 +84,18 @@ export default function WhatIfLab({ rows }) {
 
   // Kaydırıcı sürüklenirken arayüz akıcı kalsın diye tahmin ertelenmiş değerlerle yapılır
   const deferred = useDeferredValue(values)
-  const complete = useMemo(() => (rows ? createMfccCompleter(rows) : null), [rows])
+  const complete = useMemo(() => (rows ? createMfccCompleter(rows, SLIDERS) : null), [rows])
 
   const result = useMemo(() => {
-    const basic = BASIC.map((k) => deferred[k])
-    const knn = complete ? complete(basic, 5) : { mfcc: FALLBACK_MFCC, neighbors: [] }
+    const exclude = source.kind === 'row' ? source.index : -1
+    const knn = complete ? complete(deferred, 5, exclude) : { mfcc: FALLBACK_MFCC, neighbors: [] }
     // Model, özellikleri adlarıyla seçer (model.json features); vektör sırası model.json'dan gelir
     const x = predictor.vectorize({ ...deferred, MFCC: knn.mfcc })
     const proba = predictor.riskProba(x)
     const decision = predictor.decisionFunction(x)
     const pdNeighbors = knn.neighbors.filter((i) => rows?.status[i] === 1).length
     return { proba, decision, neighbors: knn.neighbors.length, pdNeighbors }
-  }, [deferred, complete, rows])
+  }, [deferred, complete, rows, source])
 
   const score = Math.round(result.proba * 100)
 
@@ -128,9 +128,14 @@ export default function WhatIfLab({ rows }) {
           Rastgele kayıt
         </Button>
         {source.kind === 'row' && (
+          <>
           <Badge color={source.status === 1 ? 'rose' : 'emerald'}>
             Kayıt #{source.index + 1} · gerçek etiket: {source.status === 1 ? 'Parkinson' : 'Sağlıklı'}
           </Badge>
+          <Badge color="slate" title="Veri setinin ~%80'i modelin eğitiminde kullanıldı; bu kayıtlarda model olduğundan isabetli görünebilir">
+            Büyük olasılıkla eğitim verisinden
+          </Badge>
+          </>
         )}
         {source.kind === 'custom' && <Badge color="brand">Özel değerler</Badge>}
       </div>

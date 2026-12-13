@@ -38,27 +38,35 @@ export function quantile(sorted, p) {
 
 /**
  * MFCC tamamlayıcı hazırlar (Python'daki `tahmin_et` ile aynı mantık):
- * 6 temel özellik veri setinin ortalama / standart sapmasıyla standartlaştırılır,
+ * seçilen temel özellikler veri setinin ortalama / standart sapmasıyla standartlaştırılır,
  * Öklid uzaklığına göre en yakın `k` kayıt bulunur ve onların MFCC vektörlerinin ortalaması alınır.
  *
+ * Değerlendirme turu 3, bulgu 10: komşuluk yalnızca `keys` (modelin kullandığı ve kullanıcının
+ * kaydırıcıyla gördüğü özellikler) üzerinden hesaplanır. Önceki sürüm modelden çıkarılan Fo ve ses
+ * şiddetini de kullanıyordu; görünmeyen bu değerler MFCC'yi ve dolayısıyla skoru değiştiriyordu.
+ *
  * @param {{ basic: number[][], mfcc: number[][], status: number[] }} rows Veri seti satırları
- * @returns {(basic: number[], k?: number) => { mfcc: number[], neighbors: number[] }}
+ * @param {string[]} keys Komşuluk için kullanılacak temel özellikler (BASIC'in alt kümesi)
+ * @returns {(values: Record<string, number>, k?: number, exclude?: number) => { mfcc: number[], neighbors: number[] }}
  */
-export function createMfccCompleter(rows) {
+export function createMfccCompleter(rows, keys = BASIC) {
+  const cols = keys.map((key) => BASIC.indexOf(key))
   const n = rows.basic.length
-  const d = BASIC.length
+  const d = cols.length
   const mean = Array(d).fill(0)
   const std = Array(d).fill(0)
-  for (const r of rows.basic) for (let j = 0; j < d; j++) mean[j] += r[j] / n
-  for (const r of rows.basic) for (let j = 0; j < d; j++) std[j] += (r[j] - mean[j]) ** 2 / (n - 1)
+  for (const r of rows.basic) for (let j = 0; j < d; j++) mean[j] += r[cols[j]] / n
+  for (const r of rows.basic) for (let j = 0; j < d; j++) std[j] += (r[cols[j]] - mean[j]) ** 2 / (n - 1)
   for (let j = 0; j < d; j++) std[j] = Math.sqrt(std[j]) || 1
-  const z = rows.basic.map((r) => r.map((v, j) => (v - mean[j]) / std[j]))
+  const z = rows.basic.map((r) => cols.map((c, j) => (r[c] - mean[j]) / std[j]))
 
-  return function complete(basic, k = 5) {
-    const q = basic.map((v, j) => (v - mean[j]) / std[j])
+  /** `exclude`: komşulardan çıkarılacak kayıt (rastgele seçilen kaydın kendi MFCC'si sızmasın diye) */
+  return function complete(values, k = 5, exclude = -1) {
+    const q = keys.map((key, j) => (values[key] - mean[j]) / std[j])
     // En yakın k komşu: küçük k için basit "en iyi k" listesi tam sıralamadan hızlıdır
     const best = []
     for (let i = 0; i < n; i++) {
+      if (i === exclude) continue
       let dist = 0
       for (let j = 0; j < d; j++) {
         const t = z[i][j] - q[j]
