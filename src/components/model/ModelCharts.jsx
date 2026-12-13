@@ -184,7 +184,7 @@ function CvChart() {
   const data = M.cvScores.map((v, i) => ({ fold: `${i + 1}. katman`, v }))
   return (
     <Card className="h-full">
-      <CardTitle icon={Layers} sub={`Ortalama ${pct(M.cvMean)} ± ${pct(M.cvStd)} · tabakalı, karıştırılmış`}>
+      <CardTitle icon={Layers} sub={`Ortalama ${pct(M.cvMean)} ± ${pct(M.cvStd)} · kişi bazlı, iç içe (ayar seçimi her katta yeniden)`}>
         5-katlı çapraz doğrulama
       </CardTitle>
       <div className="h-64">

@@ -1,7 +1,7 @@
 /**
  * Ses analizini Web Worker'da çalıştırır. Worker desteklenmezse ana iş parçacığında çalışır.
  * @param {Float32Array} samples 16 kHz mono örnekler
- * @returns {Promise<{features, extras, vector, decision, proba, scaled}>}
+ * @returns {Promise<{features, extras, vector, decision, proba, outOfRange, reliable}>}
  */
 export function analyzeVoice(samples, sampleRate) {
   return new Promise((resolve, reject) => {
@@ -26,22 +26,18 @@ export function analyzeVoice(samples, sampleRate) {
       worker.terminate()
       reject(new Error(err.message || 'Analiz sırasında hata oluştu.'))
     }
-    // Kopyalamak yerine sahipliği aktar (hızlı)
+    // Çağıranın dizisi bozulmasın diye kopya alınır; kopyanın belleği ise worker'a aktarılır (ikinci kopya yok)
     const copy = new Float32Array(samples)
     worker.postMessage({ samples: copy, sampleRate }, [copy.buffer])
   })
 }
 
 async function fallback(samples, sampleRate) {
-  const [{ extractFeatures, toVector }, { predictor }] = await Promise.all([import('./features.js'), import('../predictor.js')])
+  const [{ extractFeatures }, { predictor }] = await Promise.all([import('./features.js'), import('../predictor.js')])
   const f = extractFeatures(samples, sampleRate)
-  const vector = toVector(f)
   return {
     features: { ...f, extras: undefined },
     extras: { contour: f.extras.contour, voicedFrames: f.extras.voicedFrames, duration: f.extras.duration, sampleRate },
-    vector,
-    decision: predictor.decisionFunction(vector),
-    proba: predictor.predictProba(vector),
-    scaled: predictor.scale(vector),
+    ...predictor.evaluate(f),
   }
 }

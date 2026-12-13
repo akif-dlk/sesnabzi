@@ -14,8 +14,8 @@ const m = metrics
 
 const STEPS = [
   { icon: Mic, title: 'Kaydet', text: 'Mikrofonunuza 5 saniye "Aaaa" deyin ya da bir ses dosyası yükleyin.' },
-  { icon: Cpu, title: 'Analiz et', text: 'Tarayıcınız sesten perde, titreşim, gürültü oranı ve 13 MFCC dahil 19 özellik çıkarır.' },
-  { icon: BrainCircuit, title: 'Yapay zeka değerlendirsin', text: '755 klinik kayıtla eğitilmiş SVM modeli ses profilinizi değerlendirir.' },
+  { icon: Cpu, title: 'Analiz et', text: 'Tarayıcınız sesten perde, titreşim, gürültü oranı ve tını (MFCC) ölçümlerini çıkarır.' },
+  { icon: BrainCircuit, title: 'Yapay zeka değerlendirsin', text: '252 kişinin 755 klinik kaydıyla eğitilmiş SVM modeli ses profilinizi değerlendirir.' },
   { icon: LineChart, title: 'Takip et', text: 'Sonuçlarınız cihazınıza kaydedilir; zaman içindeki değişimi grafiklerle izlersiniz.' },
 ]
 
@@ -150,7 +150,7 @@ export default function Home() {
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <RiskBadge score={last.combined.score} />
+                {last.combined ? <RiskBadge score={last.combined.score} /> : <Badge color="amber">Skor yok</Badge>}
                 <span className="flex items-center gap-1 text-sm font-semibold text-brand-600">
                   Raporu aç <ArrowRight className="size-4" />
                 </span>
@@ -166,9 +166,9 @@ export default function Home() {
           <div className="card grid grid-cols-2 gap-6 bg-gradient-to-br from-white to-brand-50/60 p-8 md:grid-cols-5 dark:from-slate-900 dark:to-brand-950/40">
             {[
               [dataset.rows, 0, '', 'klinik ses kaydıyla eğitildi'],
-              [19, 0, '', 'akustik özellik'],
-              [m.testAccuracy * 100, 1, '%', 'test doğruluğu'],
-              [m.auc, 3, '', 'ROC AUC'],
+              [m.speakers, 0, '', 'kişi'],
+              [m.cvMean * 100, 1, '%', 'yeni kişilerde doğruluk'],
+              [m.cvAuc, 3, '', 'ROC AUC (kişi bazlı)'],
               [4, 0, '', 'farklı test'],
             ].map(([v, d, p, label]) => (
               <div key={label} className="text-center">

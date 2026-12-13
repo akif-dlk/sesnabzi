@@ -4,7 +4,7 @@
  */
 import modelJson from '../../data/model.json'
 import { createPredictor } from '../model.js'
-import { extractFeatures, toVector } from './features.js'
+import { extractFeatures } from './features.js'
 
 const predictor = createPredictor(modelJson)
 
@@ -12,7 +12,7 @@ self.onmessage = (e) => {
   const { samples, sampleRate } = e.data
   try {
     const features = extractFeatures(samples, sampleRate)
-    const vector = toVector(features)
+    const evaluation = predictor.evaluate(features)
     const result = {
       features: { ...features, extras: undefined },
       extras: {
@@ -22,10 +22,7 @@ self.onmessage = (e) => {
         duration: features.extras.duration,
         sampleRate,
       },
-      vector,
-      decision: predictor.decisionFunction(vector),
-      proba: predictor.predictProba(vector),
-      scaled: predictor.scale(vector),
+      ...evaluation,
     }
     self.postMessage({ ok: true, result })
   } catch (err) {

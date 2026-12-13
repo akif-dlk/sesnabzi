@@ -5,7 +5,20 @@ SesNabzı — Model eğitimi ve tarayıcıya aktarma betiği
 Bu betik, "Yapay Zeka İçin Basitleştirilmiş Python" projesinde kullanılan
 StandardScaler + SVC (RBF) modelini aynı hiperparametrelerle yeniden eğitir ve
 tarayıcıda (JavaScript) çalıştırılabilmesi için gereken tüm parametreleri JSON
-olarak dışa aktarır:
+olarak dışa aktarır.
+
+1. projeye göre iki bilinçli değişiklik (değerlendirme turu 1 bulguları):
+
+  * KİŞİ BAZLI BÖLME. Veri setinde her katılımcının 3 kaydı art arda durur (UCI sırası).
+    Kayıt bazında rastgele bölmede aynı kişinin kayıtları hem eğitime hem teste düşer ve
+    başarı olduğundan yüksek görünür. Bu betik kayıtları konuşmacı gruplarına ayırır ve
+    hem test ayrımını hem çapraz doğrulamayı grup bazında (StratifiedGroupKFold) yapar.
+  * KAZANCA BAĞLI ÖZELLİKLER ÇIKARILDI. `meanIntensity` ve `MFCC_0` sesin mutlak
+    seviyesini ölçer; tarayıcıda kalibre edilmemiş bir mikrofonla bu değerler kullanıcının
+    mikrofona uzaklığına göre değişir. Model kalan 17 özellikle eğitilir; bu özellikler
+    (Fo, Jitter, Shimmer, HNR, NHR, MFCC_1..12) ses seviyesinden bağımsızdır.
+
+Çıktılar:
 
   * src/data/model.json        -> ölçekleyici, destek vektörleri, Platt katsayıları,
                                   başarı metrikleri, ROC eğrisi, özellik önemleri
@@ -32,8 +45,8 @@ from sklearn.inspection import permutation_importance
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_score, recall_score, roc_auc_score,
                              roc_curve)
-from sklearn.model_selection import (StratifiedKFold, cross_val_score,
-                                     train_test_split)
+from sklearn.model_selection import (GridSearchCV, StratifiedGroupKFold,
+                                     StratifiedKFold, cross_val_score)
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
@@ -50,7 +63,14 @@ CIKTI_TEST = os.path.join(KOK, "scripts", "out", "test_vectors.json")
 
 TEMEL = ["Fo_Hz", "Jitter", "Shimmer", "HNR", "NHR", "meanIntensity"]
 MFCC = [f"MFCC_{i}" for i in range(13)]
-OZELLIKLER = TEMEL + MFCC
+OZELLIKLER = TEMEL + MFCC  # sesten çıkarılan ve veri setinde bulunan 19 özellik
+KAZANC_BAGIMLI = ["meanIntensity", "MFCC_0"]
+MODEL_OZ = [f for f in OZELLIKLER if f not in KAZANC_BAGIMLI]  # modelin kullandığı 17 özellik
+
+# Veri setinden bir satır eksik (756 yerine 755). Eksik satırın konumu, üçlü grupların hepsinin
+# tek bir sınıfa ait olduğu kaydırma noktası aranarak bulunmuştur (indeks 111 civarı; 111–113
+# arasındaki her seçim aynı gruplamayı verir). Bu, kaynakta kişi kimliği olmadığı için bir çıkarımdır.
+EKSIK_SATIR = 111
 
 
 def r(x, n=6):
@@ -63,28 +83,51 @@ def r(x, n=6):
 # ---------------------------------------------------------------------------
 # 1) Veri ve model (1. projedeki ayarların aynısı)
 # ---------------------------------------------------------------------------
-df = pd.read_csv(VERI).drop_duplicates().reset_index(drop=True)
-X = df[OZELLIKLER]
+df = pd.read_csv(VERI).reset_index(drop=True)
+_i = np.arange(len(df))
+gruplar = np.where(_i < EKSIK_SATIR, _i // 3, (_i + 1) // 3)
+assert (df.groupby(gruplar).status.nunique() == 1).all(), "Konuşmacı grupları tutarsız"
+X = df[MODEL_OZ]
 y = df["status"]
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.20, random_state=42, stratify=y
-)
+# Test ayrımı: kişi bazlı, sınıf oranı korunarak ~%20 (5 katlı grup bölmesinin ilk katı)
+_bol = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+egitim_i, test_i = next(_bol.split(X, y, gruplar))
+X_train, X_test, y_train, y_test = X.iloc[egitim_i], X.iloc[test_i], y.iloc[egitim_i], y.iloc[test_i]
+assert not set(gruplar[egitim_i]) & set(gruplar[test_i]), "Aynı kişi hem eğitimde hem testte"
 
-model = make_pipeline(
-    StandardScaler(),
-    SVC(kernel="rbf", C=2.5, class_weight="balanced", probability=True, random_state=42),
-)
+# Hiperparametreler (C, γ) yalnızca eğitim kümesinde, yine kişi bazlı iç çapraz doğrulamayla seçilir.
+# 1. projedeki C=2.5, γ="scale" ayarı kişi bazlı doğrulamada aşırı öğreniyordu (konuşmacıyı ezberliyordu).
+IZGARA = {"svc__C": [0.1, 0.3, 1, 2.5, 5, 10], "svc__gamma": ["scale", 0.01, 0.03, 0.1]}
+ic_cv = StratifiedGroupKFold(n_splits=4, shuffle=True, random_state=0)
+
+
+def yeni_model():
+    return make_pipeline(StandardScaler(), SVC(kernel="rbf", class_weight="balanced", probability=True, random_state=42))
+
+
+arama = GridSearchCV(yeni_model(), IZGARA, cv=ic_cv, scoring="roc_auc")
+arama.fit(X_train, y_train, groups=gruplar[egitim_i])
+EN_IYI = arama.best_params_
+model = yeni_model().set_params(**EN_IYI)
 model.fit(X_train, y_train)
 scaler, svc = model.named_steps["standardscaler"], model.named_steps["svc"]
 
 y_pred = model.predict(X_test)
 y_prob = model.predict_proba(X_test)[:, 1]
-cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-cv_skor = cross_val_score(model, X, y, cv=cv, scoring="accuracy")
+# İç içe (nested) kişi bazlı çapraz doğrulama: her dış katta hiperparametre araması yeniden yapılır,
+# böylece raporlanan başarı, ayar seçiminin de iyimserliğini içermez.
+cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+_ic = GridSearchCV(yeni_model(), IZGARA, cv=ic_cv, scoring="roc_auc")
+_ic_param = {"groups": gruplar}
+cv_skor = cross_val_score(_ic, X, y, cv=cv, groups=gruplar, scoring="accuracy", params=_ic_param)
+cv_auc = cross_val_score(_ic, X, y, cv=cv, groups=gruplar, scoring="roc_auc", params=_ic_param)
+# Karşılaştırma için: kayıt bazında (kişi sızıntılı) çapraz doğrulama — neden kullanılmadığını göstermek için
+sizintili = cross_val_score(model, X, y, cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=42), scoring="accuracy")
 cm = confusion_matrix(y_test, y_pred)
 fpr, tpr, esik = roc_curve(y_test, y_prob)
 perm = permutation_importance(model, X_test, y_test, n_repeats=15, random_state=42)
+tum_19 = cross_val_score(model, df[OZELLIKLER], y, cv=cv, groups=gruplar, scoring="accuracy")
 
 metrikler = {
     "trainAccuracy": r(accuracy_score(y_train, model.predict(X_train)), 4),
@@ -92,6 +135,14 @@ metrikler = {
     "cvMean": r(cv_skor.mean(), 4),
     "cvStd": r(cv_skor.std(), 4),
     "cvScores": r(cv_skor, 4),
+    "cvAuc": r(cv_auc.mean(), 4),
+    "cvAucStd": r(cv_auc.std(), 4),
+    "leakyCvMean": r(sizintili.mean(), 4),
+    "all19CvMean": r(tum_19.mean(), 4),
+    "balancedAccuracy": r((cm[0, 0] / cm[0].sum() + cm[1, 1] / cm[1].sum()) / 2, 4),
+    "speakers": int(len(set(gruplar))),
+    "testSpeakers": int(len(set(gruplar[test_i]))),
+    "split": "speaker",
     "f1Healthy": r(f1_score(y_test, y_pred, pos_label=0), 4),
     "f1Parkinson": r(f1_score(y_test, y_pred, pos_label=1), 4),
     "precisionParkinson": r(precision_score(y_test, y_pred, pos_label=1), 4),
@@ -104,15 +155,18 @@ metrikler = {
     "roc": [{"fpr": r(a, 4), "tpr": r(b, 4)} for a, b in zip(fpr, tpr)],
     "importance": sorted(
         [{"feature": f, "mean": r(m, 5), "std": r(s, 5)}
-         for f, m, s in zip(OZELLIKLER, perm.importances_mean, perm.importances_std)],
+         for f, m, s in zip(MODEL_OZ, perm.importances_mean, perm.importances_std)],
         key=lambda d: -d["mean"],
     ),
 }
 
 model_json = {
     "name": "StandardScaler + SVC (RBF)",
-    "params": {"kernel": "rbf", "C": 2.5, "class_weight": "balanced", "gamma": "scale"},
-    "features": OZELLIKLER,
+    "params": {"kernel": "rbf", "C": EN_IYI["svc__C"], "class_weight": "balanced", "gamma": EN_IYI["svc__gamma"]},
+    "features": MODEL_OZ,
+    "excluded": KAZANC_BAGIMLI,
+    # Eğitim verisindeki aralık: tarayıcı, bu aralığın çok dışındaki ölçümleri "güvenilir değil" sayar
+    "range": {"min": r(X_train.min().values, 6), "max": r(X_train.max().values, 6)},
     "scaler": {"mean": r(scaler.mean_, 8), "scale": r(scaler.scale_, 8)},
     "svm": {
         "gamma": r(svc._gamma, 10),
@@ -121,6 +175,10 @@ model_json = {
         "intercept": r(svc.intercept_[0], 8),
         "probA": r(svc.probA_[0], 8),
         "probB": r(svc.probB_[0], 8),
+        # Önsel düzeltme: eğitim kümesinde Parkinson/sağlıklı oranının log'u. Platt olasılığı bu orana
+        # (yaklaşık %75 Parkinson) göre kalibre edilir; uygulama, sınıflar eşit olasılıklıymış gibi
+        # düzeltilmiş olasılığı gösterir: logit(p') = logit(p) − priorLogOdds  (Saerens vd., 2002).
+        "priorLogOdds": r(np.log(y_train.mean() / (1 - y_train.mean())), 8),
         "classes": [int(c) for c in svc.classes_],
     },
     "metrics": metrikler,
@@ -254,7 +312,7 @@ for ad in ("ornek_saglikli_ses.wav", "ornek_parkinson_ses.wav"):
     if np.max(np.abs(sig)) > 1.0:
         sig = sig / 32768.0
     oz = sesten_ozellik_cikar(sig, sr)
-    satir = pd.DataFrame([[oz[k] for k in TEMEL] + oz["MFCC"]], columns=OZELLIKLER)
+    satir = pd.DataFrame([[oz[k] for k in TEMEL] + oz["MFCC"]], columns=OZELLIKLER)[MODEL_OZ]
     ses_testleri.append({
         "file": ad, "sampleRate": int(sr), "features": oz,
         "proba": float(model.predict_proba(satir)[0, 1]),
@@ -282,10 +340,15 @@ with open(CIKTI_SATIR, "w", encoding="utf-8") as f:
 with open(CIKTI_TEST, "w", encoding="utf-8") as f:
     json.dump({"model": model_testleri, "audio": ses_testleri}, f, ensure_ascii=False)
 
+print(f"Seçilen ayar          : {EN_IYI}")
+print(f"Eğitimde Parkinson oranı: %{y_train.mean() * 100:.1f}  (önsel düzeltme log-oran: {np.log(y_train.mean() / (1 - y_train.mean())):.3f})")
 print(f"Destek vektörü sayısı : {len(svc.support_vectors_)}")
 print(f"Test doğruluğu        : %{metrikler['testAccuracy'] * 100:.2f}")
-print(f"5-katlı CV            : %{metrikler['cvMean'] * 100:.2f} ± %{metrikler['cvStd'] * 100:.2f}")
-print(f"ROC AUC               : {metrikler['auc']:.3f}")
+print(f"İç içe kişi bazlı CV  : %{metrikler['cvMean'] * 100:.2f} ± %{metrikler['cvStd'] * 100:.2f}  (AUC {metrikler['cvAuc']:.3f})")
+print(f"Kayıt bazlı CV (sızıntılı, yalnızca karşılaştırma): %{metrikler['leakyCvMean'] * 100:.2f}")
+print(f"19 özellikle kişi bazlı CV: %{metrikler['all19CvMean'] * 100:.2f}")
+print(f"ROC AUC (test)         : {metrikler['auc']:.3f}   dengeli doğruluk: %{metrikler['balancedAccuracy'] * 100:.1f}")
+print(f"Test: {metrikler['testSize']} kayıt / {metrikler['testSpeakers']} kişi   karmaşıklık: {metrikler['confusionMatrix']}")
 for s in ses_testleri:
     print(f"{s['file']}: Fo={s['features']['Fo_Hz']:.1f} Hz  risk=%{s['proba'] * 100:.1f}")
 print("JSON dosyaları yazıldı.")

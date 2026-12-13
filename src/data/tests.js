@@ -10,7 +10,7 @@ export const TESTS = [
     icon: Mic,
     minutes: 1,
     gradient: 'from-brand-500 to-violet-500',
-    desc: '5 saniyelik "Aaaa" kaydından 19 akustik özellik çıkarılır ve eğitilmiş yapay zeka modeli (SVM) değerlendirir.',
+    desc: '5 saniyelik "Aaaa" kaydından akustik özellikler çıkarılır ve eğitilmiş yapay zeka modeli (SVM) değerlendirir.',
     measures: ['Temel frekans', 'Jitter', 'Shimmer', 'HNR / NHR', '13 MFCC'],
     model: true,
   },

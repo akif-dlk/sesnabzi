@@ -13,7 +13,7 @@ export function useSaveSession() {
     (data) => {
       const clean = { ...data }
       if (clean.voice) {
-        const { contour = [], scaled: _scaled, ...voice } = clean.voice
+        const { contour = [], ...voice } = clean.voice
         const step = Math.max(1, Math.ceil(contour.length / 120))
         clean.voice = { ...voice, contour: contour.filter((_, i) => i % step === 0) }
       }

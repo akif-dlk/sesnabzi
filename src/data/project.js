@@ -36,7 +36,7 @@ export const AI_LOG = [
     tool: 'Claude',
     prompt:
       'scikit-learn\'deki StandardScaler + SVC (RBF) modelini tarayıcıda çalıştırmak istiyorum. Destek vektörlerini, katsayıları ve Platt parametrelerini JSON\'a aktaran bir betik ve JavaScript\'te aynı karar fonksiyonunu yaz.',
-    outcome: 'scripts/train_model.py ve src/lib/model.js oluşturuldu. 368 destek vektörü 74 KB JSON olarak aktarıldı.',
+    outcome: 'scripts/train_model.py ve src/lib/model.js oluşturuldu. Destek vektörleri, katsayılar ve eğitim aralığı JSON olarak aktarıldı. Model daha sonra kişi bazlı doğrulamayla yeniden ayarlandı.',
   },
   {
     phase: 'Bileşen üretimi',
@@ -56,7 +56,7 @@ export const AI_LOG = [
     phase: 'Doğrulama',
     tool: 'Claude ve Node.js',
     prompt: 'JS ses özelliği çıkarımının Python fonksiyonuyla birebir aynı sonucu verdiğini otomatik test eden bir betik yaz.',
-    outcome: 'scripts/verify.mjs: 19 özelliğin tamamı 10⁻⁶ hassasiyetle, 151 test örneğinde sınıf tahminleri %100 eşleşiyor (npm run verify).',
+    outcome: 'scripts/verify.mjs: 19 özelliğin tamamı 10⁻⁶ hassasiyetle, 153 test örneğinde sınıf tahminleri %100 eşleşiyor; ses 12 dB kısıldığında skorun değişmediği de test ediliyor (npm run verify). Bu, JavaScript kodunun kendi Python uygulamasıyla aynı olduğunu gösterir; ölçümlerin veri setindeki yöntemle aynı olduğunu değil.',
   },
   {
     phase: 'Stil önerisi',

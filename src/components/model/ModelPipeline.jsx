@@ -25,8 +25,8 @@ const STEPS = [
   {
     icon: ScanSearch,
     title: 'Özellik çıkarımı',
-    text: 'Otokorelasyonla perde bulunur; Fo, Jitter, Shimmer, HNR, NHR, ses şiddeti ve 13 MFCC hesaplanır.',
-    chip: '19 sayı',
+    text: 'Otokorelasyonla perde bulunur; Fo, Jitter, Shimmer, HNR, NHR ve MFCC 1–12 hesaplanır. Mikrofon uzaklığına bağlı ses şiddeti modele girmez.',
+    chip: `${MODEL.features.length} sayı`,
     color: 'from-fuchsia-500 to-rose-500',
   },
   {
@@ -112,7 +112,7 @@ export default function ModelPipeline() {
         <div>
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">RBF çekirdeği</p>
           <p className="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-white">K(xᵢ, x) = exp(−γ‖xᵢ − x‖²)</p>
-          <p className="mt-1 text-xs text-slate-500">γ = {fmt(MODEL.svm.gamma, 5)} (scikit-learn "scale" = 1 / (19 · Var(X)))</p>
+          <p className="mt-1 text-xs text-slate-500">γ = {fmt(MODEL.svm.gamma, 5)} (kişi bazlı ızgara aramasıyla seçildi)</p>
         </div>
         <div>
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Karar sınırı</p>

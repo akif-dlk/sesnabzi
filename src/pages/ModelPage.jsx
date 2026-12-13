@@ -62,15 +62,15 @@ const LIMITS = [
   },
   {
     title: 'Sınıf dengesizliği',
-    text: `Kayıtların ${pct(dataset.classCounts.parkinson / dataset.rows, 0)}'i Parkinson grubundan. class_weight="balanced" bunu kısmen dengelese de model belirsiz durumlarda Parkinson yönüne eğilimlidir.`,
+    text: `Kayıtların ${pct(dataset.classCounts.parkinson / dataset.rows, 0)}'i Parkinson grubundan. Ham olasılık bu orana göre kalibre olduğundan uygulama önsel düzeltilmiş skoru gösterir. Gerçek nüfusta Parkinson çok daha seyrektir; skor bir hastalık olasılığı değildir.`,
   },
   {
-    title: 'Tarayıcı mikrofonu farkı',
-    text: 'En etkili özellikler olan ortalama ses şiddeti ve MFCC değerleri; mikrofon kazancı, mesafe ve gürültü bastırma ayarlarından doğrudan etkilenir.',
+    title: 'Ölçüm yöntemi farkı',
+    text: 'Veri setindeki Jitter/Shimmer periyottan periyoda (Praat tarzı) ölçülmüştür; tarayıcıdaki ölçüm 10 ms çerçevelerden hesaplanan bir yaklaşımdır. HNR en fazla ~23 dB ölçülebilir. Ses şiddeti ve MFCC 0 mikrofon uzaklığına bağlı olduğu için modelden çıkarıldı.',
   },
   {
     title: 'Küçük veri seti',
-    text: `${dataset.rows} kayıt makine öğrenmesi için küçüktür; aynı kişiden birden çok kayıt bulunabildiği için gerçek dünya başarısı test doğruluğundan düşük olabilir.`,
+    text: `${M.speakers} kişiden ${dataset.rows} kayıt makine öğrenmesi için küçüktür. Kişi bazlı doğrulamada başarı yaklaşık ${pct(M.cvMean, 0)}'dir; farklı mikrofonlarda daha düşük olabilir.`,
   },
   {
     title: 'Tıbbi cihaz değildir',
@@ -111,7 +111,7 @@ export default function ModelPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Reveal>
           <Card className="h-full">
-            <CardTitle icon={Database} sub="UCI Machine Learning Repository · Sakar ve ark., 2018">
+            <CardTitle icon={Database} sub="UCI Machine Learning Repository · Sakar ve ark., 2019">
               Veri seti
             </CardTitle>
             <p className="mb-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -120,11 +120,11 @@ export default function ModelPage() {
             </p>
             <FactList
               items={[
-                ['Kayıt sayısı', `${dataset.rows} (tekrarlar çıkarıldıktan sonra)`],
+                ['Kayıt sayısı', `${dataset.rows} kayıt · ${M.speakers} kişi (kişi başına 3 kayıt)`],
                 ['Sınıflar', `${dataset.classCounts.healthy} sağlıklı · ${dataset.classCounts.parkinson} Parkinson`],
-                ['Özellik sayısı', '19 = 6 temel akustik + 13 MFCC'],
+                ['Özellik sayısı', `19 çıkarılır · model ${MODEL.features.length} tanesini kullanır`],
                 ['Temel özellikler', 'Fo, Jitter, Shimmer, HNR, NHR, ortalama şiddet'],
-                ['Eğitim / test bölmesi', `${M.trainSize} / ${M.testSize} (%80 / %20, tabakalı)`],
+                ['Eğitim / test bölmesi', `${M.trainSize} / ${M.testSize} kayıt · kişi bazlı (aynı kişi iki tarafta olmaz)`],
               ]}
             />
           </Card>
@@ -138,13 +138,15 @@ export default function ModelPage() {
               <Badge color="brand">StandardScaler</Badge>
               <Badge color="violet">SVC · RBF çekirdek</Badge>
               <Badge color="teal">C = {MODEL.params.C}</Badge>
+              <Badge color="teal">γ = {MODEL.params.gamma}</Badge>
               <Badge color="amber">class_weight = "{MODEL.params.class_weight}"</Badge>
             </div>
             <FactList
               items={[
-                ['Destek vektörü', `${svCount} adet × 19 boyut`],
-                ['Çekirdek parametresi γ', `${fmt(MODEL.svm.gamma, 5)} ("scale")`],
-                ['Olasılık', 'Platt ölçeklemesi (sigmoid)'],
+                ['Destek vektörü', `${svCount} adet × ${MODEL.features.length} boyut`],
+                ['Hiperparametre seçimi', 'Izgara arama · kişi bazlı iç doğrulama'],
+                ['Kullanılmayan özellikler', 'Ses şiddeti, MFCC 0 (mikrofon uzaklığına bağlı)'],
+                ['Olasılık', 'Platt ölçeklemesi + önsel düzeltme (sınıflar eşit)'],
                 ['Eğitim doğruluğu', pct(M.trainAccuracy)],
                 ['Çıkarım', 'Tamamen cihazda · sunucuya veri gitmez'],
               ]}
@@ -163,19 +165,19 @@ export default function ModelPage() {
       {/* Başarı metrikleri */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Reveal>
-          <StatCard icon={Target} label="Test doğruluğu" value={<Pct v={M.testAccuracy} />} hint={`${M.testSize} kayıtlık ayrılmış test seti`} />
+          <StatCard icon={Target} label="Kişi bazlı CV doğruluğu" value={<Pct v={M.cvMean} />} hint={`± ${fmt(M.cvStd * 100, 1)} puan · daha önce görülmemiş kişilerde, iç içe 5 katlı`} />
         </Reveal>
         <Reveal delay={0.05}>
-          <StatCard icon={TrendingUp} label="ROC AUC" value={M.auc} decimals={3} color="teal" hint="1,0 = kusursuz ayrım · 0,5 = yazı tura" />
+          <StatCard icon={TrendingUp} label="ROC AUC (CV)" value={M.cvAuc} decimals={3} color="teal" hint={`Ayrılmış testte ${fmt(M.auc, 3)} · 1,0 kusursuz, 0,5 yazı tura`} />
         </Reveal>
         <Reveal delay={0.1}>
-          <StatCard icon={Layers} label="5-katlı CV ortalaması" value={<Pct v={M.cvMean} />} color="brand" hint={`± ${fmt(M.cvStd * 100, 1)} puan standart sapma · ${M.cvScores.length} katman`} />
+          <StatCard icon={Layers} label="Dengeli doğruluk (test)" value={<Pct v={M.balancedAccuracy} />} color="brand" hint={`${M.testSize} kayıt / ${M.testSpeakers} kişilik ayrılmış test · iki sınıfın ortalaması`} />
         </Reveal>
         <Reveal delay={0.15}>
-          <StatCard icon={Microscope} label="Parkinson duyarlılığı" value={<Pct v={M.recallParkinson} />} color="rose" hint="Gerçek Parkinson kayıtlarının yakalanma oranı" />
+          <StatCard icon={Microscope} label="Parkinson duyarlılığı" value={<Pct v={M.recallParkinson} />} color="rose" hint="Testte gerçek Parkinson kayıtlarının yakalanma oranı" />
         </Reveal>
         <Reveal delay={0.2}>
-          <StatCard icon={ShieldCheck} label="Özgüllük" value={<Pct v={M.specificity} />} color="amber" hint="Sağlıklı kayıtların doğru tanınma oranı" />
+          <StatCard icon={ShieldCheck} label="Özgüllük" value={<Pct v={M.specificity} />} color="amber" hint="Testte sağlıklı kayıtların doğru tanınma oranı" />
         </Reveal>
       </div>
 
@@ -187,7 +189,9 @@ export default function ModelPage() {
       </Reveal>
 
       <SectionHeading eyebrow="Başarı" title="Model ne kadar iyi?">
-        Model, eğitimde hiç görmediği {M.testSize} kayıt üzerinde sınandı. Grafiklerin üzerine gelerek ayrıntıları görebilirsiniz.
+        Model, eğitimde hiç görmediği {M.testSpeakers} kişinin {M.testSize} kaydı üzerinde sınandı. Aynı kişinin kayıtları hem eğitimde hem testte olursa model kişiyi
+        tanıyarak başarılı görünür; bu yüzden bölme kişi bazında yapıldı. Kayıt bazında rastgele bölmeyle (eski yöntem) aynı model {pct(M.leakyCvMean)} doğruluk gösterirdi;
+        1. projedeki ayarlarla bu fark daha da büyüktü.
       </SectionHeading>
       <ModelCharts />
 

@@ -7,6 +7,9 @@ import { fmt } from '../charts/chartTheme'
 import { Badge, Button, Card, CardTitle, RiskGauge } from '../ui/ui'
 import { BASIC, createMfccCompleter } from './modelUtils'
 
+/** Kaydırıcısı olan özellikler: modelin kullandığı temel ölçümler (ses şiddeti modelde yok). */
+const SLIDERS = BASIC.filter((k) => predictor.features.includes(k))
+
 /** Kaydırıcı adımları: her özelliğin ölçeğine uygun hassasiyet. */
 const STEP = { Fo_Hz: 0.5, Jitter: 0.00002, Shimmer: 0.0005, HNR: 0.1, NHR: 0.0005, meanIntensity: 0.1 }
 
@@ -71,7 +74,7 @@ function FeatureSlider({ k, value, onChange }) {
 }
 
 /**
- * "Ne olur?" laboratuvarı: 6 temel akustik özelliği kaydırıcılarla değiştirip
+ * "Ne olur?" laboratuvarı: modelin kullandığı temel akustik özelliği kaydırıcılarla değiştirip
  * modelin Parkinson olasılığının canlı olarak nasıl değiştiğini gösterir.
  * MFCC değerleri, Python'daki `tahmin_et` gibi en yakın 5 kaydın ortalamasıyla tamamlanır.
  */
@@ -86,8 +89,9 @@ export default function WhatIfLab({ rows }) {
   const result = useMemo(() => {
     const basic = BASIC.map((k) => deferred[k])
     const knn = complete ? complete(basic, 5) : { mfcc: FALLBACK_MFCC, neighbors: [] }
-    const x = [...basic, ...knn.mfcc]
-    const proba = predictor.predictProba(x)
+    // Model, özellikleri adlarıyla seçer (17 özellik); vektör sırası model.json'dan gelir
+    const x = predictor.vectorize({ ...deferred, MFCC: knn.mfcc })
+    const proba = predictor.riskProba(x)
     const decision = predictor.decisionFunction(x)
     const pdNeighbors = knn.neighbors.filter((i) => rows?.status[i] === 1).length
     return { proba, decision, neighbors: knn.neighbors.length, pdNeighbors }
@@ -133,7 +137,7 @@ export default function WhatIfLab({ rows }) {
 
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-          {BASIC.map((k) => (
+          {SLIDERS.map((k) => (
             <FeatureSlider key={k} k={k} value={values[k]} onChange={setOne} />
           ))}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 sm:col-span-2">

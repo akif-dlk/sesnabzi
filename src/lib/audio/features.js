@@ -226,7 +226,10 @@ export function extractFeatures(signal, sr) {
   }
 }
 
-/** Özellik nesnesini modelin beklediği 19 elemanlı vektöre çevirir. */
-export function toVector(f) {
-  return [f.Fo_Hz, f.Jitter, f.Shimmer, f.HNR, f.NHR, f.meanIntensity, ...f.MFCC]
+/**
+ * Özellik nesnesinden veri setindeki sütun adına göre değer okur ("MFCC_3" → f.MFCC[3]).
+ * Modelin hangi özellikleri hangi sırayla kullandığı model.json'daki `features` listesinden gelir.
+ */
+export function featureValue(f, key) {
+  return key.startsWith('MFCC_') ? f.MFCC[Number(key.slice(5))] : f[key]
 }

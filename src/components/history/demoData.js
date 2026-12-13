@@ -22,12 +22,20 @@ function seeded(seed) {
   }
 }
 
-const MFCC_BASE = [14.94, 6.29, 1.27, 0.19, -1.42, -0.8, -1.18, 0.11, 0.4, 0.1, -0.68, -0.32, -0.11]
+// Veri setindeki sağlıklı ve Parkinson grup ortalamaları (src/data/dataset.json'dan)
+const H = { Fo_Hz: 194.6, Jitter: 0.001405, Shimmer: 0.05557, HNR: 20.87, NHR: 0.03317, meanIntensity: 77.07 }
+const P = { Fo_Hz: 162.3, Jitter: 0.002638, Shimmer: 0.07157, HNR: 18.17, NHR: 0.05732, meanIntensity: 72.93 }
+const MFCC_H = [15.68, 6.43, 0.13, -0.43, -1.64, -1.13, -1.03, -0.08, 0.29, -0.04, -0.64, -0.38, -0.14]
+const MFCC_P = [14.69, 6.25, 1.65, 0.41, -1.35, -0.69, -1.24, 0.17, 0.44, 0.15, -0.7, -0.3, -0.1]
 
-/** Ses testi sonucu: olasılığa bağlı olarak tutarlı akustik özellikler üretir. */
+/**
+ * Ses testi sonucu: `p` (0..1) sağlıklı ortalamadan Parkinson ortalamasına doğru konumdur.
+ * Özellikler iki grup ortalaması arasında ara değerlenir; olasılık sonradan gerçek modelle hesaplanır.
+ */
 function demoVoice(p, rnd) {
   const n = (s) => (rnd() - 0.5) * 2 * s // ±s gürültü
-  const Fo = 168 - p * 22 + n(4)
+  const mix = (k) => H[k] + (P[k] - H[k]) * p
+  const Fo = mix('Fo_Hz') + n(4)
   const contour = Array.from({ length: 48 }, (_, i) => {
     const t = +(0.2 + i * 0.1).toFixed(2)
     return { t, f0: +(Fo + Math.sin(i / 3) * (1.5 + p * 4) + n(1.2)).toFixed(2), rms: +(0.07 + Math.sin(i / 9) * 0.012 + n(0.005)).toFixed(4) }
@@ -37,12 +45,12 @@ function demoVoice(p, rnd) {
     decision: +Math.log(p / (1 - p)).toFixed(3),
     features: {
       Fo_Hz: +Fo.toFixed(3),
-      Jitter: +(0.0011 + p * 0.0022 + n(0.00015)).toFixed(6),
-      Shimmer: +(0.034 + p * 0.045 + n(0.004)).toFixed(5),
-      HNR: +(24.5 - p * 9 + n(0.6)).toFixed(3),
-      NHR: +(0.006 + p * 0.028 + n(0.002)).toFixed(6),
-      meanIntensity: +(76.8 - p * 4 + n(0.5)).toFixed(3),
-      MFCC: MFCC_BASE.map((m) => +(m + n(0.6)).toFixed(4)),
+      Jitter: +(mix('Jitter') + n(0.00012)).toFixed(6),
+      Shimmer: +(mix('Shimmer') + n(0.003)).toFixed(5),
+      HNR: +(mix('HNR') + n(0.4)).toFixed(3),
+      NHR: +(mix('NHR') + n(0.002)).toFixed(6),
+      meanIntensity: +(mix('meanIntensity') + n(0.5)).toFixed(3),
+      MFCC: MFCC_H.map((h, i) => +(h + (MFCC_P[i] - h) * p + n(0.12)).toFixed(4)),
     },
     contour,
     sourceLabel: 'Örnek veri (mikrofon kaydı değil)',
@@ -104,32 +112,41 @@ function demoSurvey(level, rnd) {
   return { score: surveyScore(answers, SURVEY_QUESTIONS), answers }
 }
 
-// [kaç gün önce, tür, ses olasılığı, diğer testlerin bulgu düzeyi]
+// [kaç gün önce, tür, ses özelliklerinin Parkinson ortalamasına yakınlığı (0..1), diğer testlerin bulgu düzeyi]
 const PLAN = [
-  [118, 'full', 0.54, 0.45],
-  [104, 'voice', 0.49, 0],
+  [118, 'full', 0.62, 0.45],
+  [104, 'voice', 0.55, 0],
   [90, 'spiral', 0, 0.42],
-  [71, 'full', 0.44, 0.36],
+  [71, 'full', 0.45, 0.36],
   [55, 'tapping', 0, 0.3],
   [38, 'survey', 0, 0.28],
-  [20, 'voice', 0.35, 0],
-  [6, 'full', 0.31, 0.22],
+  [20, 'voice', 0.3, 0],
+  [6, 'full', 0.2, 0.22],
 ]
 
 /**
  * Örnek oturumları eskiden yeniye sıralı döndürür (addSession ile sırayla eklenince
  * listede en yeni en üstte kalır).
+ * Ses oturumlarının olasılığı, verilirse uygulamanın gerçek modeliyle (`predictor.evaluate`) hesaplanır;
+ * böylece örnek raporda gösterilen ölçümler ile risk değeri birbiriyle tutarlıdır.
  * @param {Date} [now]
+ * @param {{ evaluate: Function }} [predictor]
  * @returns {object[]}
  */
-export function buildDemoSessions(now = new Date()) {
+export function buildDemoSessions(now = new Date(), predictor = null) {
   const rnd = seeded(20261212)
   return PLAN.map(([daysAgo, kind, p, level], i) => {
     const d = new Date(now)
     d.setDate(d.getDate() - daysAgo)
     d.setHours(9 + ((i * 5) % 11), (i * 17) % 60, 0, 0)
     const s = { createdAt: d.toISOString(), kind, demo: true, note: 'Örnek veri' }
-    if (kind === 'full' || kind === 'voice') s.voice = demoVoice(p, rnd)
+    if (kind === 'full' || kind === 'voice') {
+      s.voice = demoVoice(p, rnd)
+      if (predictor) {
+        const { decision, proba, reliable, outOfRange } = predictor.evaluate(s.voice.features)
+        Object.assign(s.voice, { decision, proba, reliable, outOfRange })
+      }
+    }
     if (kind === 'full' || kind === 'spiral') s.spiral = demoSpiral(level, rnd)
     if (kind === 'full' || kind === 'tapping') s.tapping = demoTapping(level, rnd)
     if (kind === 'full' || kind === 'survey') s.survey = demoSurvey(level, rnd)
