@@ -194,4 +194,67 @@ Bu belgeyi içeren son commit yalnızca kancayla denetlendi. Commit'lerin çoğu
 - **Kalibrasyon sinyalinin kendisi de sınanmalı.** Hocanın sentetik sesindeki "gerçek değer" tanımı ölçülen büyüklükle aynı değildi; düzeltilmeden kurulan bir kalibrasyon yanlış bir düzeltmeye götürürdü.
 - **Test aracının rastgeleliği bile yanıltabilir.** JavaScript'te büyük tamsayı çarpımı sessizce hassasiyet kaybediyor.
 
+## Tur 5: Not 75 / 100 (+2, tavan)
+
+**Hocanın genel izlenimi (özet):** "Dört turun en sağlam turu." Not, teslim şartları yüzünden tavanda: uzak depo yok, README'de `CANLI_ADRES` ve `KULLANICI_ADI` yer tutucuları duruyor. İçerik tek başına ~78 değerinde. Kancanın gerçekten index'i denetlediğini hoca iki deneyle kendisi doğruladı (bozuk içerik yalnızca index'te → EXIT 1). İki yüksek önemli bulgu: kırpılmış ses "güvenilir" sayılıyor, ve tur 4'teki ölçüm yöntemi değişikliğinden önceki kayıtlar yenileriyle aynı geçmişte karışıyor.
+
+### Tur 4 iddialarının doğrulanması
+
+13 iddianın 11'i tam, 1'i kısmi (AudioContext: kod doğru, gerçek iOS cihazında denenmedi) doğrulandı; yanlış çıkan yok. Döngü bazlı ölçümün uygulaması tam doğrulandı, ama "±%20" iddiası yalnızca test sinyaline özgü çıktı (bulgu 3). Hoca, tur 4'teki kalibrasyon sinyali itirazının doğru olduğunu yazdı.
+
+**Tur 4 metnine düzeltme notu:** Tur 4 tablosundaki "sentetik seslerde ±%20" yalnızca geniş formantlı sinyal için geçerli; gerçekçi formantlarda ×0,9–1,4 (aşağıda bulgu 3).
+
+### Yeni bulgular ve yapılanlar
+
+| # | Önem | Bulgu | Yapılan | Commit |
+| --- | --- | --- | --- | --- |
+| 1 | Yüksek | Kırpılmış seste Shimmer 0 ölçülüyor, sonuç yine "güvenilir"; 0,3 sn'lik kayıt da skor alıyor | `voiceReliability`: SNR < 25 dB, kırpık örnek > %0,5 ya da < 100 ses döngüsü → skora katılmaz, sonuç sayfası nedeni yazar. Test: kırpılmış sentetik seste Shimmer'ın çöktüğü ve kapının reddettiği; 0,4 sn'lik ses. **Yapılmadı:** kırpılmış döngüleri genlik dizisinden çıkarmak, tepeden tepeye Shimmer | `221ee9b` |
+| 2 | Yüksek | Eski yöntemle alınmış kayıtlar trendde ve karşılaştırmada yenileriyle karışıyor (aynı ses 75 → 90) | `FEATURE_VERSION` kayda yazılıyor (şema doğrulamalı); karşılaştırma, trend (Fo/Jitter/HNR dahil) ve geçmiş ortalaması model + yöntem sürümü aynı olanlarla sınırlı; eski kayıtta not. Test: farklı yöntem sürümünde `comparablePair` ses alanını `null` döndürür | `221ee9b`, `e94c633` |
+| 3 | Orta | "±%20" yalnızca geniş formantlı test sinyaline özgü | Gerçekçi bant genişlikli (F1 80 Hz) üç formantla 100–250 Hz taraması: Jitter ve Shimmer ×0,9–1,4, en kötüsü ~160 Hz. README, `docs/MODEL.md` ve Model sayfası bunu yazıyor; test belgelenen aralığı izliyor. **Yapılmadı:** Praat (parselmouth) karşılaştırması | `0b360cc` |
+| 4 | Orta | Radarın Fo ekseni cinsiyete bağlı perdeyi "Parkinson yönü" diye çiziyor | Radar yalnızca modele giren ölçümleri çiziyor | `e94c633` |
+| 5 | Orta | Ses testinde odak gövdeye düşüyor; aşamalar duyurulmuyor; rota değişiminde odak taşınmıyor | Rota değişiminde odak yeni sayfanın `h1`'ine; ses hazır olunca "Analiz Et" düğmesine; geri sayım/kayıt/analiz adımları `role="status"` bölgesinde; spiral sayfasında klavye alternatifi olmadığı söyleniyor. `screenshots.mjs` odağı başsız Chrome'da denetliyor (✔) | `688fd27` |
+| 6 | Orta | 25–30 dB'de skor ~6–14 puan şişiyor ama uyarı "bir miktar" diyor; dosyada gürültü ölçülemezse sessiz | Uyarı ve sonuç sayfası etkiyi sayıyla yazıyor; SNR ölçülemeyen dosyada not. `verify`'a 50 Hz uğultu + kırmızı gürültü satırı: aynı SNR'de skor neredeyse değişmiyor (25 dB'de 8,7 → 9,9) | `ef9a12e` |
+| 7 | Orta | Oktav/diplofoni kenar durumları; 350 Hz üstü sessizce yarıya iniyor; 70 Hz altı genel hata | Perde aralığı 60–500 Hz; T/2 tepesi T'dekinin %90'ını aşarsa T/2 seçiliyor (JS = Python). 65/100/220/400/480 Hz doğru ölçülüyor (test). Perde izindeki oktav sıçraması oranı kaydediliyor; > %10 ise, perde > 300 Hz ya da < 75 Hz ise sonuçta not. **Kısmi:** güçlü diplofoni (dönüşümlü genlik %60) işaretleniyor, ama %20–40'lık dönüşümlü genlikte Jitter yine şişik ve uyarısız | `e94c633` |
+| 8 | Düşük–Orta | Büyük dosya baştan sona işlenip sonra 15 sn'ye kesiliyor | Yalnızca ilk 15 sn monoya indirilip yeniden örnekleniyor; boyut sınırı 25 → 10 MB (decodeAudioData dosyanın tamamını çözdüğü için) | `3cd12c3` |
+| 9 | Düşük | Anket maddelerinin dayanağı belirsiz | Her maddeye kaynak (UK Beyin Bankası ve MDS tanı ölçütleri, MDS-UPDRS Bölüm II, MDS prodromal ölçütleri); anket sonucunda kaynak/ağırlık tablosu; ağırlıkların gerekçesi ve doğrulanmamış tasarım kararı olduğu yazıyor. Ağırlıklar değişmedi (özgül olmayanlar zaten 1) | `90d7ad7` |
+| 10 | Düşük | README çok uzun (3836 sözcük) | Model, bantlar, tekrar ölçüm, doğrulama ve ölçüm sınırlılıkları `docs/MODEL.md`'de; README 2803 sözcük. **Önerilen ~1200'e inilmedi:** yönergenin istediği bölümler (özellikler, kurulum, yapı, yönergeye uygunluk) README'de kalıyor. `check-docs` MODEL.md'yi de denetliyor | `3cb838f` |
+| 11 | Düşük | CI'ın commit döngüsü ilk push'ta çalışmıyor; `package-lock` değişince `npm ci` yinelenmiyor | İlk push'ta tüm geçmiş denetleniyor; lockfile değişen commit'te `npm ci`; `check` betiği olmayan iskelet commit'leri açıkça atlanıyor. **Henüz GitHub'da çalıştırılmadı** (uzak depo yok) | `36fed8f` |
+| 12 | Düşük | `check-bundle` sığ; `advancedChunks` kullanımdan kalkmış | Giriş betiği + Home parçasının statik import kapanışı dolaşılıyor; grafik parçası kapanışta olmamalı, toplam ≤ 180 kB gzip (şu an 168 kB). Home'a grafik importu eklenince ✗ verdiği denendi. `codeSplitting`'e geçildi, uyarı yok | `36fed8f` |
+| 13 | Düşük | Testler yalnızca yön sınıyor; kenar durumlar test edilmiyor; mulberry32 altı kopya | Uzaklık testine sayısal sınır (12 dB'de 9,5 → 16,9; artış 2–25 puan aralığında olmalı); kırpılma, kısa kayıt, oktav, perde aralığı, diplofoni ve gerçekçi formant testleri; ortak `tests/helpers/rng.js` ve `synth.js`. (Commit mesajlarında bu bulgu yanlışlıkla "bulgu 12" diye anılıyor) | `221ee9b`, `e94c633`, `0b360cc`, `fa79882` |
+
+**Bu turun kendi hatası:** `221ee9b`'de `History.jsx`'ten `MODEL` importu kaldırıldı ama bir kullanım kaldı; Geçmiş sayfası çalışma anında çöküyordu. Lint ve testler geçti; hatayı ekran görüntüsü duman testi yakaladı. Düzeltme ve `eslint/no-undef` kuralı ayrı bir commit'te (`af865d0`). Yani `221ee9b` tek başına `npm run check`'ten geçiyor ama Geçmiş sayfası o commit'te kırık.
+
+**Bu turun commit'leri** her biri kendi içeriği üzerinde kancadan geçerek atıldı ve sonra `git archive` ile tek tek çıkarılıp yeniden denendi:
+
+| Commit | `npm run check` (tek başına) | Test |
+| --- | --- | --- |
+| `221ee9b` kırpılma/kısa kayıt kapısı, ölçüm sürümü | geçti (Geçmiş sayfası çalışma anında kırık, yukarıda) | 77 |
+| `e94c633` perde aralığı, oktav, radar | geçti | 83 |
+| `ef9a12e` gürültü uyarısı, uğultu satırı | geçti | 83 |
+| `af865d0` Geçmiş sayfası düzeltmesi, `no-undef` | geçti | 83 |
+| `688fd27` erişilebilirlik | geçti | 83 |
+| `0b360cc` kalibrasyon iddiası | geçti | 88 |
+| `3cd12c3` dosya yükleme sınırı | geçti | 88 |
+| `90d7ad7` anket kaynakları | geçti | 88 |
+| `3cb838f` README → docs/MODEL.md | geçti | 88 |
+| `36fed8f` CI, check-bundle, codeSplitting | geçti | 88 |
+| `fa79882` uzaklık testi sınırı | geçti | 88 |
+
+Bu belgeyi içeren son commit yalnızca kancayla denetlendi. Ekran görüntüleri yeniden üretildi: 14 sayfa hatasız, mobilde yatay taşma yok, odak denetimi ✔.
+
+**Açık kalan:**
+- Public GitHub deposu, Vercel canlı adresi, README yer tutucuları ve yeşil bir CI çalışması (öğrencinin adımları; tavan 75).
+- Gerçek cihaz (Android Chrome ve iOS Safari) tablosu, sessiz ve gürültülü ortamda.
+- Praat (parselmouth) ile aynı sinyallerde ve birkaç gerçek kayıtta karşılaştırma.
+- Kırpılmış döngüleri genlik dizisinden çıkarmak; orta düzey diplofonide Jitter şişmesi.
+- Klavyeyle baştan sona akışın videosu (hoca istedi); odak başsız Chrome'da otomatik denetleniyor ama video çekilmedi.
+
+### Bu turda öğrenilenler
+
+- **"Aralık içinde" demek "doğru ölçülmüş" demek değildir.** Kırpılmış seste Shimmer 0 çıkıyordu ve 0 eğitim aralığının payı içinde kaldığı için hiçbir kapıya takılmıyordu. Kalite kapısı ölçümün kendisine değil, ölçümü bozan koşula (kırpılma, süre) bakmalı.
+- **Model sürümü yetmez; girdiyi üreten kodun da sürümü olmalı.** Model aynı kaldığı için eski ve yeni ölçümler "karşılaştırılabilir" sayılıyordu.
+- **Kalibrasyon sinyali gerçekçi değilse sonucu da genellenemez.** Geniş formantlar döngüler arası örtüşmeyi gizliyordu; gerçekçi bant genişliğinde hata perdeye bağlı çıktı.
+- **Bir importu kaldırmak bile çalışma anında sayfa çökertebilir.** Lint `no-undef` kapalıydı; testler o sayfayı çizmiyordu. Asıl güvenceyi tarayıcıda sayfayı gerçekten açan duman testi verdi.
+- **Test ortamının kendisi yanıltabilir.** Uygulama içi tarayıcı panelinde animasyon kareleri çalışmadığı için odak denetimi orada başarısız görünüyordu; aynı denetim başsız Chrome'da geçti.
+
 <!-- Sonraki turlar aşağıya eklenir -->
