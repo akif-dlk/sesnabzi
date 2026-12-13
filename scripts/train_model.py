@@ -323,7 +323,8 @@ satir_json = {
 }
 
 # ---------------------------------------------------------------------------
-# 3) Ses özelliği çıkarımı (1. projedeki fonksiyonların aynısı — doğrulama için)
+# 3) Ses özelliği çıkarımı (features.js ile birebir — doğrulama için).
+#    Tur 4: Jitter/Shimmer döngü bazlı (tepe işaretleme), sesli/sessiz kapısı eklendi.
 # ---------------------------------------------------------------------------
 def _hz_to_mel(hz):
     return 2595.0 * np.log10(1.0 + hz / 700.0)
@@ -360,6 +361,103 @@ def mfcc_cikar(sig, sr, n_mfcc=13, n_mels=26, n_fft=512):
     return raw
 
 
+SESLI_MIN = 0.45  # sesli/sessiz kapısı (features.js: VOICING_MIN)
+
+
+def donguleri_isaretle(sig, sr, cerceveler, win_len, hop_len):
+    """Döngü bazlı periyot ve genlik dizileri (features.js: markCycles ile birebir)."""
+    import math
+    segs, cur = [], []
+    for st, per in cerceveler:
+        if cur and st - cur[-1][0] != hop_len:
+            segs.append(cur)
+            cur = []
+        cur.append((st, per))
+    if cur:
+        segs.append(cur)
+    runs = []
+    for seg in segs:
+        if len(seg) < 3:
+            continue
+        s0 = seg[0][0]
+        s1 = seg[-1][0] + win_len
+        mx = max(0.0, float(np.max(sig[s0:s1])))
+        mn = min(0.0, float(np.min(sig[s0:s1])))
+        sign = -1.0 if -mn > mx else 1.0
+
+        def period_at(pos):
+            k = min(len(seg) - 1, max(0, math.floor((pos - s0 - win_len / 2) / hop_len + 0.5)))
+            return seg[k][1] * sr
+
+        def peak_in(a, b):
+            return a + int(np.argmax(sign * sig[a:b]))
+
+        m = peak_in(s0, min(s1, s0 + math.floor(period_at(s0) + 0.5)))
+        per, amp = [], []
+        while True:
+            T = period_at(m)
+            m0 = math.floor(m + 0.5)
+            n = math.floor(T + 0.5)
+            lo = math.floor(0.8 * T)
+            hi = math.ceil(1.2 * T)
+            if m0 + hi + n + 1 > s1:
+                break
+            a = sig[m0:m0 + n]
+            e1 = float(np.dot(a, a))
+            corr = np.empty(hi - lo + 1)
+            for L in range(lo, hi + 1):
+                b = sig[m0 + L:m0 + L + n]
+                corr[L - lo] = float(np.dot(a, b)) / math.sqrt(max(e1 * float(np.dot(b, b)), 1e-30))
+            best_k = int(np.argmax(corr))
+            if corr[best_k] < 0.5:
+                if len(per) >= 2:
+                    runs.append((per, amp))
+                per, amp = [], []
+                nxt = m0 + n
+                if nxt + n >= s1:
+                    break
+                m = peak_in(nxt, min(s1, nxt + n))
+                continue
+            guess = m0 + lo + best_k
+            w = max(1, math.floor(0.1 * T + 0.5))
+            pk = peak_in(guess - w, guess + w + 1)
+            nxt = float(pk)
+            if 0 < pk < len(sig) - 1:
+                y0, y1, y2 = sign * sig[pk - 1], sign * sig[pk], sign * sig[pk + 1]
+                den = y0 - 2 * y1 + y2
+                if abs(den) > 1e-12:
+                    nxt = pk + 0.5 * (y0 - y2) / den
+            L = nxt - m
+            if L < lo or L > hi:
+                if len(per) >= 2:
+                    runs.append((per, amp))
+                per, amp = [], []
+                m = nxt
+                continue
+            per.append(L / sr)
+            amp.append(float(sign * sig[m0]))
+            m = nxt
+        if len(per) >= 2:
+            runs.append((per, amp))
+    return [r[0] for r in runs], [r[1] for r in runs]
+
+
+def yerel_bozulma(runs, faktor):
+    """Ardışık çiftlerin ortalama mutlak farkı / ortalama (features.js: localPerturbation)."""
+    toplam = fark = 0.0
+    cift = n = 0
+    for r in runs:
+        for i, v in enumerate(r):
+            toplam += v
+            n += 1
+            if i > 0:
+                a = r[i - 1]
+                if max(a, v) / max(min(a, v), 1e-12) <= faktor:
+                    fark += abs(v - a)
+                    cift += 1
+    return None if cift < 10 else fark / cift / (toplam / n)
+
+
 def sesten_ozellik_cikar(sig, sr):
     sig = sig - np.mean(sig)
     win_len, hop_len = int(0.040 * sr), int(0.010 * sr)
@@ -367,15 +465,13 @@ def sesten_ozellik_cikar(sig, sr):
     win = np.hanning(win_len)
     win_ac = np.correlate(win, win, mode="full")[win_len - 1:]
     win_ac_norm = win_ac / win_ac[0]
-    periods, amps, r_max_list, rms_list = [], [], [], []
+    periods, r_max_list, rms_list, sesli = [], [], [], []
     energy_thresh = 0.03 * np.max(np.abs(sig))
     for start in range(0, len(sig) - win_len, hop_len):
         frame = sig[start:start + win_len]
         rms = np.sqrt(np.mean(frame ** 2))
         if rms < energy_thresh:
             continue
-        rms_list.append(rms)
-        amps.append(np.max(np.abs(frame)))
         ac = np.correlate(frame * win, frame * win, mode="full")[win_len - 1:]
         if ac[0] <= 1e-12:
             continue
@@ -387,16 +483,21 @@ def sesten_ozellik_cikar(sig, sr):
             den = y0 - 2 * y1 + y2
             if abs(den) > 1e-12:
                 lag = lag + 0.5 * (y0 - y2) / den
+        if r_val < SESLI_MIN:  # periyodik olmayan çerçeve perde ve HNR'ye girmez
+            continue
+        rms_list.append(rms)
         periods.append(lag / sr)
         r_max_list.append(r_val)
-    periods, amps = np.array(periods), np.array(amps)
+        sesli.append((start, lag / sr))
+    periods = np.array(periods)
     mean_period = float(np.mean(periods))
+    donemler, genlikler = donguleri_isaretle(sig, sr, sesli, win_len, hop_len)
     r_mean = float(np.clip(np.mean(r_max_list), 0.05, 0.9995))  # ≈ 33 dB tavan
     mean_rms = float(np.mean(rms_list))
     return {
         "Fo_Hz": 1.0 / mean_period,
-        "Jitter": float(np.mean(np.abs(np.diff(periods))) / mean_period),
-        "Shimmer": float(np.mean(np.abs(np.diff(amps))) / np.mean(amps)),
+        "Jitter": yerel_bozulma(donemler, 1.3),
+        "Shimmer": yerel_bozulma(genlikler, 1.6),
         "HNR": float(10.0 * np.log10(r_mean / (1.0 - r_mean))),
         "NHR": float((1.0 - r_mean) / r_mean),
         "meanIntensity": float(np.clip(90.0 + 20.0 * np.log10(max(mean_rms, 1e-5)), 50.0, 90.0)),

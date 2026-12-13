@@ -122,6 +122,146 @@ export function extractMfcc(sig, sr, nMfcc = 13, nMels = 26, nFft = 512) {
   return { mean, frames }
 }
 
+/** Sesli/sessiz kapısı: periyodiklik (normalize otokorelasyon) bunun altındaysa çerçeve sessiz sayılır. */
+export const VOICING_MIN = 0.45
+
+/**
+ * Döngü bazlı periyot ve genlik ölçümü (Praat'ın "local jitter/shimmer" tanımına yakın).
+ *
+ * Tur 4'e kadar Jitter, %75 örtüşen 40 ms pencerelerin otokorelasyon periyotlarından
+ * hesaplanıyordu; pencere birkaç döngüyü ortaladığı için döngüden döngüye değişimin
+ * yalnızca ~%30–60'ı ölçülüyordu. Veri setindeki değerler ise döngü bazlıdır. Burada her
+ * sesli bölümde ilk tepe işaretlenir, sonraki döngünün başlangıcı dalga biçimi eşleştirme
+ * ile (bir önceki döngüyle en yüksek korelasyonu veren kayma, 0,8T–1,2T) bulunur.
+ *
+ * @param {Float64Array} sig  DC'si alınmış sinyal
+ * @param {{start:number, period:number}[]} frames  sesli çerçeveler (örnek indeksi, saniye)
+ * @returns {{ periods: number[][], amps: number[][] }}  kesintisiz döngü dizileri
+ */
+export function markCycles(sig, sr, frames, winLen, hopLen) {
+  const runs = []
+  // Ardışık sesli çerçevelerden bölümler
+  const segs = []
+  let cur = []
+  for (const f of frames) {
+    if (cur.length && f.start - cur[cur.length - 1].start !== hopLen) {
+      segs.push(cur)
+      cur = []
+    }
+    cur.push(f)
+  }
+  if (cur.length) segs.push(cur)
+
+  for (const seg of segs) {
+    if (seg.length < 3) continue
+    const s0 = seg[0].start
+    const s1 = seg[seg.length - 1].start + winLen
+    let mx = 0
+    let mn = 0
+    for (let i = s0; i < s1; i++) {
+      if (sig[i] > mx) mx = sig[i]
+      if (sig[i] < mn) mn = sig[i]
+    }
+    const sign = -mn > mx ? -1 : 1
+    const periodAt = (pos) => {
+      const k = Math.min(seg.length - 1, Math.max(0, Math.floor((pos - s0 - winLen / 2) / hopLen + 0.5)))
+      return seg[k].period * sr
+    }
+    const peakIn = (a, b) => {
+      let best = a
+      for (let i = a; i < b; i++) if (sign * sig[i] > sign * sig[best]) best = i
+      return best
+    }
+
+    let m = peakIn(s0, Math.min(s1, s0 + Math.floor(periodAt(s0) + 0.5)))
+    let per = []
+    let amp = []
+    for (;;) {
+      const T = periodAt(m)
+      const m0 = Math.floor(m + 0.5)
+      const n = Math.floor(T + 0.5)
+      const lo = Math.floor(0.8 * T)
+      const hi = Math.ceil(1.2 * T)
+      if (m0 + hi + n + 1 > s1) break
+      let e1 = 0
+      for (let i = 0; i < n; i++) e1 += sig[m0 + i] * sig[m0 + i]
+      const corr = new Float64Array(hi - lo + 1)
+      let bestK = 0
+      for (let L = lo; L <= hi; L++) {
+        let c = 0
+        let e2 = 0
+        for (let i = 0; i < n; i++) {
+          const b = sig[m0 + L + i]
+          c += sig[m0 + i] * b
+          e2 += b * b
+        }
+        corr[L - lo] = c / Math.sqrt(Math.max(e1 * e2, 1e-30))
+        if (corr[L - lo] > corr[bestK]) bestK = L - lo
+      }
+      if (corr[bestK] < 0.5) {
+        // Döngü kaybedildi: diziyi kapat, bir periyot ileride yeniden başla
+        if (per.length >= 2) runs.push({ per, amp })
+        per = []
+        amp = []
+        const next = m0 + n
+        if (next + n >= s1) break
+        m = peakIn(next, Math.min(s1, next + n))
+        continue
+      }
+      // Eşleşmenin gösterdiği yerin ±%10'unda gerçek tepeyi bul ve tepeye kilitlen;
+      // kayma birikmesin, periyot tepeden tepeye ölçülsün.
+      const guess = m0 + lo + bestK
+      const w = Math.max(1, Math.floor(0.1 * T + 0.5))
+      const pk = peakIn(guess - w, guess + w + 1)
+      let next = pk
+      if (pk > 0 && pk < sig.length - 1) {
+        const y0 = sign * sig[pk - 1]
+        const y1 = sign * sig[pk]
+        const y2 = sign * sig[pk + 1]
+        const den = y0 - 2 * y1 + y2
+        if (Math.abs(den) > 1e-12) next = pk + (0.5 * (y0 - y2)) / den
+      }
+      const L = next - m
+      if (L < lo || L > hi) {
+        if (per.length >= 2) runs.push({ per, amp })
+        per = []
+        amp = []
+        m = next
+        continue
+      }
+      per.push(L / sr)
+      amp.push(sign * sig[m0]) // döngünün genliği: başladığı tepenin değeri
+      m = next
+    }
+    if (per.length >= 2) runs.push({ per, amp })
+  }
+  return { periods: runs.map((r) => r.per), amps: runs.map((r) => r.amp) }
+}
+
+/** Ardışık değer çiftlerinin ortalama mutlak farkı / ortalama değer; oranı `factor`'ü aşan çiftler atlanır (Praat). */
+export function localPerturbation(runs, factor) {
+  let sum = 0
+  let total = 0
+  let pairs = 0
+  let n = 0
+  for (const r of runs) {
+    for (let i = 0; i < r.length; i++) {
+      total += r[i]
+      n++
+      if (i > 0) {
+        const a = r[i - 1]
+        const b = r[i]
+        if (Math.max(a, b) / Math.max(Math.min(a, b), 1e-12) <= factor) {
+          sum += Math.abs(b - a)
+          pairs++
+        }
+      }
+    }
+  }
+  if (pairs < 10) return null
+  return sum / pairs / (total / n)
+}
+
 /**
  * Ses sinyalinden 6 temel akustik ölçüt + 13 MFCC çıkarır.
  * @param {Float32Array|Float64Array|number[]} signal  -1..1 aralığında mono örnekler
@@ -145,7 +285,7 @@ export function extractFeatures(signal, sr) {
   const winAc0 = winAc[0]
 
   const periods = []
-  const amps = []
+  const voiced = []
   const rList = []
   const rmsList = []
   const contour = [] // grafikler için: { t, f0, rms, voicing }
@@ -157,14 +297,7 @@ export function extractFeatures(signal, sr) {
   for (let start = 0; start < sig.length - winLen; start += hopLen) {
     const rms = frameRms(sig, start, winLen)
     if (rms < energyThresh) continue
-    rmsList.push(rms)
-    let peak = 0
-    for (let i = 0; i < winLen; i++) {
-      const v = sig[start + i]
-      if (Math.abs(v) > peak) peak = Math.abs(v)
-      frame[i] = v * win[i]
-    }
-    amps.push(peak)
+    for (let i = 0; i < winLen; i++) frame[i] = sig[start + i] * win[i]
 
     for (let k = 0; k < acLen; k++) {
       let s = 0
@@ -193,9 +326,13 @@ export function extractFeatures(signal, sr) {
       const den = y0 - 2 * y1 + y2
       if (Math.abs(den) > 1e-12) refined = lag + (0.5 * (y0 - y2)) / den
     }
+    contour.push({ t: start / sr, f0: sr / refined, rms, voicing: rVal })
+    // Sesli/sessiz kapısı: periyodik olmayan (gürültü, nefes) çerçeveler perde ve HNR'ye girmez.
+    if (rVal < VOICING_MIN) continue
+    rmsList.push(rms)
     periods.push(refined / sr)
     rList.push(rVal)
-    contour.push({ t: start / sr, f0: sr / refined, rms, voicing: rVal })
+    voiced.push({ start, period: refined / sr })
   }
 
   if (periods.length < 5) {
@@ -203,12 +340,13 @@ export function extractFeatures(signal, sr) {
   }
 
   const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length
-  const meanAbsDiff = (a) => {
-    let s = 0
-    for (let i = 1; i < a.length; i++) s += Math.abs(a[i] - a[i - 1])
-    return s / (a.length - 1)
-  }
   const meanPeriod = mean(periods)
+  const cycles = markCycles(sig, sr, voiced, winLen, hopLen)
+  const jitter = localPerturbation(cycles.periods, 1.3)
+  const shimmer = localPerturbation(cycles.amps, 1.6)
+  if (jitter === null || shimmer === null) {
+    throw new Error("Ses kaydında yeterli düzenli ses döngüsü bulunamadı. Lütfen 3-5 saniye kesintisiz 'Aaaaa' deyin.")
+  }
   // Üst sınır 0,9995 ≈ 33 dB: veri setindeki en yüksek HNR (33,2 dB) kesilmeden ölçülebilsin.
   // (Eski 0,995 sınırı HNR'yi 23 dB'de kesiyordu; temiz sesler tavana takılıyordu.)
   const rMean = clip(mean(rList), 0.05, 0.9995)
@@ -217,8 +355,8 @@ export function extractFeatures(signal, sr) {
 
   return {
     Fo_Hz: 1 / meanPeriod,
-    Jitter: meanAbsDiff(periods) / meanPeriod,
-    Shimmer: meanAbsDiff(amps) / mean(amps),
+    Jitter: jitter,
+    Shimmer: shimmer,
     HNR: 10 * Math.log10(rMean / (1 - rMean)),
     NHR: (1 - rMean) / rMean,
     meanIntensity: clip(90 + 20 * Math.log10(Math.max(meanRms, 1e-5)), 50, 90),
@@ -228,6 +366,7 @@ export function extractFeatures(signal, sr) {
       contour,
       mfccFrames: mfcc.frames,
       voicedFrames: periods.length,
+      cycles: cycles.periods.reduce((s, r) => s + r.length, 0),
       duration: sig.length / sr,
       sampleRate: sr,
     },

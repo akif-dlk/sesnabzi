@@ -66,7 +66,7 @@ const LIMITS = [
   },
   {
     title: 'Ölçüm yöntemi farkı',
-    text: 'Veri setindeki Jitter/Shimmer periyottan periyoda (Praat tarzı) ölçülmüştür; tarayıcıdaki ölçüm 10 ms çerçevelerden hesaplanan bir yaklaşımdır. HNR en fazla ~33 dB ölçülebilir. Ses şiddeti ve MFCC 0 mikrofon uzaklığına bağlı olduğu için, temel frekans (Fo) ise cinsiyete bağlı olduğu için modelden çıkarıldı.',
+    text: 'Veri setindeki Jitter/Shimmer periyottan periyoda (Praat) ölçülmüştür. Tarayıcı da döngü döngü ölçer (tepe işaretleme); bilinen jitter/shimmer\'lı sentetik seslerde gerçek değerin ±%20\'si içindedir, ama gerçek kayıtlarda Praat\'a karşı kalibre edilmemiştir. HNR en fazla ~33 dB ölçülebilir. Ses şiddeti ve MFCC 0 mikrofon uzaklığına bağlı olduğu için, temel frekans (Fo) ise cinsiyete bağlı olduğu için modelden çıkarıldı.',
   },
   {
     title: 'Küçük veri seti',

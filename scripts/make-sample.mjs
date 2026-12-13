@@ -8,7 +8,8 @@
  *
  * Bu bir hasta kaydı DEĞİLDİR; yalnızca arayüzü denemek için yapay bir sinyaldir.
  *
- * Çalıştırma: node scripts/make-sample.mjs   (public/samples/ornek_parkinson_ses.wav dosyasını yazar)
+ * Çalıştırma: node scripts/make-sample.mjs           (yalnızca ölçülen özellikleri yazdırır)
+ *            node scripts/make-sample.mjs --write   (public/samples/ornek_parkinson_ses.wav dosyasını yazar)
  */
 import { writeFileSync } from 'node:fs'
 import { extractFeatures } from '../src/lib/audio/features.js'
@@ -17,10 +18,10 @@ import modelJson from '../src/data/model.json' with { type: 'json' }
 
 const SR = 16000
 const DUR = 3
-const P = { f0: 125, jitter: 0.012, shimmer: 0.09, tremorHz: 5, tremorDepth: 0.03, noise: 0.06, seed: 7 }
+const P = { f0: 125, jitter: 0.01, shimmer: 0.09, tremorHz: 5, tremorDepth: 0.03, noise: 0.035, seed: 7 }
 
-let seed = P.seed
-const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648)
+// mulberry32: JS'de `seed * 1103515245` 2^53'ü aştığı için eski LCG hassasiyet kaybediyor ve ~10 bin örnekte tekrarlıyordu (tur 4)
+const rnd = (() => { let a = P.seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } })()
 const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd())
 
 /** Döngü döngü glottal darbe dizisi: her periyodun uzunluğu (jitter) ve genliği (shimmer) rastgele oynar. */

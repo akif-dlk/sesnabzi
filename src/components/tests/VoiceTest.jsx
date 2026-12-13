@@ -34,6 +34,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** Geri sayım 3 × 0,8 sn sürer; ilk 0,25 sn atıldıktan sonra kalan bölümün güvenli kısmı (sn) */
 const COUNTDOWN_NOISE_S = 1.8
+/** Geri sayımın kırpılmış kayıttaki sonu (sn): analiz buradan başlar, öncesi yalnızca gürültü ölçümü içindir */
+const COUNTDOWN_END_S = 3 * 0.8 - 0.25
 
 /**
  * Ses testi: mikrofon kaydı / dosya yükleme / örnek ses → önizleme → analiz.
@@ -76,7 +78,8 @@ export default function VoiceTest({ onComplete }) {
 
   const prepare = useCallback(async (samples, sampleRate, label, opts) => {
     const quality = qualityReport(samples, sampleRate, opts)
-    setAudio({ samples, sampleRate, url: URL.createObjectURL(encodeWav(samples, sampleRate)), label, quality })
+    const analysisFrom = opts?.analysisFrom ?? 0
+    setAudio({ samples, sampleRate, analysisFrom, url: URL.createObjectURL(encodeWav(samples, sampleRate)), label, quality })
     setPhase('review')
   }, [])
 
@@ -92,7 +95,8 @@ export default function VoiceTest({ onComplete }) {
       const trimmed = samples.subarray(Math.floor(sampleRate * 0.25))
       const s16 = await resample(trimmed, sampleRate, TARGET_SR)
       // Kayıt geri sayımla birlikte başlar: geri sayımın kalan ~2 saniyesi ortam gürültüsü ölçümü için kullanılır
-      await prepare(s16, TARGET_SR, 'Mikrofon kaydı', { noiseUntil: COUNTDOWN_NOISE_S })
+      // Analiz yalnızca geri sayımdan sonraki bölümde yapılır (tur 4: geri sayım gürültüsü perde izine giriyordu)
+      await prepare(s16, TARGET_SR, 'Mikrofon kaydı', { noiseUntil: COUNTDOWN_NOISE_S, analysisFrom: COUNTDOWN_END_S })
     } catch (e) {
       setError(e.message)
       setPhase('error')
@@ -205,7 +209,9 @@ export default function VoiceTest({ onComplete }) {
     setPhase('analyzing')
     setStep(1)
     try {
-      const result = await analyzeVoice(audio.samples, audio.sampleRate, (stage) => setStep(STAGE_INDEX[stage] ?? 1))
+      const from = Math.floor(audio.analysisFrom * audio.sampleRate)
+      const samples = from > 0 && from < audio.samples.length ? audio.samples.subarray(from) : audio.samples
+      const result = await analyzeVoice(samples, audio.sampleRate, (stage) => setStep(STAGE_INDEX[stage] ?? 1))
       if (!mountedRef.current) return
       onComplete({
         features: result.features,

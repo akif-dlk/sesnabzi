@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { SNR_MIN_DB, SNR_WARN_DB, estimateSnr, qualityReport } from '../src/lib/audio/recorder.js'
+import { SNR_MIN_DB, SNR_WARN_DB, estimateSnr, qualityReport } from '../src/lib/audio/quality.js'
 
 const SR = 16000
-let seed = 3
-const gauss = () => {
-  const u = ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) || 1e-9
-  const v = (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
-}
+const rnd = (() => { let a = 3; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } })()
+const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd())
 
 /** 2 sn yalnızca gürültü (geri sayım) + 3 sn sinüs ve aynı gürültü; sinüs RMS'i 0,2 */
 function recording(snrDb) {

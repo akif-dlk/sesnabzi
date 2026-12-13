@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs'
 import { extractFeatures } from '../src/lib/audio/features.js'
 import { createPredictor } from '../src/lib/model.js'
+import { SNR_MIN_DB, estimateSnr } from '../src/lib/audio/quality.js'
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'))
 const model = createPredictor(read('../src/data/model.json'))
@@ -112,14 +113,28 @@ for (const k of [0.6, 0.75, 0.9, 1, 1.25]) {
   console.log(`ℹ ×${String(k).padEnd(5)} Fo=${r.fo.toFixed(0).padStart(4)} Hz  skor=${r.risk.toFixed(1).padStart(5)}  güvenilir=${r.reliable}`)
 }
 console.log('\n— Duyarlılık: ortam gürültüsü (sağlıklı örnek + beyaz gürültü) —')
-let tohum = 1
-const rnd = () => ((tohum = (tohum * 1103515245 + 12345) % 2147483648) / 2147483648)
+// mulberry32: JS'de `seed * 1103515245` 2^53'ü aştığı için eski LCG hassasiyet kaybediyor ve ~10 bin örnekte tekrarlıyordu (tur 4)
+const rnd = (() => { let a = 1 >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } })()
 const gurultu = Float64Array.from(saglikli, () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd()))
 const rms = Math.sqrt(saglikli.reduce((a, v) => a + v * v, 0) / saglikli.length)
 for (const snr of [Infinity, 30, 25, 20, 15]) {
   const k = snr === Infinity ? 0 : rms / 10 ** (snr / 20)
   const r = skor(saglikli.map((v, i) => v + k * gurultu[i]))
   console.log(`ℹ SNR ${String(snr).padEnd(8)} skor=${r.risk.toFixed(1).padStart(5)}  güvenilir=${r.reliable}`)
+}
+
+// Uygulamanın gerçek mikrofon yolu: kayıt 2,15 sn'lik geri sayım sessizliğiyle (yalnızca gürültü) başlar.
+// SNR bu sessizlikten ölçülür, analiz geri sayımdan sonrasına yapılır (VoiceTest.jsx: COUNTDOWN_END_S).
+console.log('\n— Uygulama yolu: geri sayım (gürültü) + ses; SNR geri sayımdan, analiz sonrasından —')
+const ON = Math.floor(2.15 * 16000)
+for (const snr of [Infinity, 35, 30, 25, 20]) {
+  const k = snr === Infinity ? 0 : rms / 10 ** (snr / 20)
+  const kayit = new Float64Array(ON + saglikli.length)
+  for (let i = 0; i < kayit.length; i++) kayit[i] = (i >= ON ? saglikli[i - ON] : 0) + k * gurultu[i % gurultu.length]
+  const olculen = estimateSnr(kayit, 16000, { noiseUntil: 1.8 })
+  const r = skor(kayit.subarray(ON))
+  const kapi = olculen != null && olculen < SNR_MIN_DB
+  console.log(`ℹ SNR ${String(snr).padEnd(8)} ölçülen=${olculen == null ? '  —  ' : olculen.toFixed(1).padStart(5)} skor=${r.risk.toFixed(1).padStart(5)}  güvenilir=${r.reliable && !kapi}${kapi ? ' (gürültü kapısı)' : ''}`)
 }
 
 console.log(hata ? `\n${hata} kontrol başarısız.` : '\nTüm kontroller başarılı: JS ve Python sonuçları aynı.')
