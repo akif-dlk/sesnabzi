@@ -116,12 +116,14 @@ export function createId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 }
 
-/** Kullanılan LocalStorage alanını (yaklaşık, KB) hesaplar. */
-export function storageUsageKb() {
+/**
+ * Verilen verinin LocalStorage'da kaplayacağı alan (yaklaşık, KB). Tarayıcılar dizeleri UTF-16
+ * sakladığından karakter başına 2 bayt sayılır.
+ */
+export function estimateUsageKb(data) {
   let total = 0
-  for (const key of Object.values(STORAGE_KEYS)) {
-    const v = localStorage.getItem(key)
-    if (v) total += (key.length + v.length) * 2
+  for (const [name, key] of Object.entries(STORAGE_KEYS)) {
+    if (data[name] !== undefined) total += (key.length + JSON.stringify(data[name]).length) * 2
   }
   return total / 1024
 }
@@ -178,28 +180,38 @@ export function downloadFile(filename, content, type = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-/** Oturumları Excel'de açılabilecek CSV formatına çevirir (Türkçe Excel için `;` ayırıcı). */
+/**
+ * Metin hücresini CSV için güvenli hâle getirir (RFC 4180 + formül enjeksiyonu önlemi):
+ * `= + - @` veya sekme/satır başıyla başlayan değerlerin önüne `'` eklenir (Excel bunları formül sanmasın),
+ * ayırıcı, tırnak veya satır sonu içeren değer çift tırnağa alınır ve içteki tırnaklar ikilenir.
+ */
+export function csvText(value) {
+  let v = String(value ?? '')
+  if (/^[=+\-@\t\r]/.test(v)) v = `'${v}`
+  return /[;"\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+}
+
+/** Sayıyı Türkçe Excel için virgüllü ondalıkla yazar; değer yoksa boş hücre. */
+const csvNum = (v, digits) => (Number.isFinite(v) ? v.toFixed(digits).replace('.', ',') : '')
+
+/** Oturumları Excel'de açılabilecek CSV formatına çevirir (Türkçe Excel için `;` ayırıcı, UTF-8 BOM). */
 export function sessionsToCsv(sessions) {
   const cols = [
-    ['Tarih', (s) => new Date(s.createdAt).toLocaleString('tr-TR')],
-    ['Tür', (s) => s.kind],
-    ['Birleşik skor', (s) => s.combined?.score ?? ''],
-    ['Ses riski (%)', (s) => (s.voice ? (s.voice.proba * 100).toFixed(1) : '')],
-    ['Fo (Hz)', (s) => s.voice?.features.Fo_Hz.toFixed(2) ?? ''],
-    ['Jitter', (s) => s.voice?.features.Jitter.toFixed(6) ?? ''],
-    ['Shimmer', (s) => s.voice?.features.Shimmer.toFixed(5) ?? ''],
-    ['HNR (dB)', (s) => s.voice?.features.HNR.toFixed(2) ?? ''],
-    ['Spiral skoru', (s) => s.spiral?.score ?? ''],
-    ['Dokunma skoru', (s) => s.tapping?.score ?? ''],
-    ['Anket skoru', (s) => s.survey?.score ?? ''],
-    ['Not', (s) => (s.note ?? '').replace(/[\n;]/g, ' ')],
+    ['Tarih', (s) => csvText(new Date(s.createdAt).toLocaleString('tr-TR'))],
+    ['Tür', (s) => csvText(s.kind)],
+    ['Birleşik skor', (s) => csvNum(s.combined?.score, 0)],
+    ['Ses skoru (%)', (s) => (s.voice && s.voice.reliable !== false ? csvNum(s.voice.proba * 100, 1) : '')],
+    ['Ses ölçümü güvenilir', (s) => (s.voice ? (s.voice.reliable === false ? 'hayır' : 'evet') : '')],
+    ['Fo (Hz)', (s) => csvNum(s.voice?.features.Fo_Hz, 2)],
+    ['Jitter', (s) => csvNum(s.voice?.features.Jitter, 6)],
+    ['Shimmer', (s) => csvNum(s.voice?.features.Shimmer, 5)],
+    ['HNR (dB)', (s) => csvNum(s.voice?.features.HNR, 2)],
+    ['Spiral skoru', (s) => csvNum(s.spiral?.score, 0)],
+    ['Dokunma skoru', (s) => csvNum(s.tapping?.score, 0)],
+    ['Anket skoru', (s) => csvNum(s.survey?.score, 0)],
+    ['Not', (s) => csvText(s.note ?? '')],
   ]
-  const head = cols.map((c) => c[0]).join(';')
-  // Sayısal sütunlarda ondalık ayırıcı Türkçe Excel için virgüle çevrilir (tarih ve not sütunları hariç)
-  const cell = (s, [name, get]) => {
-    const v = String(get(s))
-    return name === 'Tarih' || name === 'Not' || name === 'Tür' ? v : v.replace('.', ',')
-  }
-  const rows = sessions.map((s) => cols.map((c) => cell(s, c)).join(';'))
-  return '﻿' + [head, ...rows].join('\n')
+  const head = cols.map((c) => csvText(c[0])).join(';')
+  const rows = sessions.map((s) => cols.map(([, get]) => get(s)).join(';'))
+  return '\ufeff' + [head, ...rows].join('\r\n')
 }

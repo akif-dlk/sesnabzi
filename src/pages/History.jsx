@@ -286,7 +286,7 @@ function SessionList({ sessions, onEdit, onDelete }) {
         <div className="flex flex-col gap-2 sm:flex-row">
           <label className="relative block sm:w-60">
             <span className="sr-only">Notlarda ara</span>
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" aria-hidden />
             <input type="search" className="input pl-9" placeholder="Notlarda ara…" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
           <label className="block sm:w-52">
@@ -549,9 +549,9 @@ export default function History() {
               value={noteDraft}
               onChange={(e) => setNoteDraft(e.target.value)}
               placeholder="Örn. sabah, ilaçtan önce; soğuk algınlığı vardı…"
-              autoFocus
+              data-autofocus
             />
-            <p className="mt-1 text-right text-xs text-slate-400">{noteDraft.length}/300</p>
+            <p className="mt-1 text-right text-xs text-slate-500">{noteDraft.length}/300</p>
           </>
         )}
       </Modal>

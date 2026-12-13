@@ -81,7 +81,7 @@ function Consent({ onStart }) {
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="by">
-              Doğum yılı <span className="font-normal text-slate-400">(isteğe bağlı)</span>
+              Doğum yılı <span className="font-normal text-slate-500">(isteğe bağlı)</span>
             </label>
             <input id="by" type="number" inputMode="numeric" className="input" placeholder="Örn. 1958" value={birthYear} onChange={(e) => setBirthYear(e.target.value)} />
             {!validYear && <p className="mt-1 text-xs text-rose-600">1900 ile {CURRENT_YEAR} arasında bir yıl girin.</p>}

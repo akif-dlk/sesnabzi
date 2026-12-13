@@ -62,7 +62,7 @@ export default function ActivityHeatmap({ sessions }) {
       <div className="overflow-x-auto pb-2">
         <div className="inline-flex min-w-full flex-col gap-1">
           {/* Ay etiketleri */}
-          <div className="ml-[35px] flex gap-[3px] text-[10px] font-semibold text-slate-400">
+          <div className="ml-[35px] flex gap-[3px] text-[10px] font-semibold text-slate-500">
             {months.map((m, i) => (
               <span key={i} className="w-3.5 shrink-0 overflow-visible whitespace-nowrap">
                 {m}
@@ -70,7 +70,7 @@ export default function ActivityHeatmap({ sessions }) {
             ))}
           </div>
           <div className="flex gap-[3px]">
-            <div className="mr-1 flex w-7 flex-col gap-[3px] text-[10px] font-medium text-slate-400">
+            <div className="mr-1 flex w-7 flex-col gap-[3px] text-[10px] font-medium text-slate-500">
               {DAY_LABELS.map((d, i) => (
                 <span key={i} className="h-3.5 leading-3.5">
                   {d}

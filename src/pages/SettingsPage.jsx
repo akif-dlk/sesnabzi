@@ -1,11 +1,11 @@
 import { AlertTriangle, Database, Download, HardDrive, KeyRound, Monitor, Moon, Palette, RotateCcw, Save, Settings, ShieldCheck, Sparkles, Sun, Timer, Trash2, Upload, UserRound } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { Page } from '../components/layout/Layout'
 import { Badge, Button, Card, CardTitle, Disclaimer, Modal, PageHeader, Progress, Reveal, Segmented } from '../components/ui/ui'
 import { cx } from '../lib/cx'
 import { useAppData } from '../context/AppDataContext'
 import { useToast } from '../context/ToastContext'
-import { STORAGE_KEYS, buildBackup, downloadFile, parseBackup, storageUsageKb } from '../lib/storage'
+import { STORAGE_KEYS, buildBackup, downloadFile, parseBackup, estimateUsageKb } from '../lib/storage'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -184,7 +184,7 @@ function ProfileForm({ profile, onSave }) {
         />
         <div className="mt-1 flex justify-between gap-2">
           <span>{err('notes')}</span>
-          <span className={cx('text-xs', form.notes.length > 500 ? 'text-rose-600' : 'text-slate-400')}>{form.notes.length}/500</span>
+          <span className={cx('text-xs', form.notes.length > 500 ? 'text-rose-600' : 'text-slate-500')}>{form.notes.length}/500</span>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -206,7 +206,7 @@ function SettingRow({ icon: Icon, title, desc, children }) {
   return (
     <div className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <Icon className="mt-0.5 size-5 shrink-0 text-slate-400" aria-hidden />
+        <Icon className="mt-0.5 size-5 shrink-0 text-slate-500" aria-hidden />
         <div>
           <p className="font-semibold text-slate-900 dark:text-white">{title}</p>
           <p className="text-xs text-slate-500 dark:text-slate-400">{desc}</p>
@@ -227,16 +227,12 @@ export default function SettingsPage() {
   const { profile, settings, sessions, setProfile, setSettings, replaceAll, clearAll } = useAppData()
   const toast = useToast()
   const fileRef = useRef(null)
-  const [usageKb, setUsageKb] = useState(0)
   const [pendingRestore, setPendingRestore] = useState(null) // { data, fileName }
   const [wipeOpen, setWipeOpen] = useState(false)
   const [wipeText, setWipeText] = useState('')
 
-  // Kullanım, sağlayıcı LocalStorage'a yazdıktan sonra okunmalı: bu yüzden bir sonraki döngüye ertelenir
-  useEffect(() => {
-    const t = setTimeout(() => setUsageKb(storageUsageKb()), 0)
-    return () => clearTimeout(t)
-  }, [sessions, profile, settings])
+  // Kullanım, bellekteki verinin LocalStorage'a yazılan JSON boyutundan hesaplanır (yazma sonrası okumaya gerek yok)
+  const usageKb = useMemo(() => estimateUsageKb({ sessions, profile, settings }), [sessions, profile, settings])
 
   const saveProfile = (data, error) => {
     if (!data) {
@@ -463,7 +459,7 @@ export default function SettingsPage() {
           <label htmlFor="wipe-confirm" className="label">
             Onaylamak için <span className="font-mono text-rose-600">{CONFIRM_WORD}</span> yazın
           </label>
-          <input id="wipe-confirm" className="input" value={wipeText} onChange={(e) => setWipeText(e.target.value)} autoComplete="off" autoFocus placeholder={CONFIRM_WORD} />
+          <input id="wipe-confirm" className="input" value={wipeText} onChange={(e) => setWipeText(e.target.value)} autoComplete="off" data-autofocus placeholder={CONFIRM_WORD} />
         </form>
       </Modal>
     </Page>

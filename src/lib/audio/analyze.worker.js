@@ -11,7 +11,9 @@ const predictor = createPredictor(modelJson)
 self.onmessage = (e) => {
   const { samples, sampleRate } = e.data
   try {
+    self.postMessage({ stage: 'features' })
     const features = extractFeatures(samples, sampleRate)
+    self.postMessage({ stage: 'model' })
     const evaluation = predictor.evaluate(features)
     const result = {
       features: { ...features, extras: undefined },

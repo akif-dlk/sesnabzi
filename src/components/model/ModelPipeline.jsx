@@ -64,7 +64,7 @@ function Connector({ i }) {
           transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.3, ease: 'easeInOut' }}
         />
       </div>
-      <ChevronRight className="hidden size-4 text-slate-400 lg:block" />
+      <ChevronRight className="hidden size-4 text-slate-500 lg:block" />
     </div>
   )
 }
@@ -88,7 +88,7 @@ export default function ModelPipeline() {
                   <s.icon className="size-5" aria-hidden />
                 </span>
                 <div>
-                  <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Adım {i + 1}</p>
+                  <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Adım {i + 1}</p>
                   <h3 className="text-sm leading-tight font-bold text-slate-900 dark:text-white">{s.title}</h3>
                 </div>
               </div>

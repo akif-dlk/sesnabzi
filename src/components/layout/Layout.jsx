@@ -149,7 +149,7 @@ function Footer() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-slate-200 py-5 text-center text-xs text-slate-400 dark:border-slate-800">
+      <div className="border-t border-slate-200 py-5 text-center text-xs text-slate-500 dark:border-slate-800">
         © {YEAR} SesNabzı · React + Vite + Tailwind CSS · Web Geliştirme ve Yapay Zeka Projesi
       </div>
     </footer>

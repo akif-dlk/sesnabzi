@@ -78,7 +78,7 @@ export default function SurveyTest({ onComplete }) {
                     aria-pressed={active}
                   >
                     <span>
-                      <span className="mr-2 text-xs text-slate-400">{i + 1}</span>
+                      <span className="mr-2 text-xs text-slate-500">{i + 1}</span>
                       {o.label}
                     </span>
                     {active && <Check className="size-5 text-brand-600" />}

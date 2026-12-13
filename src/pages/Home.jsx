@@ -75,7 +75,7 @@ function HeroVisual() {
               <p className="text-[11px] font-semibold text-slate-500">{a}</p>
               <p className="text-xl font-extrabold text-slate-900 dark:text-white">
                 {b}
-                <span className="text-xs font-medium text-slate-400"> {c}</span>
+                <span className="text-xs font-medium text-slate-500"> {c}</span>
               </p>
             </div>
           ))}
@@ -92,7 +92,7 @@ function HeroVisual() {
           animate={{ opacity: 1, scale: 1, y: [0, -10, 0] }}
           transition={{ opacity: { delay: 0.8 + c.delay }, scale: { delay: 0.8 + c.delay }, y: { duration: 5, repeat: Infinity, delay: c.delay } }}
         >
-          <p className="text-[10px] font-bold tracking-wide text-slate-400 uppercase">{c.label}</p>
+          <p className="text-[10px] font-bold tracking-wide text-slate-500 uppercase">{c.label}</p>
           <p className="font-mono text-sm font-bold text-brand-600 dark:text-brand-300">{c.value}</p>
         </motion.div>
       ))}
@@ -144,7 +144,7 @@ export default function Home() {
           <Reveal>
             <Link to={`/sonuc/${last.id}`} className="card flex flex-wrap items-center justify-between gap-4 p-5 transition hover:border-brand-300">
               <div>
-                <p className="text-xs font-bold tracking-wide text-slate-400 uppercase">Son sonucunuz</p>
+                <p className="text-xs font-bold tracking-wide text-slate-500 uppercase">Son sonucunuz</p>
                 <p className="mt-1 font-bold text-slate-900 dark:text-white">
                   {KIND_LABELS[last.kind]} · {new Date(last.createdAt).toLocaleDateString('tr-TR', { dateStyle: 'long' })}
                 </p>
@@ -254,9 +254,9 @@ export default function Home() {
                   <p className="text-xs font-semibold text-slate-500">{l}</p>
                   <p className="mt-1 text-sm">
                     <span className="font-bold text-emerald-600">{dataset.stats[k].healthy.mean.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d })}</span>
-                    <span className="text-slate-400"> sağlıklı · </span>
+                    <span className="text-slate-500"> sağlıklı · </span>
                     <span className="font-bold text-rose-600">{dataset.stats[k].parkinson.mean.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d })}</span>
-                    <span className="text-slate-400"> Parkinson {u}</span>
+                    <span className="text-slate-500"> Parkinson {u}</span>
                   </p>
                 </div>
               ))}

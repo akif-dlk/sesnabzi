@@ -15,13 +15,13 @@ const SAMPLES = [
   { file: 'ornek_parkinson_ses.wav', label: 'Örnek: Titrek ses', desc: '128 Hz, yüksek jitter ve gürültü', color: 'rose' },
 ]
 
+// Gerçek aşamalar: dönüştürme kayıt/dosya hazırlanırken biter; diğer iki aşamayı worker bildirir
 const ANALYSIS_STEPS = [
-  'Ses 16 kHz mono formata dönüştürülüyor',
-  'Sesli bölgeler ve temel frekans (Fo) bulunuyor',
-  'Jitter, Shimmer ve HNR hesaplanıyor',
-  '13 MFCC katsayısı çıkarılıyor',
+  'Ses 16 kHz mono formata dönüştürüldü',
+  'Perde (Fo), Jitter, Shimmer, HNR ve MFCC hesaplanıyor',
   'Yapay zeka modeli (SVM) değerlendiriyor',
 ]
+const STAGE_INDEX = { features: 1, model: 2 }
 
 const TIPS = [
   'Sessiz bir odada olun; TV, fan ve klima gibi sesleri kapatın.',
@@ -48,17 +48,20 @@ export default function VoiceTest({ onComplete }) {
   const [step, setStep] = useState(0)
   const [live, setLive] = useState({ f0: null, rms: 0 })
   const recRef = useRef(null)
+  const mountedRef = useRef(true)
   const canvasRef = useRef(null)
   const rafRef = useRef(0)
   const support = checkSupport()
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
       cancelAnimationFrame(rafRef.current)
       recRef.current?.cancel()
-    },
-    [],
-  )
+      recRef.current = null // geri sayım döngüsü bunu görüp durur
+    }
+  }, [])
   useEffect(() => () => audio?.url && URL.revokeObjectURL(audio.url), [audio])
 
   const reset = () => {
@@ -138,12 +141,16 @@ export default function VoiceTest({ onComplete }) {
     try {
       // Önce izin iste ve kaydı hazırla; geri sayım sırasında mikrofon ısınır
       const rec = await startRecording()
+      if (!mountedRef.current) {
+        rec.cancel() // izin beklenirken sayfadan çıkıldı
+        return
+      }
       recRef.current = rec
       setPhase('countdown')
       for (let i = 3; i >= 1; i--) {
         setCount(i)
         await wait(800)
-        if (!recRef.current) return
+        if (!recRef.current || !mountedRef.current) return
       }
       setPhase('recording')
       drawLive(rec.analyser, rec.sampleRate, performance.now())
@@ -192,11 +199,10 @@ export default function VoiceTest({ onComplete }) {
   /* ---------------- Analiz */
   const analyze = async () => {
     setPhase('analyzing')
-    setStep(0)
-    const stepper = setInterval(() => setStep((s) => Math.min(s + 1, ANALYSIS_STEPS.length - 1)), 520)
+    setStep(1)
     try {
-      const [result] = await Promise.all([analyzeVoice(audio.samples, audio.sampleRate), wait(ANALYSIS_STEPS.length * 520 + 200)])
-      clearInterval(stepper)
+      const result = await analyzeVoice(audio.samples, audio.sampleRate, (stage) => setStep(STAGE_INDEX[stage] ?? 1))
+      if (!mountedRef.current) return
       onComplete({
         features: result.features,
         proba: result.proba,
@@ -211,7 +217,6 @@ export default function VoiceTest({ onComplete }) {
         quality: { peak: audio.quality.peak, clippedRatio: audio.quality.clippedRatio, warnings: audio.quality.warnings },
       })
     } catch (e) {
-      clearInterval(stepper)
       setError(e.message)
       setPhase('error')
     }

@@ -42,10 +42,21 @@ export async function startRecording() {
     },
   })
   const AC = window.AudioContext || window.webkitAudioContext
-  const ctx = new AC()
-  const blobUrl = URL.createObjectURL(new Blob([WORKLET_CODE], { type: 'application/javascript' }))
-  await ctx.audioWorklet.addModule(blobUrl)
-  URL.revokeObjectURL(blobUrl)
+  let ctx
+  try {
+    ctx = new AC()
+    const blobUrl = URL.createObjectURL(new Blob([WORKLET_CODE], { type: 'application/javascript' }))
+    try {
+      await ctx.audioWorklet.addModule(blobUrl)
+    } finally {
+      URL.revokeObjectURL(blobUrl)
+    }
+  } catch (err) {
+    // Kurulum başarısızsa mikrofon açık kalmasın, ses bağlamı kapansın
+    stream.getTracks().forEach((t) => t.stop())
+    ctx?.close().catch(() => {})
+    throw err
+  }
 
   const source = ctx.createMediaStreamSource(stream)
   const analyser = ctx.createAnalyser()

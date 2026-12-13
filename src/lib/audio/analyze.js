@@ -1,21 +1,27 @@
 /**
  * Ses analizini Web Worker'da çalıştırır. Worker desteklenmezse ana iş parçacığında çalışır.
  * @param {Float32Array} samples 16 kHz mono örnekler
+ * @param {number} sampleRate
+ * @param {(stage: 'features'|'model') => void} [onStage] gerçek ilerleme: hangi aşamanın başladığı
  * @returns {Promise<{features, extras, vector, decision, proba, outOfRange, reliable}>}
  */
-export function analyzeVoice(samples, sampleRate) {
+export function analyzeVoice(samples, sampleRate, onStage) {
   return new Promise((resolve, reject) => {
     let worker
     try {
       worker = new Worker(new URL('./analyze.worker.js', import.meta.url), { type: 'module' })
     } catch {
-      return fallback(samples, sampleRate).then(resolve, reject)
+      return fallback(samples, sampleRate, onStage).then(resolve, reject)
     }
     const timer = setTimeout(() => {
       worker.terminate()
       reject(new Error('Analiz zaman aşımına uğradı.'))
     }, 30000)
     worker.onmessage = (e) => {
+      if (e.data.stage) {
+        onStage?.(e.data.stage)
+        return
+      }
       clearTimeout(timer)
       worker.terminate()
       if (e.data.ok) resolve(e.data.result)
@@ -32,9 +38,11 @@ export function analyzeVoice(samples, sampleRate) {
   })
 }
 
-async function fallback(samples, sampleRate) {
+async function fallback(samples, sampleRate, onStage) {
   const [{ extractFeatures }, { predictor }] = await Promise.all([import('./features.js'), import('../predictor.js')])
+  onStage?.('features')
   const f = extractFeatures(samples, sampleRate)
+  onStage?.('model')
   return {
     features: { ...f, extras: undefined },
     extras: { contour: f.extras.contour, voicedFrames: f.extras.voicedFrames, duration: f.extras.duration, sampleRate },

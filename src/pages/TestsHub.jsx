@@ -71,7 +71,7 @@ export default function TestsHub() {
                       Son: <RiskBadge score={last.score} /> {last.date.toLocaleDateString('tr-TR')}
                     </span>
                   ) : (
-                    <span className="text-xs text-slate-400">Henüz yapılmadı</span>
+                    <span className="text-xs text-slate-500">Henüz yapılmadı</span>
                   )}
                   <span className="flex items-center gap-1 text-sm font-semibold text-brand-600 transition group-hover:gap-2 dark:text-brand-300">
                     Başla <ArrowRight className="size-4" />

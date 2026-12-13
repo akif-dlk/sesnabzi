@@ -65,7 +65,7 @@ function FeatureSlider({ k, value, onChange }) {
         <span className="absolute top-0 h-2.5 w-0.5 -translate-x-1/2 rounded bg-emerald-500" style={{ left: pos(HEALTHY[k]) }} />
         <span className="absolute top-0 h-2.5 w-0.5 -translate-x-1/2 rounded bg-rose-500" style={{ left: pos(PARKINSON[k]) }} />
       </div>
-      <div className="flex justify-between text-[10px] text-slate-400">
+      <div className="flex justify-between text-[10px] text-slate-500">
         <span>{fmt(min, info.digits)}</span>
         <span>{fmt(max, info.digits)}</span>
       </div>

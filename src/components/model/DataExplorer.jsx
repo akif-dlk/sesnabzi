@@ -80,11 +80,11 @@ function MeansTable({ selected, onSelect }) {
                 </td>
                 <td className="py-2 pr-3 text-right font-mono text-xs text-slate-700 dark:text-slate-300">
                   {fmt(s.healthy.mean, info.digits)}
-                  <span className="block text-[10px] text-slate-400">± {fmt(s.healthy.std, info.digits)}</span>
+                  <span className="block text-[10px] text-slate-500">± {fmt(s.healthy.std, info.digits)}</span>
                 </td>
                 <td className="py-2 pr-3 text-right font-mono text-xs text-slate-700 dark:text-slate-300">
                   {fmt(s.parkinson.mean, info.digits)}
-                  <span className="block text-[10px] text-slate-400">± {fmt(s.parkinson.std, info.digits)}</span>
+                  <span className="block text-[10px] text-slate-500">± {fmt(s.parkinson.std, info.digits)}</span>
                 </td>
                 <td className="py-2 text-right">
                   <Badge color={diff > 0 ? 'rose' : 'teal'}>

@@ -20,7 +20,7 @@ function Accordion({ items }) {
         <div key={it.q} className="card overflow-hidden p-0">
           <button onClick={() => setOpen(open === i ? -1 : i)} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-slate-900 dark:text-white" aria-expanded={open === i}>
             {it.q}
-            <ChevronDown className={cx('size-5 shrink-0 text-slate-400 transition-transform', open === i && 'rotate-180')} />
+            <ChevronDown className={cx('size-5 shrink-0 text-slate-500 transition-transform', open === i && 'rotate-180')} />
           </button>
           <AnimatePresence initial={false}>
             {open === i && (
@@ -76,7 +76,7 @@ export default function Guide() {
                 <Reveal key={k} delay={(i % 2) * 0.08}>
                   <Card className="h-full p-5">
                     <p className="font-bold text-slate-900 dark:text-white">
-                      {f.label} <span className="text-xs font-medium text-slate-400">({f.unit})</span>
+                      {f.label} <span className="text-xs font-medium text-slate-500">({f.unit})</span>
                     </p>
                     <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{f.desc}</p>
                     <p className={cx('mt-3 text-xs font-semibold', f.pdDirection === 'up' ? 'text-rose-600' : 'text-amber-600')}>
