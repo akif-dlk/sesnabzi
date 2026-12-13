@@ -134,4 +134,64 @@ Hoca haklı. Tur 1 düzeltmeleri, iş bittikten sonra birkaç saniye içinde 7 c
 - **Kullanıcıya dönük her yorum test edilmeli.** En kritik hata modelde değil, bir rozetin 6 satırlık hesabındaydı ve hiçbir test onu görmüyordu.
 - **Belgedeki sayı ya otomatik denetlenmeli ya da hiç yazılmamalı.** Elle güncellenen sayılar iki turdur bayatlıyor.
 
+## Tur 4: Not 73 / 100 (+2)
+
+**Hocanın genel izlenimi (özet):** Tur 3 düzeltmelerinin çoğu doğru ve kanıtlanabilir; eğitim betiği yine beş JSON'u bayt bayt aynı üretiyor. Notu tutan üç şey: (1) uzak depo ve canlı adres hâlâ yok (tavan 75); (2) pre-commit kancası commit'in içeriğini değil çalışma ağacını denetliyormuş: tur 3'ün 7 commit'inin **6'sı tek başına `npm run check`'ten geçmiyor**; (3) tarayıcıdaki Jitter ölçümü bilinen jitter'lı sentetik seslerde gerçek değerin çok altında kalıyor, tek ölçümün bandının kararsız olduğu da kullanıcıya söylenmiyor.
+
+### Tur 3 düzeltmelerinin doğrulanması
+
+15 iddianın 11'i tam, 4'ü kısmi doğrulandı; yanlış çıkan yok. Kısmi kalanlar: MDC'nin gerekçesiz biçimde birleşik skora uygulanması, "her commit'te otomatik denetlenir" cümlesi, SNR kapısının geri sayımı analize sokması ve "Ne olur?" laboratuvarında aynı kişinin diğer kayıtlarının komşu kalması. Hepsi aşağıda ele alındı.
+
+**Tur 3 tablosuna düzeltme notu:** Satır 7'deki SNR eşikleri (25/20 dB) bu turda 30/25 dB'e çekildi; satır 11'deki "Titrek ses" skoru (79) yeni ölçüm yöntemiyle 90'dır. Nedenleri aşağıda (bulgu 2 ve 5).
+
+### Yeni bulgular ve yapılanlar
+
+| # | Önem | Bulgu | Yapılan | Commit |
+| --- | --- | --- | --- | --- |
+| 1 | Yüksek | Kanca çalışma ağacını denetliyor; tur 3'ün 6/7 commit'i tek başına kırık | `scripts/check-staged.mjs`: index `git checkout-index` ile geçici klasöre çıkarılıyor, kontroller orada çalışıyor. Bozuk bir dosya yalnızca index'e konarak kancanın commit'i reddettiği denendi; bu turda kanca bir commit'i gerçekten durdurdu (bir JSX dizesindeki kesme işareti). CI push'taki her commit'i ayrı ayrı deniyor. Belgelerdeki güvence cümleleri düzeltildi | `d583d21` |
+| 2 | Yüksek | Jitter bilinen jitter'ın ~%32–57'sini ölçüyor | Jitter ve Shimmer artık **döngü döngü** ölçülüyor: her sesli bölümde tepe işaretlenip bir sonraki döngü dalga biçimi eşleştirmesiyle bulunuyor, sonra tepeye kilitleniyor (Praat "local" tanımı). JS ve Python birebir aynı. `tests/cycles.test.js`: kapanma anları bilinen jitter/shimmer ile dizilmiş sentetik seslerde ölçüm gerçeğin ±%20'si içinde. Eski yöntem aynı seslerde Jitter'ın ~%35–65'ini, **Shimmer'ın ~%20'sini** buluyordu (hoca Shimmer'ı doğrulamamıştı) | `0cf9806` |
+| 3 | Yüksek | Tek ölçümün bandı kararsız, sonuç sayfası söylemiyor; kişi düzeyi AUC raporlanmamış | Sonuç sayfasında "Tek ölçüm kararlı değildir" notu (78/252 kişi, %31) ve tekrar önerisi. Kişi düzeyi AUC (0,76; tek kayıt 0,75) README ve Model sayfasında; `check-docs` denetliyor. "Orta" bandın bilgi taşımadığı yazılı | `8465626` |
+| 4 | Orta | Sesin 30 puanlık eşiği gerekçesiz biçimde birleşik skora uygulanıyor | Birleşik skor değişimi artık renklendirilmiyor ("tekrar ölçüm gürültüsü bilinmiyor"); bantların anlamının yalnızca ses skoru için sınandığı yazılı. Ağırlıkların duyarlılık analizi yapılmadı (açık) | `8465626` |
+| 5 | Orta | Geri sayım analize giriyor; sesli/sessiz kapısı yok | Analiz geri sayımdan sonra başlıyor, geri sayım yalnızca SNR için. Otokorelasyonu 0,45'in altındaki çerçeveler perde/HNR'ye girmiyor (JS ve Python). Yeni ölçüm gürültüye daha duyarlı olduğu için eşikler 30/25 dB; `verify`'da "uygulama yolu" satırları (geri sayım öneki + gürültü) | `0cf9806` |
+| 6 | Orta | Giriş sayfası grafik kütüphanesini (151 kB gzip) indiriyor | React, recharts'ın parçasına düşüyormuş. `advancedChunks` ile ayrıldı; ilk yükleme ~304 → ~158 kB gzip. `scripts/check-bundle.mjs` bunu her check'te denetliyor | `17e2fa6` |
+| 7 | Orta | Gerçek mikrofon yolu (iOS dahil) hiç denenmemiş; AudioContext kullanıcı hareketinin dışında | AudioContext artık tıklamayla aynı eş zamanlı adımda oluşturuluyor. **Gerçek cihaz denemesi yapılmadı** (açık; aşağıya bakın) | `2d5cca5` |
+| 8 | Düşük–Orta | "Ne olur?"da aynı kişinin diğer kayıtları komşu (755 kaydın 120'si) | `dataset-rows.json`'a kişi kimliği; tamamlayıcı kişinin bütün kayıtlarını atlıyor. Test 755 kaydın hepsini deniyor | `4ebef96` |
+| 9 | Düşük–Orta | Parmak vurma puanı giriş yöntemini yok sayıyor | Klavyede vuruş sayısı skora girmiyor; karşılaştırma yalnızca aynı yöntem ve elle. Eşiklerin veriye dayanmadığı kodda yazılı | `3904d63` |
+| 10 | Düşük | `check-docs` tek yönlü; bayat yorumlar (`~7,5 puan`, docstring) | Bayat ifade listesi README ve `src` (yorumlar dahil) içinde taranıyor; `change.js` yorumu ve `make-sample.mjs` docstring'i düzeltildi | `8465626`, `0cf9806` |
+| 11 | Düşük | Totolojik/abartılı testler (`MDC > sd`, "mikrofondan uzaklaşma") | Totolojik test kaldırıldı; kazanç testinin adı "dijital ölçekleme" oldu; kısık ses + sabit oda gürültüsü testi eklendi | `8465626`, `76ca975` |
+| 12 | Düşük | "30 puana kadar farklı çıkabilir" yanlış (MDC üst sınır değil) | "Farkların %95'i 30 puanın altındadır; daha büyük farklar da görülür" (en büyük fark 86) | `8465626` |
+| 13 | Düşük | KVKK aydınlatma metni yok | Ayarlar sayfasında: hangi veri, nerede (şifresiz LocalStorage), ne kadar süre, ortak cihaz riski, nasıl silinir | `76ca975` |
+
+**Hocanın deneyi üzerine bir not (bulgu 2):** Hocanın sentetik sesinde her darbe kendi periyoduyla birlikte uzuyordu ve "gerçek jitter" darbe başlangıçlarından hesaplanıyordu. Gerçek seste ve her jitter ölçerde işaretlenen an glottal kapanmadır; o sinyalde kapanma aralıkları iki komşu periyodun karışımıdır, bu yüzden *doğru* çalışan bir ölçer bile ~%50 bulur. Kalibrasyon testi bu yüzden kapanma anları bağımsız olarak dizilen bir sinyal kullanıyor. Bulgunun özü yine doğruydu: eski yöntem bu doğru kurulmuş sinyalde de Jitter'ı ~%35–65, Shimmer'ı ~%20 ölçüyordu.
+
+**Yan bulgu:** Test ve `verify`'daki sözde rastgele üreteç (LCG), JavaScript'te `seed * 1103515245` 2⁵³'ü aştığı için hassasiyet kaybediyor ve ~10 bin örnekte tekrarlıyordu; "beyaz gürültü" aslında periyodikti. mulberry32 ile değiştirildi; titrek ses demosu yeni üreteçle yeniden sentezlendi (`0cf9806`).
+
+**Bu turun commit'leri** (`d583d21` … bu belge) yeni kancayla, her biri kendi içeriği üzerinde `npm run check`'ten geçerek atıldı. Ayrıca hepsi `git archive` ile tek tek çıkarılıp yeniden denendi:
+
+| Commit | `npm run check` (tek başına) | Test |
+| --- | --- | --- |
+| `d583d21` kanca | geçti | 57 |
+| `17e2fa6` paket bölme | geçti | 57 |
+| `0cf9806` döngü bazlı ölçüm | geçti | 65 |
+| `2d5cca5` AudioContext | geçti | 65 |
+| `8465626` sonuç dürüstlüğü | geçti | 66 |
+| `4ebef96` "Ne olur?" kişi sızıntısı | geçti | 68 |
+| `3904d63` parmak vurma | geçti | 70 |
+| `76ca975` KVKK, testler | geçti | 71 |
+
+Bu belgeyi içeren son commit yalnızca kancayla denetlendi. Commit'lerin çoğu ilgili düzeltme bittiğinde atıldı (20:27–20:42). Son üçü (`4ebef96`, `3904d63`, `76ca975`) model yeniden eğitilirken paralel yürütüldüğü için 21 saniye içinde arka arkaya atıldı; her biri yine kendi içeriği üzerinde denetlendi.
+
+**Açık kalan:**
+- Public GitHub deposu ve Vercel canlı adresi (öğrencinin adımları; tavan 75).
+- Gerçek cihaz (Android Chrome ve iOS Safari) ile sessiz ve gürültülü ortamda ölçüm tablosu. Bu bir yapay zeka ajanının yapamayacağı, öğrencinin kendi telefonuyla yapması gereken bir adım.
+- Döngü bazlı ölçüm yalnızca sentetik seslerle kalibre edildi; gerçek kayıtlarda Praat'a karşı karşılaştırma yapılmadı.
+- Birleşik skor ağırlıkları için duyarlılık analizi; cinsiyete göre başarı analizi (orijinal UCI dosyası gerekiyor).
+
+### Bu turda öğrenilenler
+
+- **Kanca neyi denetliyorsa güvence odur.** Çalışma ağacını denetleyen kanca, bölünmüş commit'lerin her birinin sağlam olduğunu göstermiyordu. Şimdi denetlenen şey tam olarak commit'in içeriği.
+- **Bir ölçüm aracını bilinen girdiyle sınamadan ona güvenme.** JS ile Python'un birebir aynı sonucu vermesi, ölçümün *doğru* olduğunu değil, iki kopyanın aynı olduğunu gösteriyordu. Doğruluk ancak gerçek değeri bilinen bir sinyalle ölçülebildi; aynı deney Shimmer'daki daha büyük hatayı da ortaya çıkardı.
+- **Kalibrasyon sinyalinin kendisi de sınanmalı.** Hocanın sentetik sesindeki "gerçek değer" tanımı ölçülen büyüklükle aynı değildi; düzeltilmeden kurulan bir kalibrasyon yanlış bir düzeltmeye götürürdü.
+- **Test aracının rastgeleliği bile yanıltabilir.** JavaScript'te büyük tamsayı çarpımı sessizce hassasiyet kaybediyor.
+
 <!-- Sonraki turlar aşağıya eklenir -->
