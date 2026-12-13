@@ -47,6 +47,15 @@ describe('oturum doğrulama', () => {
     expect(sanitizeSession(session({ voice: { ...voice, contour: 'x' } }))).toBeNull()
   })
 
+  it('iç içe alanları doğrular: MFCC uzunluğu, outOfRange ve contour öğeleri (tur 3 bulgu 9)', () => {
+    const mfcc = (n) => ({ ...voice, features: { ...voice.features, MFCC: Array(n).fill(0.1) } })
+    expect(sanitizeSession(session({ voice: mfcc(14) }))).toBeNull()
+    expect(sanitizeSession(session({ voice: { ...voice, outOfRange: 'x' } }))).toBeNull()
+    expect(sanitizeSession(session({ voice: { ...voice, outOfRange: [{ feature: 3 }] } }))).toBeNull()
+    expect(sanitizeSession(session({ voice: { ...voice, contour: [{ t: 0, f0: 'a', rms: 0 }] } }))).toBeNull()
+    expect(sanitizeSession(session({ voice: { ...voice, outOfRange: [{ feature: 'NHR' }], contour: [{ t: 0, f0: 120, rms: 0.1 }] } }))).not.toBeNull()
+  })
+
   it('türü içerikle tutarlı hâle getirir', () => {
     const s = sanitizeSession(session({ kind: 'voice', voice: undefined, survey: { score: 10, answers: {} } }))
     expect(s.kind).toBe('survey')

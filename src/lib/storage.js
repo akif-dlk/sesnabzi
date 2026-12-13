@@ -65,11 +65,16 @@ function validVoice(v) {
     inRange(v.proba, 0, 1) &&
     isObj(v.features) &&
     VOICE_KEYS.every((k) => isNum(v.features[k])) &&
+    // İç içe alanlar da doğrulanır: sonuç sayfası MFCC'yi veri setindeki 13 katsayıyla eşler, outOfRange ve
+    // contour öğelerini doğrudan okur (değerlendirme turu 3, bulgu 9)
     Array.isArray(v.features.MFCC) &&
+    v.features.MFCC.length === 13 &&
     v.features.MFCC.every(isNum) &&
     optional(v.reliable, (x) => typeof x === 'boolean') &&
-    optional(v.contour, Array.isArray) &&
-    optional(v.modelVersion, (x) => typeof x === 'string')
+    optional(v.outOfRange, (a) => Array.isArray(a) && a.every((o) => isObj(o) && typeof o.feature === 'string')) &&
+    optional(v.contour, (a) => Array.isArray(a) && a.every((c) => isObj(c) && isNum(c.t) && isNum(c.f0) && isNum(c.rms))) &&
+    optional(v.modelVersion, (x) => typeof x === 'string') &&
+    optional(v.unreliableReason, (x) => x === 'noise')
   )
 }
 const validScored = (p) => isObj(p) && inRange(p.score, 0, 100) && optional(p.metrics, isObj)
