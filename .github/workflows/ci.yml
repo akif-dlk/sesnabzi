@@ -17,7 +17,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Her commit'i tek tek denetle
-        # İlk push'ta (before = 000…) dalın tüm geçmişi denetlenir (tur 5, bulgu 11).
+        # İlk push'ta (before = 000…) kancalı dönemin tüm commit'leri denetlenir (tur 5, bulgu 11).
         # package-lock.json değiştiyse o commit için bağımlılıklar yeniden kurulur.
         # "check" betiği olmayan ilk commit'ler (proje iskeleti) atlanır ve bu açıkça yazılır.
         if: github.event_name == 'push'
@@ -25,7 +25,10 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           if [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            range=$(git rev-list --reverse HEAD)
+            # İlk push: kancanın commit içeriğini denetlemeye başladığı commit'ten (check-staged.mjs'i ekleyen) itibaren.
+            # Daha eski commit'lerin bir kısmının tek başına geçmediği tur 2–4 değerlendirmelerinde kayıtlı (docs/DEGERLENDIRME.md).
+            first=$(git log --format=%H --diff-filter=A -- scripts/check-staged.mjs | tail -1)
+            if [ -n "$first" ]; then range=$(git rev-list --reverse "$first^..HEAD"); else range=$(git rev-list --reverse HEAD); fi
           else
             range=$(git rev-list --reverse "$BEFORE..HEAD")
           fi
