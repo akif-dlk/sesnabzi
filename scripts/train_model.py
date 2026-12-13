@@ -9,9 +9,10 @@ olarak dışa aktarır:
 
   * src/data/model.json        -> ölçekleyici, destek vektörleri, Platt katsayıları,
                                   başarı metrikleri, ROC eğrisi, özellik önemleri
-  * src/data/dataset.json      -> veri seti özet istatistikleri, histogramlar,
-                                  saçılım grafiği noktaları ve "Ne olur?" laboratuvarı
-                                  için 6 temel özellik + MFCC satırları
+  * src/data/metrics.json      -> yalnızca başarı metrikleri (ana sayfa için hafif dosya)
+  * src/data/dataset.json      -> veri seti özet istatistikleri ve histogramlar
+  * src/data/dataset-rows.json -> saçılım grafiği ve "Ne olur?" laboratuvarı için
+                                  6 temel özellik + 13 MFCC satırları
   * scripts/out/test_vectors.json -> JS tarafındaki çıkarım ve ses analizinin
                                   Python ile birebir aynı sonucu verdiğini doğrulamak
                                   için referans değerler
@@ -43,6 +44,8 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 VERI = os.path.join(KOK, "scripts", "data", "parkinsons_ses_verisi.csv")
 CIKTI_MODEL = os.path.join(KOK, "src", "data", "model.json")
 CIKTI_VERI = os.path.join(KOK, "src", "data", "dataset.json")
+CIKTI_METRIK = os.path.join(KOK, "src", "data", "metrics.json")
+CIKTI_SATIR = os.path.join(KOK, "src", "data", "dataset-rows.json")
 CIKTI_TEST = os.path.join(KOK, "scripts", "out", "test_vectors.json")
 
 TEMEL = ["Fo_Hz", "Jitter", "Shimmer", "HNR", "NHR", "meanIntensity"]
@@ -152,7 +155,10 @@ veri_json = {
     "classCounts": {"healthy": int((df.status == 0).sum()), "parkinson": int((df.status == 1).sum())},
     "stats": istatistik,
     "histograms": histogramlar,
-    # "Ne olur?" laboratuvarı: 6 temel özellikten en yakın 5 komşunun MFCC profilini tamamlamak için
+}
+
+# "Ne olur?" laboratuvarı ve saçılım grafiği için ham satırlar (ayrı dosya: yalnızca Model sayfasında yüklenir)
+satir_json = {
     "basic": r(df[TEMEL].values, 6),
     "mfcc": r(df[MFCC].values, 4),
     "status": df["status"].astype(int).tolist(),
@@ -268,6 +274,11 @@ with open(CIKTI_MODEL, "w", encoding="utf-8") as f:
     json.dump(model_json, f, ensure_ascii=False, separators=(",", ":"))
 with open(CIKTI_VERI, "w", encoding="utf-8") as f:
     json.dump(veri_json, f, ensure_ascii=False, separators=(",", ":"))
+# Ana sayfa gibi yalnızca metrik gösteren yerler için hafif dosya (destek vektörleri olmadan)
+with open(CIKTI_METRIK, "w", encoding="utf-8") as f:
+    json.dump({k: v for k, v in metrikler.items() if k not in ("roc", "importance")}, f, ensure_ascii=False, separators=(",", ":"))
+with open(CIKTI_SATIR, "w", encoding="utf-8") as f:
+    json.dump(satir_json, f, ensure_ascii=False, separators=(",", ":"))
 with open(CIKTI_TEST, "w", encoding="utf-8") as f:
     json.dump({"model": model_testleri, "audio": ses_testleri}, f, ensure_ascii=False)
 

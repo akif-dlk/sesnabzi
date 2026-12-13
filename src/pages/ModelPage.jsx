@@ -1,0 +1,237 @@
+import {
+  AlertTriangle,
+  BrainCircuit,
+  CheckCircle2,
+  Cpu,
+  Database,
+  FileCode2,
+  Layers,
+  Microscope,
+  ShieldCheck,
+  Target,
+  TrendingUp,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import DataExplorer from '../components/model/DataExplorer'
+import ModelCharts from '../components/model/ModelCharts'
+import ModelPipeline from '../components/model/ModelPipeline'
+import WhatIfLab from '../components/model/WhatIfLab'
+import { fmt } from '../components/charts/chartTheme'
+import { Page } from '../components/layout/Layout'
+import { AnimatedNumber, Badge, Card, CardTitle, PageHeader, Reveal, StatCard } from '../components/ui/ui'
+import dataset from '../data/dataset.json'
+import { MODEL } from '../lib/predictor'
+
+const M = MODEL.metrics
+const pct = (v, d = 1) => `%${fmt(v * 100, d)}`
+
+/** Oranı Türkçe yazımla ("%87,4") ve sayaç animasyonuyla gösterir. */
+function Pct({ v }) {
+  return <AnimatedNumber value={v * 100} decimals={1} prefix="%" />
+}
+
+/** Bölüm başlığı: küçük üst başlık + büyük başlık + kısa açıklama. */
+function SectionHeading({ eyebrow, title, children }) {
+  return (
+    <Reveal className="mt-16 mb-6 max-w-3xl">
+      <p className="text-xs font-bold tracking-widest text-brand-600 uppercase dark:text-brand-400">{eyebrow}</p>
+      <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">{title}</h2>
+      {children && <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{children}</p>}
+    </Reveal>
+  )
+}
+
+/** Anahtar–değer satırlarından oluşan küçük künye listesi. */
+function FactList({ items }) {
+  return (
+    <dl className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+      {items.map(([k, v]) => (
+        <div key={k} className="flex items-start justify-between gap-4 py-2">
+          <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
+          <dd className="text-right font-semibold text-slate-800 dark:text-slate-100">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+const LIMITS = [
+  {
+    title: 'Klinik kayıt koşulları',
+    text: 'Veri seti klinikte, profesyonel mikrofonlarla ve kontrollü ortamda kaydedildi. Telefon veya dizüstü mikrofonu aynı ölçümleri farklı üretir.',
+  },
+  {
+    title: 'Sınıf dengesizliği',
+    text: `Kayıtların ${pct(dataset.classCounts.parkinson / dataset.rows, 0)}'i Parkinson grubundan. class_weight="balanced" bunu kısmen dengelese de model belirsiz durumlarda Parkinson yönüne eğilimlidir.`,
+  },
+  {
+    title: 'Tarayıcı mikrofonu farkı',
+    text: 'En etkili özellikler olan ortalama ses şiddeti ve MFCC değerleri; mikrofon kazancı, mesafe ve gürültü bastırma ayarlarından doğrudan etkilenir.',
+  },
+  {
+    title: 'Küçük veri seti',
+    text: `${dataset.rows} kayıt makine öğrenmesi için küçüktür; aynı kişiden birden çok kayıt bulunabildiği için gerçek dünya başarısı test doğruluğundan düşük olabilir.`,
+  },
+  {
+    title: 'Tıbbi cihaz değildir',
+    text: 'SesNabzı eğitim amaçlı bir ön tarama aracıdır; tanı koymaz, klinik olarak doğrulanmamıştır ve hekim muayenesinin yerini tutmaz.',
+  },
+  {
+    title: 'Diğer testler sezgiseldir',
+    text: 'Spiral çizim, parmak vurma ve belirti anketi eğitilmiş modeller değildir; literatürdeki bulgulara dayanan sezgisel (heuristic) puanlamalardır.',
+  },
+]
+
+/** Model ve Veri sayfası: yapay zeka modelinin nasıl eğitildiğini, ne kadar başarılı olduğunu ve sınırlarını şeffafça anlatır. */
+export default function ModelPage() {
+  const [rows, setRows] = useState(null)
+  const [rowsError, setRowsError] = useState(false)
+
+  // 755 satırlık ham veri (~114 KB) yalnızca bu sayfada ve ihtiyaç anında yüklenir
+  useEffect(() => {
+    let alive = true
+    import('../data/dataset-rows.json')
+      .then((m) => alive && setRows(m.default))
+      .catch(() => alive && setRowsError(true))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const svCount = MODEL.svm.supportVectors.length
+
+  return (
+    <Page wide>
+      <PageHeader eyebrow="Yapay Zeka Modeli" title="Model ve Veri" icon={BrainCircuit}>
+        SesNabzı'nın ses analizi, gerçek hasta kayıtlarıyla eğitilmiş bir Destek Vektör Makinesi (SVM) modeline dayanır. Bu sayfada modelin hangi veriyle eğitildiğini, sesinizi
+        nasıl sayılara çevirip karar verdiğini, ne kadar başarılı olduğunu ve nerede yanılabileceğini açıkça görebilirsiniz.
+      </PageHeader>
+
+      {/* Künye: veri seti ve model */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Reveal>
+          <Card className="h-full">
+            <CardTitle icon={Database} sub="UCI Machine Learning Repository · Sakar ve ark., 2018">
+              Veri seti
+            </CardTitle>
+            <p className="mb-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              İstanbul Üniversitesi-Cerrahpaşa Tıp Fakültesi Nöroloji Anabilim Dalı'nda toplanan Parkinson ses veri seti. Katılımcılar sürekli bir "a" sesi çıkarmış, kayıtlardan
+              akustik ölçümler hesaplanmıştır.
+            </p>
+            <FactList
+              items={[
+                ['Kayıt sayısı', `${dataset.rows} (tekrarlar çıkarıldıktan sonra)`],
+                ['Sınıflar', `${dataset.classCounts.healthy} sağlıklı · ${dataset.classCounts.parkinson} Parkinson`],
+                ['Özellik sayısı', '19 = 6 temel akustik + 13 MFCC'],
+                ['Temel özellikler', 'Fo, Jitter, Shimmer, HNR, NHR, ortalama şiddet'],
+                ['Eğitim / test bölmesi', `${M.trainSize} / ${M.testSize} (%80 / %20, tabakalı)`],
+              ]}
+            />
+          </Card>
+        </Reveal>
+        <Reveal delay={0.08}>
+          <Card className="h-full">
+            <CardTitle icon={Cpu} sub="Python scikit-learn ile eğitildi, tarayıcıda JavaScript ile çalışır">
+              Model
+            </CardTitle>
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              <Badge color="brand">StandardScaler</Badge>
+              <Badge color="violet">SVC · RBF çekirdek</Badge>
+              <Badge color="teal">C = {MODEL.params.C}</Badge>
+              <Badge color="amber">class_weight = "{MODEL.params.class_weight}"</Badge>
+            </div>
+            <FactList
+              items={[
+                ['Destek vektörü', `${svCount} adet × 19 boyut`],
+                ['Çekirdek parametresi γ', `${fmt(MODEL.svm.gamma, 5)} ("scale")`],
+                ['Olasılık', 'Platt ölçeklemesi (sigmoid)'],
+                ['Eğitim doğruluğu', pct(M.trainAccuracy)],
+                ['Çıkarım', 'Tamamen cihazda · sunucuya veri gitmez'],
+              ]}
+            />
+            <p className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200">
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>
+                Eğitilen modelin tüm parametreleri JSON'a aktarıldı. <code className="rounded bg-emerald-100 px-1 font-mono dark:bg-emerald-500/20">npm run verify</code> komutu,
+                JavaScript çıkarımının {M.testSize} test kaydında ve örnek ses dosyalarında Python ile aynı sonucu verdiğini doğrular.
+              </span>
+            </p>
+          </Card>
+        </Reveal>
+      </div>
+
+      {/* Başarı metrikleri */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <Reveal>
+          <StatCard icon={Target} label="Test doğruluğu" value={<Pct v={M.testAccuracy} />} hint={`${M.testSize} kayıtlık ayrılmış test seti`} />
+        </Reveal>
+        <Reveal delay={0.05}>
+          <StatCard icon={TrendingUp} label="ROC AUC" value={M.auc} decimals={3} color="teal" hint="1,0 = kusursuz ayrım · 0,5 = yazı tura" />
+        </Reveal>
+        <Reveal delay={0.1}>
+          <StatCard icon={Layers} label="5-katlı CV ortalaması" value={<Pct v={M.cvMean} />} color="brand" hint={`± ${fmt(M.cvStd * 100, 1)} puan standart sapma · ${M.cvScores.length} katman`} />
+        </Reveal>
+        <Reveal delay={0.15}>
+          <StatCard icon={Microscope} label="Parkinson duyarlılığı" value={<Pct v={M.recallParkinson} />} color="rose" hint="Gerçek Parkinson kayıtlarının yakalanma oranı" />
+        </Reveal>
+        <Reveal delay={0.2}>
+          <StatCard icon={ShieldCheck} label="Özgüllük" value={<Pct v={M.specificity} />} color="amber" hint="Sağlıklı kayıtların doğru tanınma oranı" />
+        </Reveal>
+      </div>
+
+      <SectionHeading eyebrow="Adım adım" title="Model nasıl çalışır?">
+        Sesiniz önce sayılara, sonra bir karar puanına, en son da 0–100 arası bir olasılığa dönüşür. Bütün adımlar tarayıcınızda, bir Web Worker içinde çalışır.
+      </SectionHeading>
+      <Reveal>
+        <ModelPipeline />
+      </Reveal>
+
+      <SectionHeading eyebrow="Başarı" title="Model ne kadar iyi?">
+        Model, eğitimde hiç görmediği {M.testSize} kayıt üzerinde sınandı. Grafiklerin üzerine gelerek ayrıntıları görebilirsiniz.
+      </SectionHeading>
+      <ModelCharts />
+
+      <SectionHeading eyebrow="Veri" title="Veriyi keşfet">
+        Sağlıklı ve Parkinson gruplarının akustik ölçümleri nasıl farklılaşıyor? Bir özellik seçin, dağılımı karşılaştırın.
+      </SectionHeading>
+      {rowsError && (
+        <p className="mb-4 rounded-2xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-200">Ham kayıtlar yüklenemedi; saçılım grafiği ve rastgele kayıt devre dışı.</p>
+      )}
+      <DataExplorer rows={rows} />
+
+      <SectionHeading eyebrow="Etkileşimli deney" title="Ne olur? Laboratuvarı">
+        Gerçek bir model, gerçek veri: değerleri değiştirin, Parkinson olasılığının anında nasıl tepki verdiğini izleyin.
+      </SectionHeading>
+      <Reveal>
+        <WhatIfLab rows={rows} />
+      </Reveal>
+
+      <SectionHeading eyebrow="Dürüstlük" title="Sınırlılıklar">
+        İyi bir yapay zeka projesi, neyi yapamadığını da açıkça söyler.
+      </SectionHeading>
+      <Reveal>
+        <Card className="border-amber-200/80 dark:border-amber-500/20">
+          <CardTitle icon={AlertTriangle} sub="Sonuçları yorumlarken bunları göz önünde bulundurun">
+            Modelin bilinen sınırları
+          </CardTitle>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {LIMITS.map((l, i) => (
+              <li key={l.title} className="flex gap-3 rounded-2xl border border-slate-200/80 p-4 dark:border-slate-800">
+                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-amber-100 text-xs font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">{i + 1}</span>
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">{l.title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{l.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <FileCode2 className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Eğitim betiği: <code className="font-mono">scripts/train_model.py</code> · Model dosyası: <code className="font-mono">src/data/model.json</code> · Çıkarım:{' '}
+            <code className="font-mono">src/lib/model.js</code>
+          </p>
+        </Card>
+      </Reveal>
+    </Page>
+  )
+}

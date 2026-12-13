@@ -1,0 +1,128 @@
+/**
+ * Uygulama içi metin içerikleri: ses özellikleri sözlüğü, belirti anketi, rehber ve SSS.
+ * Anket maddeleri, Parkinson'un yaygın motor ve motor-dışı erken belirtilerine dayanılarak
+ * proje için özgün olarak yazılmıştır; standart bir klinik ölçek değildir.
+ */
+
+/** Modelin kullandığı ses özellikleri ve anlamları */
+export const FEATURE_INFO = {
+  Fo_Hz: {
+    label: 'Temel Frekans (Fo)',
+    unit: 'Hz',
+    digits: 1,
+    pdDirection: 'down',
+    desc: 'Ses tellerinin saniyedeki titreşim sayısı, yani sesin perdesi. Parkinson\'da ses daha monoton ve genellikle daha pes olabilir.',
+  },
+  Jitter: {
+    label: 'Jitter (Perde Titreşimi)',
+    unit: 'oran',
+    digits: 5,
+    pdDirection: 'up',
+    desc: 'Ardışık titreşim periyotları arasındaki küçük düzensizlikler. Ses tellerinin kontrolü azaldıkça artar.',
+  },
+  Shimmer: {
+    label: 'Shimmer (Genlik Dalgalanması)',
+    unit: 'oran',
+    digits: 4,
+    pdDirection: 'up',
+    desc: 'Ardışık dalgaların yüksekliğindeki (ses gücündeki) düzensizlik. Titrek, kısık seste yükselir.',
+  },
+  HNR: {
+    label: 'HNR (Harmonik / Gürültü)',
+    unit: 'dB',
+    digits: 2,
+    pdDirection: 'down',
+    desc: 'Sesteki düzenli (harmonik) enerjinin gürültüye oranı. Değer düştükçe ses daha hırıltılı ve nefesli algılanır.',
+  },
+  NHR: {
+    label: 'NHR (Gürültü / Harmonik)',
+    unit: 'oran',
+    digits: 4,
+    pdDirection: 'up',
+    desc: 'HNR\'nin tersi: gürültü bileşeninin harmoniklere oranı. Yüksek değer daha fazla ses kısıklığına işaret eder.',
+  },
+  meanIntensity: {
+    label: 'Ortalama Ses Şiddeti',
+    unit: 'dB',
+    digits: 1,
+    pdDirection: 'down',
+    desc: 'Kaydın ortalama yüksekliği. Parkinson\'da hipofoni (sesin kısılması) sık görülür. Mikrofon kazancından etkilenir.',
+  },
+}
+
+export const MFCC_INFO =
+  'MFCC (Mel-Frekans Kepstral Katsayıları), sesin tınısını insan kulağının algısına benzer şekilde özetleyen 13 sayıdır. Ağız, dil ve gırtlak hareketlerindeki (artikülasyon) değişimleri yakalar.'
+
+/** Belirti anketi: 0 = Hayır, 1 = Bazen / Hafif, 2 = Evet / Sık */
+export const SURVEY_QUESTIONS = [
+  { id: 'tremor', group: 'Motor', weight: 3, text: 'Dinlenirken (örneğin elinizi kucağınızda tutarken) elinizde, parmaklarınızda veya çenenizde titreme fark ediyor musunuz?' },
+  { id: 'slowness', group: 'Motor', weight: 3, text: 'Düğme iliklemek, diş fırçalamak gibi günlük işleri eskisine göre daha yavaş yaptığınızı hissediyor musunuz?' },
+  { id: 'stiffness', group: 'Motor', weight: 2, text: 'Kol, bacak veya boynunuzda nedeni belli olmayan bir sertlik ya da kasılma hissi var mı?' },
+  { id: 'handwriting', group: 'Motor', weight: 2, text: 'El yazınız küçüldü mü ya da satır ilerledikçe harfleriniz sıkışıyor mu?' },
+  { id: 'gait', group: 'Motor', weight: 2, text: 'Yürürken adımlarınız kısaldı mı, ayaklarınızı sürüdüğünüzü ya da kollarınızın daha az sallandığını fark ettiniz mi?' },
+  { id: 'balance', group: 'Motor', weight: 1, text: 'Dengenizi kaybetme veya düşme yaşadınız mı?' },
+  { id: 'voice', group: 'Ses ve Yüz', weight: 2, text: 'Çevrenizdekiler sesinizin kısıldığını, alçaldığını veya monotonlaştığını söylüyor mu?' },
+  { id: 'face', group: 'Ses ve Yüz', weight: 1, text: 'Yüz ifadenizin azaldığı, donuk ya da ciddi göründüğünüz söyleniyor mu?' },
+  { id: 'smell', group: 'Motor dışı', weight: 2, text: 'Koku alma duyunuzda belirgin bir azalma var mı (soğuk algınlığı dışında)?' },
+  { id: 'sleep', group: 'Motor dışı', weight: 2, text: 'Uykunuzda rüyanızı yaşıyormuş gibi bağırma, tekme atma ya da kol sallama oluyor mu?' },
+  { id: 'constipation', group: 'Motor dışı', weight: 1, text: 'Uzun süredir devam eden kabızlık sorununuz var mı?' },
+  { id: 'mood', group: 'Motor dışı', weight: 1, text: 'Son aylarda belirgin isteksizlik, kaygı veya çökkünlük hissediyor musunuz?' },
+  { id: 'dizzy', group: 'Motor dışı', weight: 1, text: 'Ayağa kalktığınızda baş dönmesi veya kararma yaşıyor musunuz?' },
+]
+
+export const SURVEY_OPTIONS = [
+  { value: 0, label: 'Hayır' },
+  { value: 1, label: 'Bazen / Hafif' },
+  { value: 2, label: 'Evet / Sık' },
+]
+
+export const GUIDE_SECTIONS = [
+  {
+    id: 'nedir',
+    title: 'Parkinson hastalığı nedir?',
+    body: 'Parkinson, beyinde dopamin üreten sinir hücrelerinin zamanla azalmasıyla ortaya çıkan, ilerleyici bir nörolojik hastalıktır. Dünyada 10 milyondan fazla kişiyi etkilediği tahmin edilmektedir ve en sık 60 yaş üstünde görülür. Erken dönemde fark edilmesi, tedavi ve yaşam kalitesi planlaması için önemlidir.',
+  },
+  {
+    id: 'belirtiler',
+    title: 'Belirtiler nelerdir?',
+    body: 'Temel motor belirtiler: istirahat titremesi, hareketlerde yavaşlama (bradikinezi), kas sertliği (rijidite) ve denge bozukluğudur. Motor belirtilerden yıllar önce koku kaybı, REM uyku davranış bozukluğu, kabızlık ve ruh hali değişiklikleri görülebilir.',
+  },
+  {
+    id: 'ses',
+    title: 'Ses neden önemli?',
+    body: 'Hastaların büyük kısmında ses ve konuşma değişiklikleri (hipokinetik dizartri) görülür: ses kısılır, monotonlaşır, titrekleşir ve nefesli hale gelir. Bu değişiklikler bazen diğer belirtilerden önce ortaya çıkar. Jitter, Shimmer ve HNR gibi akustik ölçütler bu değişimleri sayısal olarak yakalar.',
+  },
+  {
+    id: 'spiral',
+    title: 'Spiral çizim ve parmak vurma testleri ne ölçer?',
+    body: 'Arşimet spirali çizimi, nörologların titremeyi ve hareket akıcılığını değerlendirmek için kullandığı klasik bir yöntemdir. Parmak vurma (finger tapping) testi ise hareket hızını, ritmini ve tekrarlandıkça yavaşlamayı (dekreman) gözlemler. SesNabzı bu testlerin dijital ve basitleştirilmiş birer benzerini sunar.',
+  },
+  {
+    id: 'ne-zaman',
+    title: 'Ne zaman doktora gitmeliyim?',
+    body: 'Dinlenirken geçmeyen titreme, belirgin yavaşlama, yürüme veya denge sorunları, el yazısında küçülme ya da çevrenizin fark ettiği ses değişiklikleri varsa bir nöroloji uzmanına başvurun. Bu uygulamanın sonucu ne olursa olsun belirtileriniz varsa doktora danışmak doğru adımdır.',
+  },
+]
+
+export const FAQ = [
+  {
+    q: 'Bu uygulama bana Parkinson tanısı koyabilir mi?',
+    a: 'Hayır. SesNabzı eğitim amaçlı bir ön tarama ve kişisel takip aracıdır. Tanı yalnızca uzman hekim muayenesi ve gerektiğinde ek tetkiklerle konur. Sonuçlar yalnızca farkındalık sağlamak içindir.',
+  },
+  {
+    q: 'Ses kaydım bir sunucuya gönderiliyor mu?',
+    a: 'Hayır. Kayıt, özellik çıkarımı ve yapay zeka modeli tamamen tarayıcınızda çalışır. Ses dosyası hiçbir yere yüklenmez ve kaydedilmez; yalnızca hesaplanan sayısal ölçümler cihazınızın LocalStorage alanında saklanır.',
+  },
+  {
+    q: 'Sonuçlarım neden testten teste değişiyor?',
+    a: 'Mikrofon kalitesi, ortam gürültüsü, ağız-mikrofon mesafesi, yorgunluk ve soğuk algınlığı ses ölçümlerini etkiler. En tutarlı sonuç için sessiz bir odada, aynı cihazla, mikrofona yaklaşık 20 cm uzaktan ve rahat bir ses tonuyla kayıt yapın. Tek bir sonuç yerine zaman içindeki eğilime bakın.',
+  },
+  {
+    q: 'Model ne kadar doğru?',
+    a: 'Model, 755 ses kaydından oluşan veri setinin ayrılmış test bölümünde yaklaşık %87 doğruluğa ulaşmıştır. Ancak bu veri profesyonel mikrofonlarla toplanmıştır. Sizin cihazınızın mikrofonu farklı olduğu için gerçek kullanımda doğruluk daha düşük olabilir. Ayrıntılar Model ve Veri sayfasında yer alır.',
+  },
+  {
+    q: 'Verilerimi nasıl silerim veya taşırım?',
+    a: 'Ayarlar sayfasından tüm verileri tek tıkla silebilir, JSON yedeği alıp başka bir cihaza yükleyebilirsiniz. Geçmiş sayfasından CSV olarak da dışa aktarabilirsiniz.',
+  },
+]

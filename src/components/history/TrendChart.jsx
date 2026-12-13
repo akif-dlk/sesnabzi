@@ -1,0 +1,147 @@
+import { useMemo, useState } from 'react'
+import { Area, CartesianGrid, ComposedChart, Legend, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import dataset from '../../data/dataset.json'
+import { COLORS, axisProps, fmt, gridProps, tooltipProps } from '../charts/chartTheme'
+import { Segmented } from '../ui/ui'
+import { formatDateShort, formatDateTime } from './sessionMeta'
+
+/**
+ * Seçilebilir ölçüt tanımları.
+ * - `risk`: 0–100 risk skoru; arka planda Düşük/Orta/Yüksek bantları çizilir.
+ * - `ref`: veri setindeki sağlıklı ve Parkinson grup ortalamaları referans çizgisi olarak gösterilir.
+ * - `scale`: veri setindeki ham değerin grafikte çarpılacağı katsayı (Jitter oran → %).
+ */
+const METRICS = {
+  combined: { label: 'Birleşik skor', unit: '', digits: 0, risk: true, hint: 'Tüm testlerin ağırlıklı birleşimi ve ses riski. Yüksek değer = daha belirgin bulgu.' },
+  voice: { label: 'Ses riski', unit: '%', digits: 1, risk: true, hint: 'Ses modelinin Parkinson sınıfı olasılığı (%).' },
+  fo: { label: 'Fo (Hz)', unit: ' Hz', digits: 1, ref: 'Fo_Hz', hint: 'Ortalama temel frekans (perde). Parkinson grubunda ortalama daha düşüktür.' },
+  jitter: { label: 'Jitter', unit: '%', digits: 3, ref: 'Jitter', scale: 100, hint: 'Perdenin döngüden döngüye düzensizliği (%). Yüksek değer = daha titrek ses.' },
+  hnr: { label: 'HNR', unit: ' dB', digits: 1, ref: 'HNR', hint: 'Harmonik/gürültü oranı. Düşük değer = daha nefesli, pürüzlü ses.' },
+}
+
+const OPTIONS = Object.entries(METRICS).map(([value, m]) => ({ value, label: m.label }))
+
+const DAY = 86_400_000
+
+/** Oturumdan seçili ölçütün değerini okur (yoksa null). */
+function metricValue(key, s) {
+  const f = s.voice?.features
+  switch (key) {
+    case 'combined':
+      return s.combined?.score ?? null
+    case 'voice':
+      return s.voice ? +(s.voice.proba * 100).toFixed(1) : null
+    case 'fo':
+      return f ? +f.Fo_Hz.toFixed(2) : null
+    case 'jitter':
+      return f ? +(f.Jitter * 100).toFixed(4) : null
+    case 'hnr':
+      return f ? +f.HNR.toFixed(2) : null
+    default:
+      return null
+  }
+}
+
+const BANDS = [
+  { y1: 0, y2: 35, fill: COLORS.healthy, label: 'Düşük' },
+  { y1: 35, y2: 60, fill: COLORS.amber, label: 'Orta' },
+  { y1: 60, y2: 100, fill: COLORS.parkinson, label: 'Yüksek' },
+]
+
+/** Zaman içindeki skor ve ses ölçümlerini gösteren trend grafiği. */
+export default function TrendChart({ sessions }) {
+  const [metric, setMetric] = useState('combined')
+  const m = METRICS[metric]
+
+  const { data, xDomain, yDomain, refs } = useMemo(() => {
+    const rows = [...sessions]
+      .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+      .map((s) => ({
+        t: new Date(s.createdAt).getTime(),
+        value: metricValue(metric, s),
+        voice: metricValue('voice', s),
+      }))
+      .filter((r) => r.value != null || (metric === 'combined' && r.voice != null))
+
+    const ts = rows.map((r) => r.t)
+    const min = Math.min(...ts)
+    const max = Math.max(...ts)
+    const pad = Math.max(DAY, (max - min) * 0.04)
+    const xDomain = rows.length ? [min - pad, max + pad] : [0, 1]
+
+    let yDomain = [0, 100]
+    let refs = null
+    if (m.ref) {
+      const st = dataset.stats[m.ref]
+      const k = m.scale ?? 1
+      refs = { healthy: st.healthy.mean * k, parkinson: st.parkinson.mean * k }
+      const vals = [...rows.map((r) => r.value), refs.healthy, refs.parkinson]
+      const lo = Math.min(...vals)
+      const hi = Math.max(...vals)
+      const p = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1
+      yDomain = [Math.max(0, lo - p), hi + p]
+    }
+    return { data: rows, xDomain, yDomain, refs }
+  }, [sessions, metric, m])
+
+  const valueFmt = (v) => `${fmt(v, m.digits)}${m.unit}`
+
+  return (
+    <div>
+      <div className="mb-4 overflow-x-auto">
+        <Segmented options={OPTIONS} value={metric} onChange={setMetric} />
+      </div>
+      <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">{m.hint}</p>
+      {data.length === 0 ? (
+        <div className="grid h-72 place-items-center rounded-2xl border border-dashed border-slate-300 text-sm text-slate-500 dark:border-slate-700">
+          Bu ölçüt için henüz kayıt yok. Ses analizi içeren bir test yapın.
+        </div>
+      ) : (
+        <div className="h-80">
+          <ResponsiveContainer>
+            <ComposedChart data={data} margin={{ left: -8, right: 12, top: 8, bottom: 0 }}>
+              <defs>
+                <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor={COLORS.brand} stopOpacity={0.35} />
+                  <stop offset="1" stopColor={COLORS.brand} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              {m.risk &&
+                BANDS.map((b) => (
+                  <ReferenceArea
+                    key={b.label}
+                    y1={b.y1}
+                    y2={b.y2}
+                    fill={b.fill}
+                    fillOpacity={0.08}
+                    strokeOpacity={0}
+                    label={{ value: b.label, position: 'insideTopRight', fontSize: 10, fill: b.fill, fontWeight: 700 }}
+                  />
+                ))}
+              <CartesianGrid {...gridProps} />
+              <XAxis dataKey="t" type="number" scale="time" domain={xDomain} tickFormatter={formatDateShort} tickCount={6} {...axisProps} />
+              <YAxis domain={yDomain} {...axisProps} width={56} tickFormatter={(v) => fmt(v, m.digits > 1 ? 2 : 0)} allowDataOverflow />
+              <Tooltip {...tooltipProps} cursor={{ stroke: COLORS.brand, strokeOpacity: 0.3 }} labelFormatter={(t) => formatDateTime(t)} formatter={(v, name) => [valueFmt(v), name]} />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              {refs && (
+                <>
+                  <ReferenceLine y={refs.healthy} stroke={COLORS.healthy} strokeDasharray="5 4" label={{ value: 'Sağlıklı ort.', position: 'insideBottomLeft', fontSize: 10, fill: COLORS.healthy }} />
+                  <ReferenceLine y={refs.parkinson} stroke={COLORS.parkinson} strokeDasharray="5 4" label={{ value: 'Parkinson ort.', position: 'insideBottomLeft', fontSize: 10, fill: COLORS.parkinson }} />
+                </>
+              )}
+              {metric === 'combined' ? (
+                <>
+                  <Area name="Birleşik skor" type="monotone" dataKey="value" stroke={COLORS.brand} strokeWidth={2.5} fill="url(#trendFill)" connectNulls dot={{ r: 3.5, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} animationDuration={1100} />
+                  <Line name="Ses riski (%)" type="monotone" dataKey="voice" stroke={COLORS.teal} strokeWidth={2} strokeDasharray="6 3" connectNulls dot={{ r: 3 }} animationDuration={1300} />
+                </>
+              ) : (
+                <Line name={m.label} type="monotone" dataKey="value" stroke={metric === 'voice' ? COLORS.teal : COLORS.violet} strokeWidth={2.5} connectNulls dot={{ r: 3.5, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} animationDuration={1100} />
+              )}
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+      {data.length === 1 && <p className="mt-2 text-xs text-slate-500">Eğilim çizgisi için en az iki ölçüm gerekir.</p>}
+    </div>
+  )
+}

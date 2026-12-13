@@ -29,3 +29,6 @@ __pycache__/
 
 # Vercel
 .vercel
+
+# Yerel araç ayarları
+.claude/

@@ -1,122 +1,61 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Loader2 } from 'lucide-react'
+import { Suspense, lazy } from 'react'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import Layout from './components/layout/Layout'
+import { AppDataProvider } from './context/AppDataContext'
+import { ToastProvider } from './context/ToastContext'
 
-function App() {
-  const [count, setCount] = useState(0)
+// Sayfalar ihtiyaç anında yüklenir (code splitting): ilk açılış daha hızlı olur
+const Home = lazy(() => import('./pages/Home'))
+const TestsHub = lazy(() => import('./pages/TestsHub'))
+const Screening = lazy(() => import('./pages/Screening'))
+const VoiceTestPage = lazy(() => import('./pages/tests/VoiceTestPage'))
+const SpiralTestPage = lazy(() => import('./pages/tests/SpiralTestPage'))
+const TappingTestPage = lazy(() => import('./pages/tests/TappingTestPage'))
+const SurveyTestPage = lazy(() => import('./pages/tests/SurveyTestPage'))
+const Result = lazy(() => import('./pages/Result'))
+const History = lazy(() => import('./pages/History'))
+const ModelPage = lazy(() => import('./pages/ModelPage'))
+const Guide = lazy(() => import('./pages/Guide'))
+const About = lazy(() => import('./pages/About'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
+function PageLoader() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className="grid min-h-[60vh] place-items-center" role="status">
+      <Loader2 className="size-8 animate-spin text-brand-500" aria-label="Yükleniyor" />
+    </div>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <AppDataProvider>
+      <ToastProvider>
+        <BrowserRouter>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route index element={<Home />} />
+                <Route path="testler" element={<TestsHub />} />
+                <Route path="tarama" element={<Screening />} />
+                <Route path="test/ses" element={<VoiceTestPage />} />
+                <Route path="test/spiral" element={<SpiralTestPage />} />
+                <Route path="test/dokunma" element={<TappingTestPage />} />
+                <Route path="test/anket" element={<SurveyTestPage />} />
+                <Route path="sonuc/:id" element={<Result />} />
+                <Route path="gecmis" element={<History />} />
+                <Route path="model" element={<ModelPage />} />
+                <Route path="rehber" element={<Guide />} />
+                <Route path="hakkinda" element={<About />} />
+                <Route path="ayarlar" element={<SettingsPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </ToastProvider>
+    </AppDataProvider>
+  )
+}
