@@ -56,6 +56,31 @@ export default function SurveyResult({ survey }) {
           <p className="text-sm text-slate-500">Hiçbir maddede belirti bildirmediniz.</p>
         )}
       </Card>
+      <details className="rounded-2xl border border-slate-200 bg-white/60 p-4 text-sm lg:col-span-5 dark:border-slate-800 dark:bg-slate-900/40">
+        <summary className="cursor-pointer font-semibold text-slate-800 dark:text-slate-200">Soruların kaynağı ve ağırlıkları</summary>
+        <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          Maddeler aşağıdaki klinik ölçütlerden seçildi. Ağırlıklar bu projenin tasarım kararıdır: bir veri setinde eğitilmemiş ve doğrulanmamıştır.
+          Anket skoru bir tanı ölçeği değildir.
+        </p>
+        <table className="mt-3 w-full text-left text-xs">
+          <thead>
+            <tr className="text-slate-500">
+              <th className="py-1 pr-3 font-semibold">Madde</th>
+              <th className="py-1 pr-3 font-semibold">Ağırlık</th>
+              <th className="py-1 font-semibold">Kaynak</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SURVEY_QUESTIONS.map((q) => (
+              <tr key={q.id} className="border-t border-slate-200/70 align-top dark:border-slate-800">
+                <td className="py-1.5 pr-3 font-medium text-slate-700 dark:text-slate-300">{q.source.split(': ')[0]}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{q.weight}</td>
+                <td className="py-1.5 text-slate-600 dark:text-slate-400">{q.source.split(': ').slice(1).join(': ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   )
 }

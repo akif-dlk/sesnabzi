@@ -53,21 +53,27 @@ export const FEATURE_INFO = {
 export const MFCC_INFO =
   'MFCC (Mel-Frekans Kepstral Katsayıları), sesin tınısını insan kulağının algısına benzer şekilde özetleyen 13 sayıdır. Ağız, dil ve gırtlak hareketlerindeki (artikülasyon) değişimleri yakalar.'
 
-/** Belirti anketi: 0 = Hayır, 1 = Bazen / Hafif, 2 = Evet / Sık */
+/**
+ * Belirti anketi: 0 = Hayır, 1 = Bazen / Hafif, 2 = Evet / Sık.
+ * Maddeler yayımlanmış ölçütlerden seçildi (source). Ağırlıklar (1–3) ise bu projenin tasarım kararıdır,
+ * bir veri setinde eğitilmemiş ya da doğrulanmamıştır: tanı ölçütlerinin ana bulguları 3, destekleyici
+ * motor bulgular ve güçlü prodromal belirteçler 2, toplumda sık görülen özgüllüğü düşük belirtiler 1
+ * (tur 5, bulgu 9).
+ */
 export const SURVEY_QUESTIONS = [
-  { id: 'tremor', group: 'Motor', weight: 3, text: 'Dinlenirken (örneğin elinizi kucağınızda tutarken) elinizde, parmaklarınızda veya çenenizde titreme fark ediyor musunuz?' },
-  { id: 'slowness', group: 'Motor', weight: 3, text: 'Düğme iliklemek, diş fırçalamak gibi günlük işleri eskisine göre daha yavaş yaptığınızı hissediyor musunuz?' },
-  { id: 'stiffness', group: 'Motor', weight: 2, text: 'Kol, bacak veya boynunuzda nedeni belli olmayan bir sertlik ya da kasılma hissi var mı?' },
-  { id: 'handwriting', group: 'Motor', weight: 2, text: 'El yazınız küçüldü mü ya da satır ilerledikçe harfleriniz sıkışıyor mu?' },
-  { id: 'gait', group: 'Motor', weight: 2, text: 'Yürürken adımlarınız kısaldı mı, ayaklarınızı sürüdüğünüzü ya da kollarınızın daha az sallandığını fark ettiniz mi?' },
-  { id: 'balance', group: 'Motor', weight: 1, text: 'Dengenizi kaybetme veya düşme yaşadınız mı?' },
-  { id: 'voice', group: 'Ses ve Yüz', weight: 2, text: 'Çevrenizdekiler sesinizin kısıldığını, alçaldığını veya monotonlaştığını söylüyor mu?' },
-  { id: 'face', group: 'Ses ve Yüz', weight: 1, text: 'Yüz ifadenizin azaldığı, donuk ya da ciddi göründüğünüz söyleniyor mu?' },
-  { id: 'smell', group: 'Motor dışı', weight: 2, text: 'Koku alma duyunuzda belirgin bir azalma var mı (soğuk algınlığı dışında)?' },
-  { id: 'sleep', group: 'Motor dışı', weight: 2, text: 'Uykunuzda rüyanızı yaşıyormuş gibi bağırma, tekme atma ya da kol sallama oluyor mu?' },
-  { id: 'constipation', group: 'Motor dışı', weight: 1, text: 'Uzun süredir devam eden kabızlık sorununuz var mı?' },
-  { id: 'mood', group: 'Motor dışı', weight: 1, text: 'Son aylarda belirgin isteksizlik, kaygı veya çökkünlük hissediyor musunuz?' },
-  { id: 'dizzy', group: 'Motor dışı', weight: 1, text: 'Ayağa kalktığınızda baş dönmesi veya kararma yaşıyor musunuz?' },
+  { id: 'tremor', group: 'Motor', weight: 3, text: 'Dinlenirken (örneğin elinizi kucağınızda tutarken) elinizde, parmaklarınızda veya çenenizde titreme fark ediyor musunuz?', source: 'Dinlenme titremesi: UK Beyin Bankası tanı ölçütlerinin destekleyici bulgusu; MDS-UPDRS Bölüm II (günlük yaşamda motor deneyimler), madde 2.10' },
+  { id: 'slowness', group: 'Motor', weight: 3, text: 'Düğme iliklemek, diş fırçalamak gibi günlük işleri eskisine göre daha yavaş yaptığınızı hissediyor musunuz?', source: 'Bradikinezi: UK Beyin Bankası ve MDS klinik tanı ölçütlerinin zorunlu bulgusu; MDS-UPDRS Bölüm II (günlük yaşamda motor deneyimler), madde 2.5–2.6' },
+  { id: 'stiffness', group: 'Motor', weight: 2, text: 'Kol, bacak veya boynunuzda nedeni belli olmayan bir sertlik ya da kasılma hissi var mı?', source: 'Rijidite: UK Beyin Bankası ve MDS klinik tanı ölçütlerinin ana bulgularından' },
+  { id: 'handwriting', group: 'Motor', weight: 2, text: 'El yazınız küçüldü mü ya da satır ilerledikçe harfleriniz sıkışıyor mu?', source: 'Mikrografi: MDS-UPDRS Bölüm II (günlük yaşamda motor deneyimler), madde 2.7' },
+  { id: 'gait', group: 'Motor', weight: 2, text: 'Yürürken adımlarınız kısaldı mı, ayaklarınızı sürüdüğünüzü ya da kollarınızın daha az sallandığını fark ettiniz mi?', source: 'Yürüme: MDS-UPDRS Bölüm II (günlük yaşamda motor deneyimler), madde 2.12' },
+  { id: 'balance', group: 'Motor', weight: 1, text: 'Dengenizi kaybetme veya düşme yaşadınız mı?', source: 'Postüral instabilite: hastalığın genellikle ileri evresinde belirginleşir; erken dönemde düşük özgüllük' },
+  { id: 'voice', group: 'Ses ve Yüz', weight: 2, text: 'Çevrenizdekiler sesinizin kısıldığını, alçaldığını veya monotonlaştığını söylüyor mu?', source: 'Hipofoni ve monoton konuşma: MDS-UPDRS Bölüm II (günlük yaşamda motor deneyimler), madde 2.1' },
+  { id: 'face', group: 'Ses ve Yüz', weight: 1, text: 'Yüz ifadenizin azaldığı, donuk ya da ciddi göründüğünüz söyleniyor mu?', source: 'Hipomimi: MDS-UPDRS Bölüm III, madde 3.2 (muayene bulgusu; burada öz bildirim olarak soruluyor)' },
+  { id: 'smell', group: 'Motor dışı', weight: 2, text: 'Koku alma duyunuzda belirgin bir azalma var mı (soğuk algınlığı dışında)?', source: 'Koku kaybı: MDS prodromal Parkinson araştırma ölçütleri (Berg ve ark., 2015; Heinzel ve ark., 2019)' },
+  { id: 'sleep', group: 'Motor dışı', weight: 2, text: 'Uykunuzda rüyanızı yaşıyormuş gibi bağırma, tekme atma ya da kol sallama oluyor mu?', source: 'REM uykusu davranış bozukluğu: MDS prodromal Parkinson araştırma ölçütleri (Berg ve ark., 2015; Heinzel ve ark., 2019); ölçütlerdeki en güçlü prodromal belirteç (polisomnografiyle doğrulandığında)' },
+  { id: 'constipation', group: 'Motor dışı', weight: 1, text: 'Uzun süredir devam eden kabızlık sorununuz var mı?', source: 'Kabızlık: MDS prodromal Parkinson araştırma ölçütleri (Berg ve ark., 2015; Heinzel ve ark., 2019); toplumda sık, özgüllüğü düşük' },
+  { id: 'mood', group: 'Motor dışı', weight: 1, text: 'Son aylarda belirgin isteksizlik, kaygı veya çökkünlük hissediyor musunuz?', source: 'Depresyon/kaygı: MDS prodromal Parkinson araştırma ölçütleri (Berg ve ark., 2015; Heinzel ve ark., 2019); özgüllüğü düşük' },
+  { id: 'dizzy', group: 'Motor dışı', weight: 1, text: 'Ayağa kalktığınızda baş dönmesi veya kararma yaşıyor musunuz?', source: 'Ortostatik hipotansiyon belirtisi: MDS prodromal Parkinson araştırma ölçütleri (Berg ve ark., 2015; Heinzel ve ark., 2019); özgüllüğü düşük' },
 ]
 
 export const SURVEY_OPTIONS = [
