@@ -8,6 +8,7 @@ import { Badge, Card, CardTitle } from '../ui/ui'
 import { cx } from '../../lib/cx'
 import { num } from '../../lib/format'
 import { MODEL } from '../../lib/predictor'
+import { ZONE_LABEL, featureZone } from '../../lib/featureZone'
 
 /**
  * Gösterilen temel ölçümler: modelin kullandıkları + bilgi amaçlı Fo (cinsiyete bağlı olduğu için modelde yok).
@@ -16,17 +17,6 @@ import { MODEL } from '../../lib/predictor'
 const BASIC = ['Fo_Hz', ...['Jitter', 'Shimmer', 'HNR', 'NHR'].filter((k) => MODEL.features.includes(k))]
 
 const featureName = (k) => (k.startsWith('MFCC_') ? `MFCC ${k.slice(5)}` : FEATURE_INFO[k]?.label ?? k)
-
-/**
- * Değerin sağlıklı ve Parkinson gruplarına göre konumunu yorumlar.
- * Hangi grubun ortalamasına (standart sapmayla ölçeklenmiş) daha yakınsa onu döndürür.
- */
-function closerTo(key, value) {
-  const s = dataset.stats[key]
-  const dh = Math.abs(value - s.healthy.mean) / (s.healthy.std || 1)
-  const dp = Math.abs(value - s.parkinson.mean) / (s.parkinson.std || 1)
-  return dh <= dp ? 'healthy' : 'parkinson'
-}
 
 /** Özelliği tüm veri setinin 5.–95. yüzdelik aralığına göre 0–100 konuma taşır. */
 function position(key, value) {
@@ -37,7 +27,7 @@ function position(key, value) {
 function FeatureRow({ k, value, i }) {
   const info = FEATURE_INFO[k]
   const st = dataset.stats[k]
-  const near = closerTo(k, value)
+  const zone = featureZone(st, value)
   const pos = position(k, value)
   const ph = position(k, st.healthy.mean)
   const pp = position(k, st.parkinson.mean)
@@ -58,7 +48,9 @@ function FeatureRow({ k, value, i }) {
               Cinsiyete bağlı · modelde yok
             </Badge>
           ) : (
-            <Badge color={near === 'healthy' ? 'emerald' : 'rose'}>{near === 'healthy' ? 'Sağlıklı ortalamaya daha yakın' : 'Parkinson ortalamasına daha yakın'}</Badge>
+            <Badge color={{ healthy: 'emerald', between: 'slate', parkinson: 'amber' }[zone]} title="Veri setindeki grup ortalamalarına göre konum; tek başına bir anlam taşımaz">
+              {ZONE_LABEL[zone]}
+            </Badge>
           )}
         </div>
       </div>
@@ -123,9 +115,18 @@ export default function VoiceResult({ voice }) {
           <div>
             <p className="font-bold">Bu ölçüm güvenilir değil, skora katılmadı</p>
             <p className="mt-1 leading-relaxed">
-              {(voice.outOfRange ?? []).map((o) => featureName(o.feature)).join(', ') || 'Bazı özellikler'} değeri modelin eğitildiği kayıtların aralığının çok
-              dışında. Böyle bir girdide model gerçek bir tahmin yapamaz, varsayılan bir değer döndürür. Sessiz bir ortamda, mikrofona 15–20 cm uzaklıkta, sabit ve rahat bir
-              &quot;Aaaa&quot; ile tekrar deneyin.
+              {voice.unreliableReason === 'noise' ? (
+                <>
+                  Ortam gürültüsü çok yüksekti{voice.quality?.snrDb != null && ` (sinyal/gürültü ${Math.round(voice.quality.snrDb)} dB)`}. Gürültü, sesi olduğundan daha
+                  pürüzlü gösterir ve skoru yükseltir.
+                </>
+              ) : (
+                <>
+                  {(voice.outOfRange ?? []).map((o) => featureName(o.feature)).join(', ') || 'Bazı özellikler'} değeri modelin eğitildiği kayıtların aralığının çok
+                  dışında. Böyle bir girdide model gerçek bir tahmin yapamaz, varsayılan bir değer döndürür.
+                </>
+              )}{' '}
+              Sessiz bir ortamda, mikrofona 15–20 cm uzaklıkta, sabit ve rahat bir &quot;Aaaa&quot; ile tekrar deneyin.
             </p>
           </div>
         </div>
