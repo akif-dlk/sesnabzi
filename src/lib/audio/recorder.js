@@ -111,7 +111,7 @@ export async function resample(samples, fromSr, toSr = TARGET_SR) {
 
 /**
  * Yüklenen ses dosyasını (wav, mp3, m4a, ogg...) çözer ve mono 16 kHz'e dönüştürür.
- * Yalnızca ilk `maxSeconds` saniye monoya indirilip yeniden örneklenir (tur 5, bulgu 8: eskiden
+ * Yalnızca ilk `maxSeconds` saniye monoya indirilip yeniden örneklenir (eskiden
  * tüm dosya işlenip sonra 15 sn'ye kesiliyordu; uzun bir dosya telefonda belleği tüketebiliyordu).
  * decodeAudioData dosyanın tamamını çözer; bunu dosya boyutu sınırı (VoiceTest) sınırlar.
  */

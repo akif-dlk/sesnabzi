@@ -1,8 +1,7 @@
 # SesNabzı: model, doğrulama ve ölçüm ayrıntıları
 
-Bu belge README'den ayrıldı: README kurulum ve genel bakış için kısa tutuldu, modelin sayıları,
-skor bantları, tekrar ölçüm gürültüsü ve ölçümün sınırlılıkları burada. Sayılar `src/data/model.json` ile
-`npm run check-docs` tarafından otomatik karşılaştırılır.
+Modelin sayıları, skor bantları, tekrar ölçüm gürültüsü ve ölçümün sınırlılıkları. Sayıların kaynağı
+`src/data/model.json` dosyasıdır.
 
 ## Model ve veri
 

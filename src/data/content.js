@@ -58,7 +58,7 @@ export const MFCC_INFO =
  * Maddeler yayımlanmış ölçütlerden seçildi (source). Ağırlıklar (1–3) ise bu projenin tasarım kararıdır,
  * bir veri setinde eğitilmemiş ya da doğrulanmamıştır: tanı ölçütlerinin ana bulguları 3, destekleyici
  * motor bulgular ve güçlü prodromal belirteçler 2, toplumda sık görülen özgüllüğü düşük belirtiler 1
- * (tur 5, bulgu 9).
+ *.
  */
 export const SURVEY_QUESTIONS = [
   { id: 'tremor', group: 'Motor', weight: 3, text: 'Dinlenirken (örneğin elinizi kucağınızda tutarken) elinizde, parmaklarınızda veya çenenizde titreme fark ediyor musunuz?', source: 'Dinlenme titremesi: UK Beyin Bankası tanı ölçütlerinin destekleyici bulgusu; MDS-UPDRS Bölüm II (günlük yaşamda motor deneyimler), madde 2.10' },

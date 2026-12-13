@@ -175,7 +175,7 @@ const titleFor = (path) => TITLES[path] ?? (path.startsWith('/sonuc/') ? 'Sonuç
 
 /**
  * Sayfa değişiminde en üste kaydırır, sekme başlığını günceller ve odağı yeni sayfanın başlığına taşır.
- * Tur 5, bulgu 5: rota değişince odak gövdede kalıyordu; ekran okuyucu yeni sayfayı duyurmuyordu.
+ * Rota değişince odak gövdede kalıyordu; ekran okuyucu yeni sayfayı duyurmuyordu.
  * İlk yüklemede odak taşınmaz. Sayfalar tembel yüklendiği için başlık birkaç kare sonra gelebilir.
  */
 function RouteEffects() {

@@ -3,7 +3,7 @@ import dataset from '../src/data/dataset.json'
 import { featureZone } from '../src/lib/featureZone'
 
 describe('featureZone (ses sonucu rozeti)', () => {
-  it('iki ortalamanın da sağlıklı tarafındaki çok düşük Jitter "sağlıklı" sayılır (tur 3 bulgu 1)', () => {
+  it('iki ortalamanın da sağlıklı tarafındaki çok düşük Jitter "sağlıklı" sayılır', () => {
     // Uygulamanın "Temiz ses" örneğinin Jitter değeri; eski std-ölçekli kural bunu "Parkinson'a yakın" diyordu
     expect(featureZone(dataset.stats.Jitter, 0.00027)).toBe('healthy')
   })

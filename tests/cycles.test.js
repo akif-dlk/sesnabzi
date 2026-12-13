@@ -11,7 +11,7 @@ import { CLIP_MAX, MIN_CYCLES, qualityReport, voiceReliability } from '../src/li
  * yerel bozulmasıdır (Praat local jitter/shimmer tanımı). Ses yolu iki rezonatörle (700 ve 1200 Hz)
  * ünlüye benzetilir.
  *
- * Tur 4: eski pencere tabanlı ölçüm bu seslerde Jitter'ın ~%40-60'ını, Shimmer'ın ~%20'sini buluyordu.
+ * Eski pencere tabanlı ölçüm bu seslerde Jitter'ın ~%40-60'ını, Shimmer'ın ~%20'sini buluyordu.
  */
 const synth = (f0, jitter, shimmer, seed) => synthVowel({ f0, jitter, shimmer, seed })
 
@@ -52,7 +52,7 @@ describe('Sesli/sessiz kapısı', () => {
   })
 })
 
-describe('Kırpılma ve kısa kayıt (tur 5, bulgu 1)', () => {
+describe('Kırpılma ve kısa kayıt', () => {
   it('kırpılmış seste Shimmer çöker; kalite kapısı bunu güvenilir saymaz', () => {
     const temiz = synthVowel({ f0: 130, jitter: 0.008, shimmer: 0.08, seed: 3 })
     const kirpik = synthVowel({ f0: 130, jitter: 0.008, shimmer: 0.08, seed: 3, gain: 3 })
@@ -71,7 +71,7 @@ describe('Kırpılma ve kısa kayıt (tur 5, bulgu 1)', () => {
   })
 })
 
-describe('Perde aralığı ve oktav (tur 5, bulgu 7)', () => {
+describe('Perde aralığı ve oktav', () => {
   it.each([65, 100, 220, 400, 480])('%i Hz doğru ölçülür (eski 70–350 Hz aralığı 400 Hz\'i 200 Hz ölçüyordu)', (f0) => {
     const f = extractFeatures(synthVowel({ f0, jitter: 0.006, shimmer: 0.05, seed: 4 }).y, SR)
     expect(Math.abs(f.Fo_Hz / f0 - 1)).toBeLessThan(0.03)
@@ -83,7 +83,7 @@ describe('Perde aralığı ve oktav (tur 5, bulgu 7)', () => {
   })
 })
 
-describe('Gerçekçi formant bant genişlikleri (tur 5, bulgu 3)', () => {
+describe('Gerçekçi formant bant genişlikleri', () => {
   // Geniş formantlı sentetik ses ±%20 veriyordu; gerçek ünlülerde F1 bant genişliği 50–100 Hz.
   // Burada hata perdeye bağlı: harmoniklerden biri F1'e denk gelince (~160 Hz) ×1,4'e çıkıyor.
   // Sınırlar gevşek tutuldu; amaç belgelenen aralığın (×0,9–1,4) bozulmadığını izlemek.

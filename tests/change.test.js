@@ -5,7 +5,7 @@ import { FEATURE_VERSION } from '../src/lib/voiceVersion'
 
 const voice = (proba, modelVersion, featureVersion = FEATURE_VERSION) => ({ proba, reliable: true, modelVersion, featureVersion })
 
-describe('changeKind (tur 3 bulgu 4, tur 4 bulgu 4)', () => {
+describe('changeKind', () => {
   it('eşik metrics.json\'daki tekrar ölçüm MDC95\'idir', () => {
     expect(MDC).toBe(metrics.retest.mdc95)
   })
@@ -24,7 +24,7 @@ describe('changeKind (tur 3 bulgu 4, tur 4 bulgu 4)', () => {
   })
 })
 
-describe('comparablePair (tur 3 bulgu 5)', () => {
+describe('comparablePair', () => {
   it('farklı model sürümleriyle hesaplanan ses skorları karşılaştırılmaz', () => {
     const now = { voice: voice(0.8, 'yeni'), survey: { score: 20 } }
     const prev = { voice: voice(0.1, 'eski'), survey: { score: 20 } }
@@ -43,7 +43,7 @@ describe('comparablePair (tur 3 bulgu 5)', () => {
     expect(r.combinedNow).toBe(50)
     expect(r.combinedPrev).toBe(20)
   })
-  it('parmak vurma farklı girdi yöntemi ya da elle yapıldıysa karşılaştırılmaz (tur 4, bulgu 9)', () => {
+  it('parmak vurma farklı girdi yöntemi ya da elle yapıldıysa karşılaştırılmaz', () => {
     const tap = (score, input, hand) => ({ score, input, hand })
     const a = comparablePair({ tapping: tap(70, 'keyboard', 'sağ') }, { tapping: tap(20, 'touch', 'sağ') }, 'v')
     expect(a.now.tapping).toBeNull()
@@ -52,7 +52,7 @@ describe('comparablePair (tur 3 bulgu 5)', () => {
     const c = comparablePair({ tapping: tap(70, 'touch', 'sağ') }, { tapping: tap(20, 'touch', 'sağ') }, 'v')
     expect(c.now.tapping).toBe(70)
   })
-  it('model aynı ama ölçüm yöntemi farklıysa ses karşılaştırılmaz (tur 5, bulgu 2)', () => {
+  it('model aynı ama ölçüm yöntemi farklıysa ses karşılaştırılmaz', () => {
     const r = comparablePair({ voice: voice(0.9, 'v') }, { voice: voice(0.75, 'v', null) }, 'v')
     expect(r.now.voice).toBeNull()
     expect(r.prev.voice).toBeNull()

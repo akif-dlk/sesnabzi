@@ -89,7 +89,7 @@ for (const a of ref.audio) {
   if (kfark > 1e-6) hata++
   console.log(`${kfark <= 1e-6 ? '✔' : '✘'} ${'12 dB kısık ses (JS↔JS)'.padEnd(28)} kısık=${kisik.toPrecision(7)}  orijinal=${asil.toPrecision(7)}  fark=${kfark.toExponential(1)}`)
   console.log(`ℹ Uygulamada gösterilen (önsel düzeltilmiş) skor: %${(model.riskProba(model.vectorize(f)) * 100).toFixed(1)}`)
-  // İki demo örneği de aralık içinde olmalı: aksi hâlde uygulamada "güvenilir değil" çıkar (tur 3 bulgu 11)
+  // İki demo örneği de aralık içinde olmalı: aksi hâlde uygulamada "güvenilir değil" çıkar
   if (disarida.length) hata++
   console.log(disarida.length ? `✘ Eğitim aralığı dışında: ${disarida.map((d) => d.feature).join(', ')} → uygulamada "güvenilir değil" gösterilir` : '✔ Tüm özellikler eğitim aralığında')
 }
@@ -113,7 +113,7 @@ for (const k of [0.6, 0.75, 0.9, 1, 1.25]) {
   console.log(`ℹ ×${String(k).padEnd(5)} Fo=${r.fo.toFixed(0).padStart(4)} Hz  skor=${r.risk.toFixed(1).padStart(5)}  güvenilir=${r.reliable}`)
 }
 console.log('\n— Duyarlılık: ortam gürültüsü (sağlıklı örnek + beyaz gürültü) —')
-// mulberry32: JS'de `seed * 1103515245` 2^53'ü aştığı için eski LCG hassasiyet kaybediyor ve ~10 bin örnekte tekrarlıyordu (tur 4)
+// mulberry32: JS'de `seed * 1103515245` 2^53'ü aştığı için eski LCG hassasiyet kaybediyor ve ~10 bin örnekte tekrarlıyordu
 const rnd = (() => { let a = 1 >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } })()
 const gurultu = Float64Array.from(saglikli, () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd()))
 const rms = Math.sqrt(saglikli.reduce((a, v) => a + v * v, 0) / saglikli.length)

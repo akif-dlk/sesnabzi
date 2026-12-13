@@ -1,7 +1,7 @@
 /**
  * Bir ölçümün, veri setindeki sağlıklı ve Parkinson grup ortalamalarına göre konumu.
  *
- * Değerlendirme turu 3, bulgu 1: önceki sürüm uzaklığı her grubun kendi standart sapmasına bölüyordu.
+ * Önceki sürüm uzaklığı her grubun kendi standart sapmasına bölüyordu.
  * Parkinson grubunun yayılımı büyük olduğu için, iki ortalamanın da sağlıklı tarafında kalan bir değer
  * (ör. çok düşük Jitter) "Parkinson ortalamasına daha yakın" etiketi alabiliyordu.
  *

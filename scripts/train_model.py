@@ -7,7 +7,7 @@ StandardScaler + SVC (RBF) modelini aynı hiperparametrelerle yeniden eğitir ve
 tarayıcıda (JavaScript) çalıştırılabilmesi için gereken tüm parametreleri JSON
 olarak dışa aktarır.
 
-1. projeye göre iki bilinçli değişiklik (değerlendirme turu 1 bulguları):
+1. projeye göre iki bilinçli değişiklik:
 
   * KİŞİ BAZLI BÖLME. Veri setinde her katılımcının 3 kaydı art arda durur (UCI sırası).
     Kayıt bazında rastgele bölmede aynı kişinin kayıtları hem eğitime hem teste düşer ve
@@ -16,7 +16,7 @@ olarak dışa aktarır.
   * KAZANCA BAĞLI ÖZELLİKLER ÇIKARILDI. `meanIntensity` ve `MFCC_0` sesin mutlak
     seviyesini ölçer; tarayıcıda kalibre edilmemiş bir mikrofonla bu değerler kullanıcının
     mikrofona uzaklığına göre değişir.
-  * Fo ÇIKARILDI (değerlendirme turu 2). Temel frekans cinsiyete güçlü biçimde bağlıdır.
+  * Fo ÇIKARILDI. Temel frekans cinsiyete güçlü biçimde bağlıdır.
     Model kalan 16 özellikle eğitilir: Jitter, Shimmer, HNR, NHR, MFCC_1..12. Bunlar ses
     seviyesinden bağımsızdır; ancak MFCC'ler formant bilgisini taşıdığı için skor, sesin
     perdesinden tamamen bağımsız DEĞİLDİR (bkz. README, Sınırlılıklar; npm run verify).
@@ -151,7 +151,7 @@ fo_siz_bacc = cross_val_score(model, X, y, cv=cv, groups=gruplar, scoring="balan
 fo_siz_auc = cross_val_score(model, X, y, cv=cv, groups=gruplar, scoring="roc_auc")
 fo_li_bacc = cross_val_score(model, df[FO_LI], y, cv=cv, groups=gruplar, scoring="balanced_accuracy")
 
-# Arayüzdeki Düşük / Orta / Yüksek bantlarının dağılımı (değerlendirme turu 3, bulgu 3).
+# Arayüzdeki Düşük / Orta / Yüksek bantlarının dağılımı.
 # Tek test katı yalnızca 13 sağlıklı kişi içeriyordu ve CV ortalamasından şanslı çıkmıştı. Bu yüzden bantlar,
 # iç içe kişi bazlı CV'nin KAT DIŞI tahminlerinden hesaplanır: her kayıt, kendi konuşmacısını hiç görmemiş bir
 # modelle puanlanır ve 755 kaydın / 252 kişinin tamamı kullanılır. Skor, uygulamanın gösterdiği önsel
@@ -198,7 +198,7 @@ for b in BANT:
         "lr": r(_lr_nokta[b], 3), "lrLow": r(lo, 3), "lrHigh": None if not np.isfinite(hi) else r(hi, 3),
     }
 
-# Tekrar ölçüm (test-tekrar) gürültüsü (bulgu 4): her kişinin aynı oturumdaki 3 kaydının kat dışı skorları.
+# Tekrar ölçüm (test-tekrar) gürültüsü: her kişinin aynı oturumdaki 3 kaydının kat dışı skorları.
 # Kişi içi std (havuzlanmış) ve %95 en küçük saptanabilir değişim: MDC95 = 1,96 · √2 · SD.
 _tablo = pd.DataFrame({"g": gruplar, "risk": oof_risk, "bant": _bant, "y": _yv})
 _kisi = _tablo.groupby("g")
@@ -320,14 +320,14 @@ satir_json = {
     "basic": r(df[TEMEL].values, 6),
     "mfcc": r(df[MFCC].values, 4),
     "status": df["status"].astype(int).tolist(),
-    # Konuşmacı kimliği (tur 4, bulgu 8): "Ne olur?" laboratuvarı seçilen kaydın kişisinin
+    # Konuşmacı kimliği: "Ne olur?" laboratuvarı seçilen kaydın kişisinin
     # diğer kayıtlarını da komşulardan çıkarır; aksi hâlde aynı kişinin MFCC'si sızıyordu.
     "group": [int(g) for g in gruplar],
 }
 
 # ---------------------------------------------------------------------------
 # 3) Ses özelliği çıkarımı (features.js ile birebir — doğrulama için).
-#    Tur 4: Jitter/Shimmer döngü bazlı (tepe işaretleme), sesli/sessiz kapısı eklendi.
+#    Jitter/Shimmer döngü bazlı (tepe işaretleme), sesli/sessiz kapısı var.
 # ---------------------------------------------------------------------------
 def _hz_to_mel(hz):
     return 2595.0 * np.log10(1.0 + hz / 700.0)

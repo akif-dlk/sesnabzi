@@ -33,7 +33,7 @@ describe('test skorları', () => {
     expect(iyi).toBe(0)
     expect(kotu).toBe(100)
   })
-  it('klavye girişinde vuruş sayısı skora katılmaz (tur 4, bulgu 9)', () => {
+  it('klavye girişinde vuruş sayısı skora katılmaz', () => {
     const m = { taps: 20, cv: 0.1, decrement: 1, errors: 0 }
     expect(tappingScore(m, 'touch')).toBeGreaterThan(30) // az vuruş dokunmatikte skoru yükseltir
     expect(tappingScore(m, 'keyboard')).toBe(0) // klavyede yalnızca ritim/yorulma/hata

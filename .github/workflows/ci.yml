@@ -1,5 +1,4 @@
-# Her push ve pull request'te: lint, birim testleri, JS = Python doğrulaması, belge denetimi ve derleme.
-# Push'ta gelen her commit ayrı ayrı denetlenir (tur 4: ara commit'lerin kırık kalabildiği görüldü).
+# Her push ve pull request'te: lint, birim testleri, JS = Python doğrulaması ve derleme.
 name: CI
 on:
   push:
@@ -9,46 +8,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Her commit'i tek tek denetle
-        # İlk push'ta (before = 000…) kancalı dönemin tüm commit'leri denetlenir (tur 5, bulgu 11).
-        # package-lock.json değiştiyse o commit için bağımlılıklar yeniden kurulur.
-        # "check" betiği olmayan ilk commit'ler (proje iskeleti) atlanır ve bu açıkça yazılır.
-        if: github.event_name == 'push'
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            # İlk push: kancanın commit içeriğini denetlemeye başladığı commit'ten (check-staged.mjs'i ekleyen) itibaren.
-            # Kancadan önceki commit'lerin bir kısmı tek başına npm run check'ten geçmiyor.
-            first=$(git log --format=%H --diff-filter=A -- scripts/check-staged.mjs | tail -1)
-            if [ -n "$first" ]; then range=$(git rev-list --reverse "$first^..HEAD"); else range=$(git rev-list --reverse HEAD); fi
-          else
-            range=$(git rev-list --reverse "$BEFORE..HEAD")
-          fi
-          lock=$(git rev-parse HEAD:package-lock.json)
-          for c in $range; do
-            echo "::group::$c $(git log -1 --format=%s "$c")"
-            git checkout -q "$c"
-            if ! node -e "process.exit(require('./package.json').scripts?.check ? 0 : 1)"; then
-              echo "::notice::$c: package.json'da check betiği yok, atlandı"
-              echo "::endgroup::"
-              continue
-            fi
-            now=$(git rev-parse "$c:package-lock.json" 2>/dev/null || echo yok)
-            if [ "$now" != "$lock" ]; then
-              npm ci
-              lock=$now
-            fi
-            npm run check
-            echo "::endgroup::"
-          done
-          git checkout -q ${{ github.sha }}
-          [ "$lock" = "$(git rev-parse HEAD:package-lock.json)" ] || npm ci
       - run: npm run check

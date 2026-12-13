@@ -10,7 +10,7 @@ import { isCurrentVoice } from '../../lib/voiceVersion'
 
 /**
  * Ses skoru ve ses ölçümleri (Fo, Jitter, HNR) yalnızca bugünkü model ve ölçüm yöntemiyle
- * hesaplananlar arasında karşılaştırılabilir (tur 5, bulgu 2: Jitter trendi hiç denetlenmiyordu).
+ * hesaplananlar arasında karşılaştırılabilir (Jitter trendi hiç denetlenmiyordu).
  */
 const currentModel = (s) => isCurrentVoice(s.voice)
 

@@ -10,7 +10,7 @@ export const SR = 16000
  *
  * Ses yolu: ilk rezonatör türevli (dudak yayılımı), ardından diğerleri. `bw` Hz cinsinden formant bant
  * genişliğidir; r = exp(−π·bw/SR). Varsayılan formantlar (700/1200 Hz; ~155/260 Hz bant genişliği)
- * geniştir. Gerçek ünlülerde F1 bant genişliği 50–100 Hz civarındadır (tur 5, bulgu 3).
+ * geniştir. Gerçek ünlülerde F1 bant genişliği 50–100 Hz civarındadır.
  *
  * @param {{ f0: number, jitter: number, shimmer: number, seed?: number, seconds?: number,
  *           formants?: {f: number, bw: number}[], alt?: number, gain?: number }} o

@@ -32,8 +32,6 @@ Proje, Google Colab'da geliştirilen Parkinson ses modelinin (StandardScaler + S
 - 🔬 **Model ve Veri:** karmaşıklık matrisi, ROC eğrisi, özellik önemi ve kaydırıcılarla canlı tahmin yapılan "Ne olur?" laboratuvarı
 - ♿ Erişilebilirlik (klavye, ekran okuyucu, hareket azaltma), koyu tema, mobil uyumlu tasarım
 
-Ayrıntılı liste: [docs/GELISTIRME.md](docs/GELISTIRME.md).
-
 ## Ekran görüntüleri
 
 | Sonuç raporu | Geçmiş paneli |
@@ -44,7 +42,7 @@ Ayrıntılı liste: [docs/GELISTIRME.md](docs/GELISTIRME.md).
 | --- | --- |
 | ![Ses testi](docs/screenshots/ses-testi.webp) | ![Mobil görünüm](docs/screenshots/mobil-ana-sayfa.webp) |
 
-Diğer görüntüler [`docs/screenshots/`](docs/screenshots) klasöründe (`npm run screenshots` ile otomatik üretilir).
+Görüntüler [`docs/screenshots/`](docs/screenshots) klasöründe.
 
 ## Kullanılan teknolojiler
 
@@ -70,7 +68,15 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-`npm run build` üretim derlemesi, `npm test` birim testleri, `npm run check` tüm denetimler (lint, test, doğrulama, derleme). Diğer komutlar ve modeli yeniden eğitme: [docs/GELISTIRME.md](docs/GELISTIRME.md).
+`npm run build` üretim derlemesi, `npm test` birim testleri, `npm run check` tüm denetimler (lint, test, doğrulama, derleme).
+
+Modeli yeniden eğitmek için (Python 3.10+):
+
+```bash
+pip install scikit-learn pandas scipy numpy
+npm run train     # modeli eğitir, src/data/*.json dosyalarını üretir
+npm run verify    # JavaScript sonuçlarının Python ile aynı olduğunu doğrular
+```
 
 > Mikrofon yalnızca **https** veya **localhost** üzerinde çalışır.
 

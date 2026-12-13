@@ -1,8 +1,8 @@
 /**
  * Bir ses sonucunun bugünkü sonuçlarla karşılaştırılabilir olup olmadığı.
  * İki şart: skoru üreten model sürümü ve özellik çıkarım yöntemi sürümü bugünküyle aynı olmalı
- * (tur 5, bulgu 2: tur 4'te ölçüm yöntemi değişti ama model sürümü aynı kaldı; aynı ses eski
- * yöntemle 75, yeni yöntemle 90 alıyordu).
+ * (ölçüm yöntemi değişince model sürümü aynı kalabilir; aynı ses eski yöntemle 75,
+ * yeni yöntemle 90 alıyordu).
  */
 import { FEATURE_VERSION } from './audio/features.js'
 import { MODEL } from './predictor.js'

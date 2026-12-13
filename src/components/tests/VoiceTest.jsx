@@ -22,7 +22,7 @@ const ANALYSIS_STEPS = [
   'Yapay zeka modeli (SVM) değerlendiriyor',
 ]
 const STAGE_INDEX = { features: 1, model: 2 }
-/** Yüklenen dosya sınırları (tur 5, bulgu 8) */
+/** Yüklenen dosya sınırları */
 const MAX_FILE_MB = 10
 const MAX_FILE_SECONDS = 15
 
@@ -112,7 +112,7 @@ export default function VoiceTest({ onComplete }) {
       const trimmed = samples.subarray(Math.floor(sampleRate * 0.25))
       const s16 = await resample(trimmed, sampleRate, TARGET_SR)
       // Kayıt geri sayımla birlikte başlar: geri sayımın kalan ~2 saniyesi ortam gürültüsü ölçümü için kullanılır
-      // Analiz yalnızca geri sayımdan sonraki bölümde yapılır (tur 4: geri sayım gürültüsü perde izine giriyordu)
+      // Analiz yalnızca geri sayımdan sonraki bölümde yapılır (geri sayım gürültüsü perde izine giriyordu)
       await prepare(s16, TARGET_SR, 'Mikrofon kaydı', { noiseUntil: COUNTDOWN_NOISE_S, analysisFrom: COUNTDOWN_END_S })
     } catch (e) {
       setError(e.message)
@@ -330,7 +330,7 @@ export default function VoiceTest({ onComplete }) {
                   </button>
                 ))}
                 <p className="text-xs text-slate-500 sm:col-span-2">
-                  Örnek sesler formant sentezi ile üretilmiş yapay "aaa" sesleridir, hasta kaydı değildir (temiz ses 1. projeden, titrek ses <code>scripts/make-sample.mjs</code> ile). Uygulamayı mikrofonsuz denemek içindir.
+                  Örnek sesler formant sentezi ile üretilmiş yapay "aaa" sesleridir, hasta kaydı değildir. Uygulamayı mikrofonsuz denemek içindir.
                 </p>
               </motion.div>
             )}
@@ -416,7 +416,7 @@ export default function VoiceTest({ onComplete }) {
                   </p>
                 )}
                 <div className="mt-6 flex flex-wrap gap-3">
-                  {/* Ses hazır olunca odak birincil düğmeye geçer (tur 5, bulgu 5). Effect yerine bağlanma anında:
+                  {/* Ses hazır olunca odak birincil düğmeye geçer. Effect yerine bağlanma anında:
                       AnimatePresence çıkış animasyonu bitene kadar düğme DOM'da olmuyor */}
                   <Button ref={focusOnMount} icon={Wand2} onClick={analyze} size="lg">
                     Yapay Zeka ile Analiz Et

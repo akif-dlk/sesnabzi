@@ -56,7 +56,7 @@ export const AI_LOG = [
     phase: 'Doğrulama',
     tool: 'Claude ve Node.js',
     prompt: 'JS ses özelliği çıkarımının Python fonksiyonuyla birebir aynı sonucu verdiğini otomatik test eden bir betik yaz.',
-    outcome: 'scripts/verify.mjs: 19 özelliğin tamamı 10⁻⁶ hassasiyetle, 153 test örneğinde sınıf tahminleri %100 eşleşiyor; ses 12 dB kısıldığında skorun değişmediği de test ediliyor (npm run verify). Bu, JavaScript kodunun kendi Python uygulamasıyla aynı olduğunu gösterir; ölçümlerin doğruluğunu değil. Doğruluk için Jitter ve Shimmer, gerçek değeri bilinen sentetik seslerle ayrıca sınanıyor (tests/cycles.test.js, tur 4).',
+    outcome: 'scripts/verify.mjs: 19 özelliğin tamamı 10⁻⁶ hassasiyetle, 153 test örneğinde sınıf tahminleri %100 eşleşiyor; ses 12 dB kısıldığında skorun değişmediği de test ediliyor (npm run verify). Bu, JavaScript kodunun kendi Python uygulamasıyla aynı olduğunu gösterir; ölçümlerin doğruluğunu değil. Doğruluk için Jitter ve Shimmer, gerçek değeri bilinen sentetik seslerle ayrıca sınanıyor (tests/cycles.test.js).',
   },
   {
     phase: 'Stil önerisi',

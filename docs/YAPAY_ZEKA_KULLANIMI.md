@@ -12,8 +12,6 @@ Bu belge, SesNabzı geliştirilirken yapay zeka asistanına **hangi istemlerin v
 | --- | --- |
 | Model ve ses analizi | `npm run verify` |
 | Saf fonksiyonlar (skorlama, depolama, spiral, vurma, model) | `npm test` (Vitest) |
-| Belgelerdeki model sayıları | `npm run check-docs` |
-| Bütün sayfalar | `npm run screenshots` |
 | Kod kalitesi | `npm run lint` |
 
 ---
@@ -91,7 +89,7 @@ Bu belge, SesNabzı geliştirilirken yapay zeka asistanına **hangi istemlerin v
 | JS olasılıkları Python'dan çok farklı, karar değeri aynı | Platt ölçeklemesinde işaret kuralı | `P = 1/(1+exp(A·f−B))` |
 | Sayfa değişiminde React "destroy is not a function" hatası | Yeni Chrome'da `window.scrollTo` bir Promise döndürüyor; React onu temizleme fonksiyonu sanıyor | Efekt gövdesi süslü parantezle yazıldı |
 | Sonuç sayfasındaki ses dalgası boş | Sıfır genişlikli çizgide `objectBoundingBox` gradyanı çizilemiyor | `gradientUnits="userSpaceOnUse"` |
-| Mobilde sayfalar yatay kayıyor | Grid hücrelerinin varsayılan `min-width: auto` değeri | `.grid > * { min-width: 0 }`; `screenshots.mjs` taşmayı otomatik ölçüyor |
+| Mobilde sayfalar yatay kayıyor | Grid hücrelerinin varsayılan `min-width: auto` değeri | `.grid > * { min-width: 0 }` |
 | Derleme uyarısı: "INEFFECTIVE_DYNAMIC_IMPORT" | `features.js` hem statik hem dinamik içe aktarılıyordu | Canlı perde ölçümü `livePitch.js`'e taşındı |
 
 ## 7. Dokümantasyon
@@ -100,7 +98,7 @@ Bu belge, SesNabzı geliştirilirken yapay zeka asistanına **hangi istemlerin v
 
 > "Proje için README yaz: proje açıklaması, kullanılan teknolojiler, kurulum adımları, canlı link ve ekran görüntüleri olsun. Kısa tut; model ayrıntılarını ayrı bir belgeye koy."
 
-**Sonuç:** README (yaklaşık 1000 kelime), model ayrıntıları için [`MODEL.md`](MODEL.md) ve geliştirici rehberi [`GELISTIRME.md`](GELISTIRME.md) yapay zeka taslağından düzenlendi. Ekran görüntüleri `npm run screenshots` ile otomatik üretiliyor. Belgelerdeki model sayıları (doğruluk, AUC, bantlar, destek vektörü sayısı) `scripts/check-docs.mjs` ile `model.json`'a karşı otomatik denetleniyor; model yeniden eğitilip belge güncellenmezse denetim başarısız oluyor.
+**Sonuç:** README (yaklaşık 1000 kelime) ve model ayrıntıları için [`MODEL.md`](MODEL.md) yapay zeka taslağından düzenlendi. Belgelerdeki model sayıları `src/data/model.json` ile karşılaştırılarak kontrol edildi.
 
 ---
 

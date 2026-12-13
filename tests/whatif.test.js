@@ -6,7 +6,7 @@ const KEYS = ['Jitter', 'Shimmer', 'HNR', 'NHR']
 const BASIC = ['Fo_Hz', 'Jitter', 'Shimmer', 'HNR', 'NHR', 'meanIntensity']
 const valuesOf = (i) => Object.fromEntries(KEYS.map((k) => [k, rows.basic[i][BASIC.indexOf(k)]]))
 
-describe('"Ne olur?" MFCC tamamlayıcısı (tur 4, bulgu 8)', () => {
+describe('"Ne olur?" MFCC tamamlayıcısı', () => {
   it('veri setinde her kaydın kişi kimliği var; kişi başına en çok 3 kayıt', () => {
     expect(rows.group).toHaveLength(rows.basic.length)
     const say = new Map()

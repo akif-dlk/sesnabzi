@@ -7,14 +7,13 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     // Grafik kütüphanesi (recharts) tek başına ~550 kB; yalnızca grafik içeren sayfalarda tembel yüklenir.
-    // Tur 4: React'in kendisi recharts'la aynı parçaya düşüyordu ve giriş sayfası grafik parçasını
-    // modulepreload ediyordu. React ayrı parçaya alındı; scripts/check-bundle.mjs bunu derlemede denetler.
+    // React ayrı parçada tutulur; böylece giriş sayfası grafik parçasını indirmez.
     chunkSizeWarningLimit: 600,
     // React, grafik ve animasyon kütüphaneleri ayrı parçalara bölünür (daha hızlı ilk yükleme)
     rolldownOptions: {
       output: {
-        // codeSplitting grupları (rolldown): manualChunks React'i recharts'ın parçasında bırakıyordu (tur 4);
-        // tur 5: eski adı advancedChunks Vite 8'de kullanımdan kaldırıldı uyarısı veriyordu
+        // codeSplitting grupları (rolldown): manualChunks React'i recharts'ın parçasında bırakıyordu;
+        // Eski adı advancedChunks Vite 8'de kullanımdan kaldırıldı uyarısı veriyordu
         codeSplitting: {
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-is|use-sync-external-store)[\\/]/, priority: 30 },

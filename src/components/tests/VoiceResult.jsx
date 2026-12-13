@@ -18,7 +18,7 @@ import { SNR_MIN_DB, SNR_WARN_DB } from '../../lib/audio/quality'
  * Ses şiddeti mikrofon uzaklığına bağlı olduğu için gösterilmez.
  */
 /**
- * Ölçümün geçerliliğini sınırlayan durumlar: perde (tur 5, bulgu 7) ve ortam gürültüsü (bulgu 6).
+ * Ölçümün geçerliliğini sınırlayan durumlar: perde ve ortam gürültüsü.
  * Skoru engellemez, kullanıcıya söyler.
  */
 function PitchNotes({ fo, octaveJumpRatio = 0, noiseUnknown = false, snrDb = null }) {
@@ -118,7 +118,7 @@ export default function VoiceResult({ voice }) {
   const f = voice.features
 
   // Radar: her özellik için z-skoru (veri seti ortalamasına göre), Parkinson yönünde pozitif olacak şekilde.
-  // Fo radarda yok (tur 5, bulgu 4): cinsiyete bağlı perde, erkek sesini "Parkinson yönünde" gösteriyordu.
+  // Fo radarda yok: cinsiyete bağlı perde, erkek sesini "Parkinson yönünde" gösteriyordu.
   const radar = BASIC.filter((k) => k !== 'Fo_Hz').map((k) => {
     const s = dataset.stats[k]
     const dir = FEATURE_INFO[k].pdDirection === 'up' ? 1 : -1

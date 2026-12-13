@@ -12,7 +12,7 @@ function recording(snrDb) {
   return Float64Array.from({ length: SR * 5 }, (_, i) => noiseRms * gauss() + (i >= SR * 2 ? 0.2 * Math.SQRT2 * Math.sin((2 * Math.PI * 150 * i) / SR) : 0))
 }
 
-describe('ortam gürültüsü ölçümü (tur 3 bulgu 7)', () => {
+describe('ortam gürültüsü ölçümü', () => {
   it('geri sayım bölümünden SNR\'yi ±2 dB doğrulukla ölçer', () => {
     for (const snr of [15, 25, 35]) expect(estimateSnr(recording(snr), SR, { noiseUntil: 1.8 })).toBeCloseTo(snr, 0)
   })
@@ -30,7 +30,7 @@ describe('ortam gürültüsü ölçümü (tur 3 bulgu 7)', () => {
   })
 })
 
-describe('voiceReliability (tur 5, bulgu 1)', () => {
+describe('voiceReliability', () => {
   const ok = { reliable: true }
   it('temiz, uzun ve kırpılmamış ölçüm güvenilirdir', () => {
     expect(voiceReliability(ok, { snrDb: 40, clippedRatio: 0 }, 300)).toEqual({ reliable: true })

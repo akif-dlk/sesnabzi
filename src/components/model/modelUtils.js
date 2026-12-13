@@ -41,11 +41,11 @@ export function quantile(sorted, p) {
  * seçilen temel özellikler veri setinin ortalama / standart sapmasıyla standartlaştırılır,
  * Öklid uzaklığına göre en yakın `k` kayıt bulunur ve onların MFCC vektörlerinin ortalaması alınır.
  *
- * Değerlendirme turu 3, bulgu 10: komşuluk yalnızca `keys` (modelin kullandığı ve kullanıcının
+ * Komşuluk yalnızca `keys` (modelin kullandığı ve kullanıcının
  * kaydırıcıyla gördüğü özellikler) üzerinden hesaplanır. Önceki sürüm modelden çıkarılan Fo ve ses
  * şiddetini de kullanıyordu; görünmeyen bu değerler MFCC'yi ve dolayısıyla skoru değiştiriyordu.
  *
- * Tur 4, bulgu 8: `exclude` verilen kaydın kişisinin (rows.group) bütün kayıtları komşulardan çıkarılır.
+ * `exclude` verilen kaydın kişisinin (rows.group) bütün kayıtları komşulardan çıkarılır.
  *
  * @param {{ basic: number[][], mfcc: number[][], status: number[], group?: number[] }} rows Veri seti satırları
  * @param {string[]} keys Komşuluk için kullanılacak temel özellikler (BASIC'in alt kümesi)

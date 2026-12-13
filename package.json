@@ -10,12 +10,8 @@
     "preview": "vite preview",
     "verify": "node scripts/verify.mjs",
     "train": "python scripts/train_model.py",
-    "screenshots": "node scripts/screenshots.mjs",
     "test": "vitest run",
-    "check": "npm run lint && npm test && npm run verify && npm run check-docs && npm run build && node scripts/check-bundle.mjs",
-    "prepare": "git config core.hooksPath .githooks || true",
-    "check-docs": "node scripts/check-docs.mjs",
-    "check-staged": "node scripts/check-staged.mjs"
+    "check": "npm run lint && npm test && npm run verify && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

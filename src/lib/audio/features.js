@@ -124,11 +124,11 @@ export function extractMfcc(sig, sr, nMfcc = 13, nMels = 26, nFft = 512) {
 
 /**
  * Özellik çıkarım yönteminin sürümü. Model sürümünden ayrıdır: model aynı kalsa da ölçüm yöntemi
- * değişirse (tur 4: döngü bazlı Jitter/Shimmer) eski kayıtların skorları yenileriyle karşılaştırılamaz
- * (tur 5, bulgu 2). Kayıtlı ses sonuçlarına `featureVersion` olarak yazılır. Yöntemi değiştiren her
+ * değişirse (döngü bazlı Jitter/Shimmer) eski kayıtların skorları yenileriyle karşılaştırılamaz
+ *. Kayıtlı ses sonuçlarına `featureVersion` olarak yazılır. Yöntemi değiştiren her
  * düzenlemede artırın.
  */
-export const FEATURE_VERSION = 'dongu-2' // dongu-2: 60–500 Hz perde aralığı ve oktav denetimi (tur 5)
+export const FEATURE_VERSION = 'dongu-2' // dongu-2: 60–500 Hz perde aralığı ve oktav denetimi
 
 /** Sesli/sessiz kapısı: periyodiklik (normalize otokorelasyon) bunun altındaysa çerçeve sessiz sayılır. */
 export const VOICING_MIN = 0.45
@@ -141,7 +141,7 @@ const OCTAVE_RATIO = 0.9
 /**
  * Döngü bazlı periyot ve genlik ölçümü (Praat'ın "local jitter/shimmer" tanımına yakın).
  *
- * Tur 4'e kadar Jitter, %75 örtüşen 40 ms pencerelerin otokorelasyon periyotlarından
+ * Önceki sürümde Jitter, %75 örtüşen 40 ms pencerelerin otokorelasyon periyotlarından
  * hesaplanıyordu; pencere birkaç döngüyü ortaladığı için döngüden döngüye değişimin
  * yalnızca ~%30–60'ı ölçülüyordu. Veri setindeki değerler ise döngü bazlıdır. Burada her
  * sesli bölümde ilk tepe işaretlenir, sonraki döngünün başlangıcı dalga biçimi eşleştirme
@@ -294,7 +294,7 @@ export function extractFeatures(signal, sr) {
   const sig = removeDc(signal)
   const winLen = Math.floor(0.04 * sr)
   const hopLen = Math.floor(0.01 * sr)
-  // Perde aralığı 60–500 Hz (tur 5, bulgu 7: eski 70–350 Hz sınırı 400 Hz'lik sesi sessizce 200 Hz ölçüyordu)
+  // Perde aralığı 60–500 Hz (eski 70–350 Hz sınırı 400 Hz'lik sesi sessizce 200 Hz ölçüyordu)
   const minLag = Math.floor(sr / F0_MAX)
   const maxLag = Math.floor(sr / F0_MIN)
   const win = hanning(winLen)
@@ -399,7 +399,7 @@ export function extractFeatures(signal, sr) {
       mfccFrames: mfcc.frames,
       voicedFrames: periods.length,
       cycles: cycles.periods.reduce((s, r) => s + r.length, 0),
-      // Perde izinde oktav sıçraması oranı (diplofoni ya da kararsız perde; tur 5, bulgu 7)
+      // Perde izinde oktav sıçraması oranı (diplofoni ya da kararsız perde)
       octaveJumpRatio: octaveJumps(periods),
       duration: sig.length / sr,
       sampleRate: sr,

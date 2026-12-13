@@ -69,7 +69,7 @@ function validVoice(v) {
     isObj(v.features) &&
     VOICE_KEYS.every((k) => isNum(v.features[k])) &&
     // İç içe alanlar da doğrulanır: sonuç sayfası MFCC'yi veri setindeki 13 katsayıyla eşler, outOfRange ve
-    // contour öğelerini doğrudan okur (değerlendirme turu 3, bulgu 9)
+    // contour öğelerini doğrudan okur
     Array.isArray(v.features.MFCC) &&
     v.features.MFCC.length === 13 &&
     v.features.MFCC.every(isNum) &&

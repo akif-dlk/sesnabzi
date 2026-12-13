@@ -1,6 +1,6 @@
 /**
  * Testler için tekrarlanabilir sözde rastgele sayılar (mulberry32).
- * Eski LCG (`seed * 1103515245`) JavaScript'te 2^53'ü aşıp ~10 bin örnekte tekrarlıyordu (tur 4).
+ * Eski LCG (`seed * 1103515245`) JavaScript'te 2^53'ü aşıp ~10 bin örnekte tekrarlıyordu.
  */
 export function mulberry32(seed) {
   let a = seed >>> 0

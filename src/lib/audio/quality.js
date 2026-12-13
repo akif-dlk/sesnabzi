@@ -4,7 +4,7 @@
  */
 
 /**
- * Sinyal/gürültü oranı eşikleri (dB). Tur 4'te Jitter ve Shimmer döngü bazlı ölçülmeye başlayınca
+ * Sinyal/gürültü oranı eşikleri (dB). Jitter ve Shimmer döngü bazlı ölçülmeye başlayınca
  * gürültüye duyarlılık arttı: sağlıklı örneğe beyaz gürültü eklendiğinde skor SNR 30 dB'de ~6,
  * 25 dB'de ~14, 20 dB'de ~32 puan yükseliyor (npm run verify'daki duyarlılık tablosu; Praat
  * ölçümleri de gürültüyle aynı yönde bozulur). 30 dB altında uyarı verilir, 25 dB altında ses
@@ -79,7 +79,7 @@ export function qualityReport(samples, sr, { noiseUntil } = {}) {
 }
 
 
-/** Kırpılmış örnek oranı bunu aşarsa ses ölçümü güvenilir sayılmaz (tur 5, bulgu 1) */
+/** Kırpılmış örnek oranı bunu aşarsa ses ölçümü güvenilir sayılmaz */
 export const CLIP_MAX = 0.005
 /** Bundan az ses döngüsü ölçüldüyse Jitter/Shimmer güvenilir değildir (≈ 0,8 sn @ 125 Hz) */
 export const MIN_CYCLES = 100
@@ -87,7 +87,7 @@ export const MIN_CYCLES = 100
 /**
  * Ses ölçümünün skora katılıp katılmayacağı. Önceki sürümde kırpılma ve kısa kayıt yalnızca uyarı
  * veriyordu: kırpılmış seste tepeler ±1'de düzleştiği için Shimmer 0 ölçülüyor, yine de eğitim
- * aralığında kaldığı için sonuç "güvenilir" sayılıyordu (tur 5, bulgu 1).
+ * aralığında kaldığı için sonuç "güvenilir" sayılıyordu.
  * @param {{ reliable: boolean }} evaluation  modelin aralık kontrolü
  * @param {{ snrDb?: number|null, clippedRatio?: number }} quality
  * @param {number} [cycles]  ölçülen ses döngüsü sayısı

@@ -1,5 +1,5 @@
 /**
- * İki ölçüm arasındaki değişimin anlamlı olup olmadığı (değerlendirme turu 3, bulgu 4 ve 5).
+ * İki ölçüm arasındaki değişimin anlamlı olup olmadığı.
  *
  * Aynı kişinin aynı oturumda aldırdığı 3 klinik kayıtta ses skorunun kişi içi standart sapması
  * metrics.retest.sd puandır (kat dışı tahminlerden ölçüldü). Bu gürültünün altındaki farkları
@@ -8,7 +8,7 @@
  * Ev mikrofonunda gerçek gürültü daha da büyüktür; eşik bir alt sınırdır.
  *
  * Sezgisel testlerin (anket, spiral, vurma) ve onları içeren birleşik skorun tekrar ölçüm
- * gürültüsü bilinmiyor (tur 4, bulgu 4: sesin eşiği birleşik skora uygulanıyordu): onların farkı
+ * gürültüsü bilinmiyor (sesin eşiği birleşik skora uygulanıyordu): onların farkı
  * renklendirilmez.
  */
 import metrics from '../data/metrics.json'
@@ -41,7 +41,7 @@ export function comparablePair(now, prev, modelVersion, featureVersion = FEATURE
     a.voice = null
     b.voice = null
   }
-  // Parmak vurma yalnızca aynı girdi yöntemi ve aynı elle karşılaştırılır (tur 4, bulgu 9)
+  // Parmak vurma yalnızca aynı girdi yöntemi ve aynı elle karşılaştırılır
   if (now.tapping?.input !== prev.tapping?.input || now.tapping?.hand !== prev.tapping?.hand) {
     a.tapping = null
     b.tapping = null

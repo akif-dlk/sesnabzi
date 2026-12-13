@@ -44,9 +44,9 @@ describe('model girdisi', () => {
     expect(p.vectorize(f)).toHaveLength(model.features.length)
   })
 
-  // Uygulamadaki iki örnek kayıt: ikisi de eğitim aralığında (tur 3 bulgu 8: önceki sentetik sinyal aralık
+  // Uygulamadaki iki örnek kayıt: ikisi de eğitim aralığında (önceki sentetik sinyal aralık
   // dışındaydı ve test yalnızca "güvenilir olmayan bir girdide skor sabit" olduğunu gösteriyordu).
-  // Bu test yalnızca DİJİTAL ölçeklemeyi sınar (tur 4, bulgu 11): oran tabanlı özelliklerde bu zaten
+  // Bu test yalnızca DİJİTAL ölçeklemeyi sınar: oran tabanlı özelliklerde bu zaten
   // beklenir; asıl koruduğu şey, modelden mutlak seviyeye bağlı bir özelliğin (meanIntensity, MFCC_0)
   // geri girmemesidir. Mikrofondan gerçek uzaklaşma SNR'yi de düşürür; onun etkisi
   // `npm run verify`'daki gürültü tablosunda ve aşağıdaki testte.
@@ -107,7 +107,7 @@ describe('eğitim aralığı kontrolü', () => {
     const floor = rms / 10 ** (40 / 20) // yakında 40 dB SNR
     const near = at(1, floor)
     const far = at(0.25, floor) // 12 dB uzak: SNR 28 dB
-    // Sayısal sınır (tur 5, bulgu 13): yalnızca yön değil büyüklük de izlenir. 28 dB'de skor belirgin artar
+    // Sayısal sınır: yalnızca yön değil büyüklük de izlenir. 28 dB'de skor belirgin artar
     // ama "Yüksek" banda sıçramaz (ölçülen: 9,5 → 16,9); gürültü uyarısındaki "~6–14 puan" ile tutarlı.
     expect(far - near).toBeGreaterThan(0.02)
     expect(far - near).toBeLessThan(0.25)

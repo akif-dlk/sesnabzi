@@ -47,7 +47,7 @@ describe('oturum doğrulama', () => {
     expect(sanitizeSession(session({ voice: { ...voice, contour: 'x' } }))).toBeNull()
   })
 
-  it('iç içe alanları doğrular: MFCC uzunluğu, outOfRange ve contour öğeleri (tur 3 bulgu 9)', () => {
+  it('iç içe alanları doğrular: MFCC uzunluğu, outOfRange ve contour öğeleri', () => {
     const mfcc = (n) => ({ ...voice, features: { ...voice.features, MFCC: Array(n).fill(0.1) } })
     expect(sanitizeSession(session({ voice: mfcc(14) }))).toBeNull()
     expect(sanitizeSession(session({ voice: { ...voice, outOfRange: 'x' } }))).toBeNull()

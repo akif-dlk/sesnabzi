@@ -56,7 +56,7 @@ export function spiralScore({ deviation, tremor, speedCv }) {
  *
  * Vuruş sayısı eşikleri (15 sn'de 70 → 30) fare ve dokunmatik ekran için seçilmiş tasarım
  * kararlarıdır; kaç kişiyle denendiğine dair veri yoktur. Klavyede tuş yolu ve parmak hareketi
- * farklı olduğu için (tur 4, bulgu 9) klavye girişinde vuruş sayısı skora katılmaz, yalnızca
+ * farklı olduğu için klavye girişinde vuruş sayısı skora katılmaz, yalnızca
  * gösterilir; skor ritim düzensizliği, yorulma ve hatalardan hesaplanır.
  * @param {{ taps: number, cv: number, decrement: number, errors: number }} m
  * @param {'mouse' | 'touch' | 'pen' | 'keyboard' | null} [input]

@@ -29,7 +29,7 @@
   // sort/new Array yalnızca kopyalar ve sayısal diziler üzerinde, performans için kullanılır.
   "rules": {
     "react/rules-of-hooks": "error",
-    // Tur 5: kaldırılan bir import (MODEL) lint'ten geçip Geçmiş sayfasını çalışma anında çökertti
+    // Kaldırılan bir import (MODEL) lint'ten geçip Geçmiş sayfasını çalışma anında çökertti
     "eslint/no-undef": "error",
     "react/exhaustive-deps": "warn",
     "react/only-export-components": [

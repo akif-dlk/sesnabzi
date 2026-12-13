@@ -50,7 +50,7 @@ function Delta({ part, now, prev }) {
 const RT = metrics.retest
 
 /**
- * Tek ölçümün kararsızlığı (tur 4, bulgu 3): aynı oturumdaki 3 klinik kaydın kişilerin ~%31'inde
+ * Tek ölçümün kararsızlığı: aynı oturumdaki 3 klinik kaydın kişilerin ~%31'inde
  * farklı bantlara düştüğü kullanıcıya söylenir.
  */
 function SingleMeasureNote() {
