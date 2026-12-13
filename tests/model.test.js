@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { featureValue } from '../src/lib/audio/features.js'
+import { extractFeatures, featureValue } from '../src/lib/audio/features.js'
 import { createPredictor } from '../src/lib/model.js'
 
 const model = JSON.parse(readFileSync(new URL('../src/data/model.json', import.meta.url), 'utf8'))
@@ -22,9 +22,10 @@ function meanVoice(group) {
 }
 
 describe('model girdisi', () => {
-  it('kazanca bağlı özellikleri (ses şiddeti, MFCC 0) kullanmaz', () => {
+  it('kazanca ve cinsiyete bağlı özellikleri (ses şiddeti, MFCC 0, Fo) kullanmaz', () => {
     expect(model.features).not.toContain('meanIntensity')
     expect(model.features).not.toContain('MFCC_0')
+    expect(model.features).not.toContain('Fo_Hz')
     expect(model.features).toHaveLength(model.scaler.mean.length)
   })
 
@@ -35,11 +36,24 @@ describe('model girdisi', () => {
     expect(p.vectorize(f)).toHaveLength(model.features.length)
   })
 
-  it('ses şiddeti değişse de skor değişmez', () => {
+  it('gerçek bir sinyal 12 dB kısıldığında (mikrofondan uzaklaşma) skor değişmez', () => {
+    // Sentetik sesli "aaa": 140 Hz temel frekans, 10 harmonik, hafif perde oynaması, 1,5 sn, 16 kHz
+    const sr = 16000
+    const sig = Float32Array.from({ length: sr * 1.5 }, (_, i) => {
+      const t = i / sr
+      const f0 = 140 * (1 + 0.01 * Math.sin(2 * Math.PI * 4 * t))
+      let v = 0
+      for (let h = 1; h <= 10; h++) v += Math.sin(2 * Math.PI * f0 * h * t) / h
+      return 0.3 * v
+    })
+    const a = p.evaluate(extractFeatures(sig, sr))
+    const b = p.evaluate(extractFeatures(sig.map((v) => v * 0.25), sr))
+    expect(b.proba).toBeCloseTo(a.proba, 6)
+  })
+
+  it('perde (Fo) değişse de skor değişmez: model cinsiyete bağlı ölçümü kullanmaz', () => {
     const f = meanVoice('healthy')
-    const a = p.evaluate(f).proba
-    const b = p.evaluate({ ...f, meanIntensity: 50, MFCC: [9, ...f.MFCC.slice(1)] }).proba
-    expect(b).toBe(a)
+    expect(p.evaluate({ ...f, Fo_Hz: 110 }).proba).toBe(p.evaluate({ ...f, Fo_Hz: 240 }).proba)
   })
 })
 

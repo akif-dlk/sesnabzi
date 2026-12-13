@@ -99,13 +99,19 @@ export function extractMfcc(sig, sr, nMfcc = 13, nMels = 26, nFft = 512) {
     const len = Math.min(winLen, nFft)
     for (let i = 0; i < len; i++) buf[i] = sig[start + i] * win[i]
     const pow = rfftPower(buf)
-    const logMel = new Float64Array(nMels)
+    const melE = new Float64Array(nMels)
+    let maxE = 0
     for (let m = 0; m < nMels; m++) {
       let e = 0
       const row = fbank[m]
       for (let k = 0; k < row.length; k++) e += row[k] * (pow[k] / nFft)
-      logMel[m] = Math.log10(Math.max(e, 1e-10))
+      melE[m] = e
+      if (e > maxE) maxE = e
     }
+    // Taban, çerçevenin en güçlü bandına göre görelidir (−100 dB). Sabit bir taban (1e-10), neredeyse boş
+    // bantlarda kazanca göre farklı kesilip MFCC 1–12'yi ses yüksekliğine bağımlı yapıyordu.
+    const floor = Math.max(maxE * 1e-10, 1e-30)
+    const logMel = melE.map((e) => Math.log10(Math.max(e, floor)))
     frames.push(dctOrtho(logMel, nMfcc))
   }
 

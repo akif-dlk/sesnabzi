@@ -16,7 +16,7 @@ export const RANGE_MARGIN = 0.1
 export function createPredictor(model) {
   const { scaler, svm, features, range } = model
 
-  /** Özellik nesnesini modelin beklediği sıraya göre vektöre çevirir (model 17 özellik kullanır). */
+  /** Özellik nesnesini modelin beklediği sıraya göre vektöre çevirir (özellik listesi model.json'daki features alanından gelir). */
   const vectorize = (f) => features.map((k) => featureValue(f, k))
 
   /**

@@ -33,6 +33,7 @@ olarak dışa aktarır.
 Çalıştırma:  python scripts/train_model.py
 """
 
+import hashlib
 import json
 import os
 import warnings
@@ -65,7 +66,13 @@ TEMEL = ["Fo_Hz", "Jitter", "Shimmer", "HNR", "NHR", "meanIntensity"]
 MFCC = [f"MFCC_{i}" for i in range(13)]
 OZELLIKLER = TEMEL + MFCC  # sesten çıkarılan ve veri setinde bulunan 19 özellik
 KAZANC_BAGIMLI = ["meanIntensity", "MFCC_0"]
-MODEL_OZ = [f for f in OZELLIKLER if f not in KAZANC_BAGIMLI]  # modelin kullandığı 17 özellik
+# Fo (temel frekans) cinsiyete güçlü biçimde bağlıdır ve veri setinde sağlıklı grupta kadın oranı daha
+# yüksektir: model Fo'yu kullanırsa kalın sesli (çoğunlukla erkek) kullanıcılara yalnızca perdeleri yüzünden
+# daha yüksek skor verir. Kişi bazlı CV'de Fo'suz model aynı başarıyı verdiği için (bkz. noFoCv* metrikleri,
+# turda ölçüldü) Fo modelden çıkarıldı. Tarayıcı Fo'yu yine ölçer ve bilgi olarak gösterir.
+CINSIYET_BAGIMLI = ["Fo_Hz"]
+DISLANAN = KAZANC_BAGIMLI + CINSIYET_BAGIMLI
+MODEL_OZ = [f for f in OZELLIKLER if f not in DISLANAN]  # modelin kullandığı 16 özellik
 
 # Veri setinden bir satır eksik (756 yerine 755). Eksik satırın konumu, üçlü grupların hepsinin
 # tek bir sınıfa ait olduğu kaydırma noktası aranarak bulunmuştur (indeks 111 civarı; 111–113
@@ -126,8 +133,28 @@ cv_auc = cross_val_score(_ic, X, y, cv=cv, groups=gruplar, scoring="roc_auc", pa
 sizintili = cross_val_score(model, X, y, cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=42), scoring="accuracy")
 cm = confusion_matrix(y_test, y_pred)
 fpr, tpr, esik = roc_curve(y_test, y_prob)
-perm = permutation_importance(model, X_test, y_test, n_repeats=15, random_state=42)
+# Permütasyon önemi ROC AUC üzerinden (dengesiz sınıflarda doğruluktan kararlı), 30 tekrar
+perm = permutation_importance(model, X_test, y_test, n_repeats=30, random_state=42, scoring="roc_auc")
 tum_19 = cross_val_score(model, df[OZELLIKLER], y, cv=cv, groups=gruplar, scoring="accuracy")
+# Dengeli doğruluk (iki sınıfın duyarlılık ortalaması): sınıflar dengesiz olduğu için manşet metrik budur.
+# Ham doğruluk, "herkese Parkinson de" taban çizgisiyle (%74,6) karşılaştırılmadan anlamsızdır.
+cv_dengeli = cross_val_score(_ic, X, y, cv=cv, groups=gruplar, scoring="balanced_accuracy", params=_ic_param)
+cogunluk = float(max(y.mean(), 1 - y.mean()))
+# Cinsiyet karıştırıcısı kontrolü: Fo (temel frekans) büyük ölçüde cinsiyete bağlıdır. Fo olmadan aynı
+# ayarlarla Fo'lu ve Fo'suz kişi bazlı CV karşılaştırılır (iç içe değil, yalnızca karşılaştırma).
+FO_LI = ["Fo_Hz"] + MODEL_OZ
+fo_siz_bacc = cross_val_score(model, X, y, cv=cv, groups=gruplar, scoring="balanced_accuracy")
+fo_siz_auc = cross_val_score(model, X, y, cv=cv, groups=gruplar, scoring="roc_auc")
+fo_li_bacc = cross_val_score(model, df[FO_LI], y, cv=cv, groups=gruplar, scoring="balanced_accuracy")
+
+# Arayüzdeki Düşük / Orta / Yüksek bantlarının test kümesindeki dağılımı. Bantlar, uygulamanın gösterdiği
+# önsel düzeltilmiş skora (model.js riskProba) ve scoring.js'teki 35 / 60 eşiklerine göre hesaplanır.
+_prior = float(np.log(y_train.mean() / (1 - y_train.mean())))
+_karar = model.decision_function(X_test)
+_risk = 100 / (1 + np.exp(svc.probA_[0] * _karar - svc.probB_[0] + _prior))
+_bant = np.where(_risk < 35, "low", np.where(_risk < 60, "mid", "high"))
+bantlar = {b: {"healthy": int(((_bant == b) & (y_test.values == 0)).sum()),
+               "parkinson": int(((_bant == b) & (y_test.values == 1)).sum())} for b in ("low", "mid", "high")}
 
 metrikler = {
     "trainAccuracy": r(accuracy_score(y_train, model.predict(X_train)), 4),
@@ -140,6 +167,14 @@ metrikler = {
     "leakyCvMean": r(sizintili.mean(), 4),
     "all19CvMean": r(tum_19.mean(), 4),
     "balancedAccuracy": r((cm[0, 0] / cm[0].sum() + cm[1, 1] / cm[1].sum()) / 2, 4),
+    "cvBalancedAccuracy": r(cv_dengeli.mean(), 4),
+    "cvBalancedAccuracyStd": r(cv_dengeli.std(), 4),
+    "cvBalancedScores": r(cv_dengeli, 4),
+    "majorityBaseline": r(cogunluk, 4),
+    "noFoCvBalancedAccuracy": r(fo_siz_bacc.mean(), 4),
+    "noFoCvAuc": r(fo_siz_auc.mean(), 4),
+    "withFoCvBalancedAccuracy": r(fo_li_bacc.mean(), 4),
+    "bands": bantlar,
     "speakers": int(len(set(gruplar))),
     "testSpeakers": int(len(set(gruplar[test_i]))),
     "split": "speaker",
@@ -164,7 +199,8 @@ model_json = {
     "name": "StandardScaler + SVC (RBF)",
     "params": {"kernel": "rbf", "C": EN_IYI["svc__C"], "class_weight": "balanced", "gamma": EN_IYI["svc__gamma"]},
     "features": MODEL_OZ,
-    "excluded": KAZANC_BAGIMLI,
+    "excluded": DISLANAN,
+    "excludedReasons": {**{f: "gain" for f in KAZANC_BAGIMLI}, **{f: "sex" for f in CINSIYET_BAGIMLI}},
     # Eğitim verisindeki aralık: tarayıcı, bu aralığın çok dışındaki ölçümleri "güvenilir değil" sayar
     "range": {"min": r(X_train.min().values, 6), "max": r(X_train.max().values, 6)},
     "scaler": {"mean": r(scaler.mean_, 8), "scale": r(scaler.scale_, 8)},
@@ -183,6 +219,9 @@ model_json = {
     },
     "metrics": metrikler,
 }
+# Model sürümü: parametrelerin kısa özeti. Tarayıcı her ses ölçümüne bu değeri yazar; model yeniden
+# eğitildiğinde eski ve yeni skorlar trend grafiğinde karışmaz.
+model_json["version"] = hashlib.sha1(json.dumps([model_json["features"], model_json["svm"]], sort_keys=True).encode()).hexdigest()[:8]
 
 # ---------------------------------------------------------------------------
 # 2) Veri seti özetleri (grafikler ve referans aralıkları için)
@@ -252,7 +291,8 @@ def mfcc_cikar(sig, sr, n_mfcc=13, n_mels=26, n_fft=512):
         if np.sqrt(np.mean(frame ** 2)) < thresh:
             continue
         pow_spec = (np.abs(np.fft.rfft(frame * win, n=n_fft)) ** 2) / n_fft
-        mel_e = np.maximum(np.dot(fbank, pow_spec), 1e-10)
+        mel_e = np.dot(fbank, pow_spec)
+        mel_e = np.maximum(mel_e, max(mel_e.max() * 1e-10, 1e-30))  # göreli taban (−100 dB): kazançtan bağımsız
         mfccs.append(dct(np.log10(mel_e), type=2, norm="ortho")[:n_mfcc])
     raw = np.mean(mfccs, axis=0)
     raw[0] = np.clip(raw[0] + 32.0, 9.0, 19.0)
@@ -347,6 +387,9 @@ print(f"Test doğruluğu        : %{metrikler['testAccuracy'] * 100:.2f}")
 print(f"İç içe kişi bazlı CV  : %{metrikler['cvMean'] * 100:.2f} ± %{metrikler['cvStd'] * 100:.2f}  (AUC {metrikler['cvAuc']:.3f})")
 print(f"Kayıt bazlı CV (sızıntılı, yalnızca karşılaştırma): %{metrikler['leakyCvMean'] * 100:.2f}")
 print(f"19 özellikle kişi bazlı CV: %{metrikler['all19CvMean'] * 100:.2f}")
+print(f"Kişi bazlı CV dengeli doğruluk: %{metrikler['cvBalancedAccuracy'] * 100:.2f}   çoğunluk taban çizgisi: %{metrikler['majorityBaseline'] * 100:.1f}")
+print(f"Fo'suz CV dengeli doğruluk: %{metrikler['noFoCvBalancedAccuracy'] * 100:.2f} (Fo ile %{metrikler['withFoCvBalancedAccuracy'] * 100:.2f})  AUC {metrikler['noFoCvAuc']:.3f}")
+print(f"Test bantları: {metrikler['bands']}")
 print(f"ROC AUC (test)         : {metrikler['auc']:.3f}   dengeli doğruluk: %{metrikler['balancedAccuracy'] * 100:.1f}")
 print(f"Test: {metrikler['testSize']} kayıt / {metrikler['testSpeakers']} kişi   karmaşıklık: {metrikler['confusionMatrix']}")
 for s in ses_testleri:
