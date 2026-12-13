@@ -3,7 +3,7 @@
 > Ses kaydı, spiral çizim, parmak vurma ve belirti anketiyle **tamamen tarayıcıda** çalışan, sonuçları zaman içinde takip etmeyi sağlayan bir web uygulaması.
 > **Tıbbi tanı koymaz.** Eğitim amaçlı bir ön tarama ve kişisel takip aracıdır.
 
-**Canlı demo:** `CANLI_ADRES` _(Vercel'e yüklendikten sonra eklenecek)_
+**Canlı demo:** https://sesnabziproje.vercel.app
 **Depo:** https://github.com/akif-dlk/sesnabzi
 
 ![SesNabzı ana sayfa](docs/screenshots/ana-sayfa.webp)

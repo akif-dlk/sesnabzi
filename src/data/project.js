@@ -81,7 +81,7 @@ export const OUTCOMES = [
   { outcome: 'Yapay zeka araçlarıyla etkili istem yazmayı, üretilen kodu değerlendirmeyi ve doğrulamayı öğrenir.', where: 'Kullanılan istemler ve sonuçları yapay zeka günlüğünde. Üretilen kod npm run verify ile Python\'a karşı, npm test ile birim testleriyle doğrulandı.' },
   { outcome: 'Yapay zeka destekli hata ayıklama ve dokümantasyon deneyimi kazanır.', where: 'Kişi bazlı veri sızıntısı ve Platt işaret hatası bulunup düzeltildi. README ve docs/ belgeleri yapay zeka taslağından düzenlendi.' },
   { outcome: "GitHub'a proje yükleyerek sürüm kontrolü deneyimi kazanır.", where: "Her özelliğin ve düzeltmenin ayrı commit'lerle izlenebildiği git geçmişi, GitHub Actions ile otomatik denetim; depo GitHub'da public: github.com/akif-dlk/sesnabzi." },
-  { outcome: 'Projeyi canlıya alarak yayınlama sürecini deneyimler.', where: "vercel.json ile SPA yönlendirmesi, sıkı içerik güvenliği politikası (CSP) ve güvenlik başlıkları tanımlandı; proje Vercel'e yüklenmeye hazır, canlı adres README'ye eklenecek." },
+  { outcome: 'Projeyi canlıya alarak yayınlama sürecini deneyimler.', where: "Proje Vercel'de yayında: sesnabziproje.vercel.app. vercel.json ile SPA yönlendirmesi, sıkı içerik güvenliği politikası (CSP) ve güvenlik başlıkları tanımlandı." },
   { outcome: 'Gerçek bir web projesine başlamış olur.', where: '13 sayfalık, ölçülebilir modeli olan, gizliliğe saygılı, gerçek kullanıcıların kullanabileceği bir uygulama.' },
 ]
 
@@ -93,5 +93,5 @@ export const GUIDELINE_STEPS = [
   { step: '4. Yapay zeka ile planlama', done: 'Fikir, ekranlar ve oturum veri modeli yapay zeka ile birlikte planlandı.' },
   { step: '5. Geliştirme', done: 'Bileşen üretimi, hata ayıklama, kod açıklama ve stil önerilerinde yapay zekadan yararlanıldı.' },
   { step: '6. Fikir üretme', done: 'Örnek istemlere benzer şekilde: React ile ses kayıt arayüzü ve LocalStorage kayıt fonksiyonu.' },
-  { step: '7. Dokümantasyon ve teslim', done: 'README ve ekran görüntüleri hazır; public GitHub deposu ve Vercel linki teslimde eklenecek.' },
+  { step: '7. Dokümantasyon ve teslim', done: 'README ve ekran görüntüleri hazır. Depo: github.com/akif-dlk/sesnabzi · Canlı adres: sesnabziproje.vercel.app' },
 ]

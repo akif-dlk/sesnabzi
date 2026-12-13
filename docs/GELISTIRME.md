@@ -109,7 +109,7 @@ sesnabzi/
    - `Permissions-Policy` (yalnızca mikrofon açık; kamera, konum vb. kapalı)
    - Sıkı **Content-Security-Policy**: yalnızca kendi kaynaklar; satır içi betik, `blob:` betik ve üçüncü taraf kaynak yok. Ses kaydı işlemcisi (AudioWorklet) bu yüzden ayrı bir dosyadan yüklenir
    - `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy`
-5. Verilen canlı adresi bu README'nin başına ekleyin.
+5. Canlı adres: https://sesnabziproje.vercel.app (README'nin başında).
 
 ## Yapay zekanın geliştirmede kullanımı (aşama aşama)
 
