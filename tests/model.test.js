@@ -107,6 +107,9 @@ describe('eğitim aralığı kontrolü', () => {
     const floor = rms / 10 ** (40 / 20) // yakında 40 dB SNR
     const near = at(1, floor)
     const far = at(0.25, floor) // 12 dB uzak: SNR 28 dB
-    expect(far).toBeGreaterThan(near)
+    // Sayısal sınır (tur 5, bulgu 12): yalnızca yön değil büyüklük de izlenir. 28 dB'de skor belirgin artar
+    // ama "Yüksek" banda sıçramaz (ölçülen: 9,5 → 16,9); gürültü uyarısındaki "~6–14 puan" ile tutarlı.
+    expect(far - near).toBeGreaterThan(0.02)
+    expect(far - near).toBeLessThan(0.25)
   })
 })
