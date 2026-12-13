@@ -3,8 +3,8 @@
 > Ses kaydı, spiral çizim, parmak vurma ve belirti anketiyle **tamamen tarayıcıda** çalışan, sonuçları zaman içinde takip etmeyi sağlayan bir web uygulaması.
 > **Tıbbi tanı koymaz.** Eğitim amaçlı geliştirilmiş bir ön tarama ve kişisel takip aracıdır.
 
-**Canlı demo:** https://sesnabzi.vercel.app _(Vercel'e yüklendikten sonra kendi adresinizle güncelleyin)_
-**Depo:** https://github.com/KULLANICI_ADI/sesnabzi
+**Canlı demo:** `CANLI_ADRES` _(Vercel'e yüklendikten sonra buraya gerçek adres yazılacak)_
+**Depo:** `https://github.com/KULLANICI_ADI/sesnabzi` _(GitHub'a yüklendikten sonra güncellenecek)_
 
 ![SesNabzı ana sayfa](docs/screenshots/ana-sayfa.webp)
 
@@ -29,7 +29,9 @@
 
 ## Proje açıklaması
 
-Parkinson hastalarının büyük çoğunluğunda ses ve konuşma değişiklikleri görülür. Ses kısılır, monotonlaşır ve titrekleşir. Bu değişiklikler bazen diğer belirtilerden önce ortaya çıkar. SesNabzı, kullanıcının 5 saniyelik bir "Aaaa" kaydından **19 akustik özellik** çıkarır: temel frekans, Jitter, Shimmer, HNR, NHR, ses şiddeti ve 13 MFCC. Bu özellikler, 755 klinik ses kaydıyla eğitilmiş bir **Destek Vektör Makinesi (SVM)** modeline verilir.
+Parkinson hastalarının büyük çoğunluğunda ses ve konuşma değişiklikleri görülür. Ses kısılır, monotonlaşır ve titrekleşir. Bu değişiklikler bazen diğer belirtilerden önce ortaya çıkar. SesNabzı, kullanıcının 5 saniyelik bir "Aaaa" kaydından **19 akustik ölçüm** çıkarır: temel frekans, Jitter, Shimmer, HNR, NHR, ses şiddeti ve 13 MFCC. Bunlardan mikrofon kazancına bağlı olmayan **17'si**, 252 kişiden alınmış 755 klinik ses kaydıyla eğitilmiş bir **Destek Vektör Makinesi (SVM)** modeline verilir.
+
+> **Dürüst performans özeti:** Modelin daha önce hiç duymadığı kişilerdeki doğruluğu **yaklaşık %70**'tir (kişi bazlı iç içe çapraz doğrulama, AUC 0,78). Bu, bir tarama aracı için orta düzeydir: sonuç bir **yönlendirme sinyalidir**, tanı değildir. Neden daha yüksek değil? Bkz. [Yapay zeka modeli](#yapay-zeka-modeli).
 
 Ses analizine ek olarak üç tamamlayıcı test vardır:
 
@@ -46,16 +48,16 @@ Proje, "Yapay Zeka İçin Basitleştirilmiş Python" eğitiminde Google Colab'da
 | Alan | Ayrıntı |
 | --- | --- |
 | 🎙️ **Ses analizi** | AudioWorklet ile kayıpsız (ham PCM) mikrofon kaydı, 3-2-1 geri sayım, canlı ses dalgası, anlık perde ve seviye göstergesi. Alternatif olarak WAV/MP3/M4A dosyası yükleme veya örnek sesle deneme |
-| 🧠 **Tarayıcıda yapay zeka** | 19 özelliğin çıkarımı ve RBF-SVM tahmini bir Web Worker'da çalışır, arayüz donmaz. Sonuçlar Python ile birebir aynıdır (`npm run verify`) |
-| 🌀 **Spiral çizim testi** | Canvas ve Pointer Events (fare, dokunmatik, kalem). Eğriden sapma, titreme indeksi ve hız değişkenliği ölçülür; çizim animasyonla tekrar oynatılır |
-| 👆 **Parmak vurma testi** | 15 saniyelik iki hedefli test (F/J tuşları da çalışır). Vuruş sayısı, ritim düzensizliği, yorulma ve sıra hatası ölçülür |
+| 🧠 **Tarayıcıda yapay zeka** | Özellik çıkarımı ve RBF-SVM tahmini bir Web Worker'da çalışır, arayüz donmaz. Karar fonksiyonu scikit-learn ile 10⁻⁵ hassasiyetle aynı; özellik çıkarımı projenin kendi Python uygulamasıyla aynı (`npm run verify`). Eğitim aralığı dışındaki ölçümler "güvenilir değil" olarak işaretlenir |
+| 🌀 **Spiral çizim testi** | Canvas ve Pointer Events (fare, dokunmatik, kalem). Uydurulan spirale göre sapma, zaman pencereli titreme indeksi (cihazın örnekleme hızından bağımsız) ve hız değişkenliği ölçülür; girdi türü kaydedilir |
+| 👆 **Parmak vurma testi** | 15 saniyelik iki hedefli test (F/J tuşları da çalışır). Vuruş sayısı, ritim düzensizliği, yorulma ve sıra hatası ölçülür; 10 vuruştan az test değerlendirilmez |
 | 📋 **Belirti anketi** | 13 maddelik animasyonlu sihirbaz, klavye kısayolları (1/2/3) |
 | 🧭 **Tam ön tarama** | Dört testi sırayla yürüten adım adım sihirbaz; her test atlanabilir |
 | 📊 **Sonuç raporu** | Animasyonlu risk göstergesi, radar ses profili, perde eğrisi, referans çubukları, MFCC grafiği, önceki teste göre değişim, not ekleme, yazdırma/PDF |
 | 📈 **Geçmiş paneli** | Trend grafiği (risk bantlarıyla), GitHub tarzı etkinlik takvimi, filtreleme, arama, sıralama, CSV/JSON dışa aktarma |
 | 🔬 **Model ve Veri** | Karmaşıklık matrisi, ROC eğrisi, özellik önemi, çapraz doğrulama, veri histogramları, saçılım grafiği ve **"Ne olur?" laboratuvarı** (kaydırıcılarla canlı model tahmini) |
-| ⚙️ **Ayarlar** | Profil, tema (sistem, açık, koyu), kayıt süresi, JSON yedekleme ve geri yükleme, tüm verileri silme |
-| ♿ **Erişilebilirlik** | Anlamsal HTML, ARIA etiketleri, klavye ile gezinme, "içeriğe geç" bağlantısı, `prefers-reduced-motion` desteği, renkle birlikte metin etiketi |
+| ⚙️ **Ayarlar** | Profil, tema (sistem, açık, koyu), kayıt süresi, hareketi azaltma, JSON yedekleme ve geri yükleme (şema doğrulamalı), tüm verileri silme |
+| ♿ **Erişilebilirlik** | Anlamsal HTML, ARIA etiketleri, klavye ile gezinme (ok tuşlu seçim grupları, odak tuzaklı diyaloglar), "içeriğe geç" bağlantısı, sistem ayarına ve uygulama ayarına bağlı hareket azaltma, WCAG AA metin kontrastı, renkle birlikte metin etiketi |
 | 📱 **Duyarlı tasarım** | 390 px mobilden geniş ekrana kadar yatay taşma olmadan çalışır (otomatik test edilir) |
 
 ## Ekran görüntüleri
@@ -90,13 +92,14 @@ Tam sayfa görüntüler [`docs/screenshots/`](docs/screenshots) klasöründedir.
 | Simge | **Lucide React** | Tutarlı simge seti |
 | Tarayıcı API | Web Audio (AudioWorklet, OfflineAudioContext), Web Worker, Canvas, Pointer Events, LocalStorage | Kayıt, yeniden örnekleme, arka plan hesaplama, çizim testleri, kalıcı veri |
 | Model eğitimi | **Python**, scikit-learn, pandas, SciPy | SVC modelinin eğitimi ve JSON olarak dışa aktarımı |
-| Kalite | oxlint, Node.js doğrulama betiği, CDP tabanlı uçtan uca duman testi | Kod denetimi, Python=JS eşitliği, tüm sayfaların hatasız yüklenmesi |
+| Kalite | oxlint, **Vitest** (41 birim testi), Node.js doğrulama betiği, CDP tabanlı uçtan uca duman testi | Kod denetimi, saf fonksiyon testleri, Python=JS eşitliği, tüm sayfaların hatasız yüklenmesi |
+| Yazı tipi | @fontsource (Plus Jakarta Sans, JetBrains Mono) | Yazı tipleri pakete gömülü: üçüncü taraf isteği yok |
 | Yayın | Git, GitHub, **Vercel** | Sürüm kontrolü ve canlı yayın |
 | Yapay zeka asistanı | **Claude (Claude Code)** | Planlama, kod üretimi, hata ayıklama, inceleme, dokümantasyon |
 
 ## Kurulum ve çalıştırma
 
-**Gereksinimler:** Node.js 20+ (geliştirmede 24 kullanıldı). Modeli yeniden eğitmek isterseniz Python 3.10+ da gerekir.
+**Gereksinimler:** Node.js 22.12+ (geliştirmede 24 kullanıldı; Vitest 22.12 altını desteklemiyor). Modeli yeniden eğitmek isterseniz Python 3.10+ da gerekir.
 
 ```bash
 # 1) Depoyu klonlayın
@@ -116,6 +119,8 @@ npm run dev
 | `npm run build` | `dist/` klasörüne üretim derlemesi |
 | `npm run preview` | Üretim derlemesini yerelde önizleme |
 | `npm run lint` | oxlint ile kod denetimi |
+| `npm test` | Vitest birim testleri (skorlama, depolama, spiral, parmak vurma, model) |
+| `npm run check` | lint + test + verify + build: teslimden önce tek komutla tüm kontroller |
 | `npm run train` | Modeli Python ile yeniden eğitir, `src/data/*.json` dosyalarını üretir |
 | `npm run verify` | JavaScript ses analizi ve SVM tahmininin Python ile aynı olduğunu doğrular |
 | `npm run screenshots` | Tüm sayfaları görünmez Chrome/Edge ile gezer, konsol hatalarını raporlar ve ekran görüntüsü alır (dev sunucusu açıkken) |
@@ -134,16 +139,21 @@ npm run verify
 
 | | |
 | --- | --- |
-| **Veri seti** | İstanbul Üniversitesi Cerrahpaşa Parkinson ses veri seti (UCI ML Repository, Sakar vd.), 755 kayıt (563 Parkinson, 192 sağlıklı) |
-| **Özellikler** | `Fo_Hz`, `Jitter`, `Shimmer`, `HNR`, `NHR`, `meanIntensity`, `MFCC_0` … `MFCC_12` (19 özellik) |
-| **Model** | `StandardScaler` + `SVC(kernel="rbf", C=2.5, class_weight="balanced", probability=True)` |
-| **Bölme** | %80 eğitim (604) / %20 test (151), sınıf oranı korunarak (`stratify`) |
-| **Test doğruluğu** | **%87,4** |
-| **ROC AUC** | **0,931** |
-| **5 katlı çapraz doğrulama** | %85,3 ± %3,5 |
-| **Parkinson duyarlılığı / özgüllük** | %88,5 / %84,2 |
+| **Veri seti** | Sakar ve ark. (2019) Parkinson ses veri seti, UCI ML Repository (İstanbul Üniversitesi Cerrahpaşa). 252 kişi × 3 kayıt = 756 satır; projede kullanılan CSV'de 755 satır (563 Parkinson, 192 sağlıklı) |
+| **Veri kaynağı notu** | Orijinal veri setinde 754 ses özelliği vardır. Bu projede, ders kapsamındaki Python çalışmasında seçilen **19 sütun** Türkçe adlarla (`scripts/data/parkinsons_ses_verisi.csv`) kullanılır |
+| **Modele giren özellikler** | `Fo_Hz`, `Jitter`, `Shimmer`, `HNR`, `NHR`, `MFCC_1` … `MFCC_12` (17). `meanIntensity` ve `MFCC_0` **bilerek çıkarıldı**: ikisi de mikrofon kazancıyla değişir, yani aynı ses farklı cihazda farklı skor alırdı |
+| **Model** | `StandardScaler` + `SVC(kernel="rbf", C=0.3, γ=0.01, class_weight="balanced", probability=True)`; C ve γ kişi gruplu iç çapraz doğrulamayla (GridSearchCV, ROC AUC) seçildi |
+| **Bölme** | **Kişi bazlı**: aynı kişinin üç kaydı hep aynı tarafta (StratifiedGroupKFold). Eğitim 602 kayıt / 201 kişi, test 153 kayıt / 51 kişi |
+| **Kişi bazlı iç içe 5 katlı CV** | **%70,5 ± %4,4** doğruluk, **AUC 0,78 ± 0,04**: yeni bir kişide beklenen başarı budur |
+| **Ayrılmış test kümesi** | doğruluk %68,0, dengeli doğruluk %70,9, AUC 0,81 |
+| **Duyarlılık / özgüllük (test)** | %64,9 (74/114) / %76,9 (30/39) |
+| **Karşılaştırma** | Satır bazlı (sızıntılı) bölmeyle aynı model %72,9 görünür. İlk sürümde raporlanan %87'lik doğruluk, aynı kişinin kayıtlarının hem eğitimde hem testte bulunmasından kaynaklanan **iyimser bir tahmindi** ve düzeltildi |
 
-**Tarayıcıya aktarım.** `scripts/train_model.py`; ölçekleyicinin ortalama ve standart sapmalarını, 368 destek vektörünü, ikili katsayıları (αᵢ), kesişim değerini (b), RBF γ parametresini ve Platt ölçekleme katsayılarını (A, B) JSON'a yazar. `src/lib/model.js` karar fonksiyonunu doğrudan hesaplar:
+**Olasılık ve önsel düzeltme.** Veri setinde Parkinson oranı %74,6'dır; gerçek hayatta tarama yapan kişilerde bu oran çok daha düşüktür. Gösterilen risk, modelin ham olasılığından veri setinin önsel log-oddsunun (ln(0,746/0,254) ≈ 1,08) çıkarılmasıyla hesaplanır (Saerens ve ark., 2002). Böylece "dengeli" bir önsel varsayılır; ham olasılık da sonuç sayfasında saklanır.
+
+**Eğitim aralığı kontrolü.** Bir ölçüm, eğitim verisindeki [min, max] aralığının aralık genişliğinin %10'undan daha fazla dışına çıkarsa sonuç "güvenilir değil" olarak işaretlenir ve birleşik skora katılmaz (ör. gürültülü ortam, fısıltı, yanlış ses).
+
+**Tarayıcıya aktarım.** `scripts/train_model.py`; ölçekleyicinin ortalama ve standart sapmalarını, 466 destek vektörünü, ikili katsayıları (αᵢ), kesişim değerini (b), RBF γ parametresini ve Platt ölçekleme katsayılarını (A, B) JSON'a yazar. `src/lib/model.js` karar fonksiyonunu doğrudan hesaplar:
 
 ```
 f(x) = Σ αᵢ · exp(−γ‖svᵢ − z‖²) + b        z = (x − μ) / σ
@@ -152,10 +162,12 @@ P(Parkinson) = 1 / (1 + exp(A·f − B))
 
 **Doğrulama.** `npm run verify` şunları kontrol eder:
 
-- 151 test örneğinde karar fonksiyonu farkı en fazla 3,5×10⁻⁶ ve sınıf tahminleri %100 aynı.
-- İki örnek ses dosyasında 19 özelliğin tamamı Python ile 10⁻⁶ hassasiyetle aynı.
+- 153 test örneğinde JS karar fonksiyonu scikit-learn ile en fazla 1,6×10⁻⁶ farklı ve sınıf tahminleri %100 aynı.
+- Olasılıklarda en fazla 0,005'lik fark kalır: libsvm iki sınıflı olasılığı kapalı Platt formülü yerine yinelemeli bir yöntemle (pairwise coupling) hesaplar.
+- İki örnek ses dosyasında 19 ölçüm, projenin **kendi Python uygulamasıyla** (`train_model.py` içindeki referans kod) 10⁻⁶ hassasiyetle aynı. Bu, JS'nin Python koduyla tutarlı olduğunu gösterir; Praat gibi klinik bir yazılımla birebir aynı olduğunu **göstermez** (veri setindeki ölçümler Praat ile alınmıştır).
+- Ses kazancı −12 dB değiştirildiğinde skor değişmiyor (kazanç bağımsızlığı testi).
 
-Olasılıklarda en fazla 0,003'lük bir fark kalır. Sebebi, libsvm'in iki sınıflı olasılığı kapalı Platt formülü yerine yinelemeli bir yöntemle (pairwise coupling) yaklaşık hesaplamasıdır.
+`npm test` ayrıca skorlama, LocalStorage şema doğrulaması, CSV güvenliği, spiral/vurma ölçümleri ve model davranışı için 41 birim testi çalıştırır.
 
 Ayrıntılar ve grafikler uygulamadaki **Model ve Veri** sayfasındadır.
 
@@ -168,7 +180,7 @@ Geliştirme boyunca **Claude (Claude Code)** yapay zeka asistanı kullanıldı. 
 | **Planlama** | Proje fikirleri karşılaştırıldı. Ekranlar (13 rota), oturum veri modeli ve LocalStorage anahtarları birlikte tasarlandı |
 | **Model aktarımı** | scikit-learn modelini JSON'a aktaran betik ve JavaScript karar fonksiyonu üretildi |
 | **Bileşen üretimi** | Kayıt bileşeni, test bileşenleri, grafikler ve sayfalar istemlerle üretilip düzenlendi |
-| **Hata ayıklama** | Platt ölçeklemesindeki işaret hatası, Chrome'da `scrollTo`'nun Promise döndürmesinden kaynaklanan React hatası, sıfır genişlikli SVG gradyanı, ibre dönme merkezi ve mobilde yatay taşma bulunup düzeltildi |
+| **Hata ayıklama** | Kişi bazlı sızıntının fark edilip düzeltilmesi (%87 → dürüst %70), kazanca bağlı özelliklerin çıkarılması, Platt ölçeklemesindeki işaret hatası, Chrome'da `scrollTo`'nun Promise döndürmesinden kaynaklanan React hatası, sıfır genişlikli SVG gradyanı, ibre dönme merkezi ve mobilde yatay taşma bulunup düzeltildi |
 | **Doğrulama** | Üretilen kod körü körüne kabul edilmedi. Python'a karşı otomatik test (`verify.mjs`) ve tarayıcıda uçtan uca test (`screenshots.mjs`) yazıldı |
 | **Kod incelemesi** | Bir "üniversite hocası" rolündeki eleştirmen ajan projeyi turlar hâlinde inceledi. Bulgular ve düzeltmeler [`docs/DEGERLENDIRME.md`](docs/DEGERLENDIRME.md) dosyasında |
 | **Dokümantasyon** | README ve belgeler yapay zeka taslağından düzenlendi |
@@ -183,6 +195,7 @@ sesnabzi/
 │   ├── verify.mjs               # JS = Python doğrulaması
 │   ├── screenshots.mjs          # Uçtan uca duman testi ve ekran görüntüleri
 │   └── data/parkinsons_ses_verisi.csv
+├── tests/                       # Vitest birim testleri
 ├── src/
 │   ├── lib/
 │   │   ├── audio/               # features.js (Fo, Jitter, Shimmer, HNR, MFCC), fft.js,
@@ -203,7 +216,7 @@ sesnabzi/
 
 ## Veri saklama ve gizlilik
 
-- **Sunucu yoktur.** Ses kaydı, özellik çıkarımı ve model tahmini kullanıcının tarayıcısında yapılır.
+- **Sunucu yoktur.** Ses kaydı, özellik çıkarımı ve model tahmini kullanıcının tarayıcısında yapılır. Yazı tipleri dahil hiçbir dosya üçüncü taraf bir sunucudan yüklenmez (barındırma sağlayıcısı Vercel'in kendi erişim kayıtları hariç).
 - **Ses dosyası saklanmaz.** Yalnızca hesaplanan sayısal ölçümler kaydedilir.
 - Veriler **LocalStorage**'da tutulur:
 
@@ -211,9 +224,10 @@ sesnabzi/
   | --- | --- |
   | `sesnabzi:sessions` | Test oturumları |
   | `sesnabzi:profile` | Profil |
-  | `sesnabzi:settings` | Tema ve kayıt süresi |
+  | `sesnabzi:settings` | Tema, kayıt süresi, hareketi azaltma |
 
-- Kullanıcı verilerini JSON olarak yedekleyebilir, başka bir cihaza taşıyabilir veya tek tıkla silebilir.
+- Okunan her kayıt şemaya göre doğrulanır; bozuk veya elle değiştirilmiş veri uygulamayı çökertmez, geçersiz kayıtlar atlanır.
+- Kullanıcı verilerini JSON olarak yedekleyebilir, başka bir cihaza taşıyabilir veya tek tıkla silebilir. CSV dışa aktarımı Excel formül enjeksiyonuna karşı korunur.
 
 ## Yayına alma (Vercel)
 
@@ -238,22 +252,36 @@ sesnabzi/
 | 3. Kurulum ve ortam | `npm create vite@latest`, yapay zeka destekli IDE, Tailwind CSS |
 | 4. Yapay zeka ile planlama | Fikir, ekranlar ve veri modeli yapay zeka ile planlandı |
 | 5. Geliştirme | Bileşen üretimi, hata ayıklama, kod açıklama ve stil önerileri |
-| 7. Dokümantasyon ve teslim | Bu README, ekran görüntüleri, public GitHub deposu, Vercel canlı linki |
+| 7. Dokümantasyon ve teslim | Bu README ve ekran görüntüleri hazır. Public GitHub deposu ve Vercel canlı linki öğrenci tarafından yüklenip buraya eklenecek |
 | HTML temelleri | Anlamsal etiketler, erişilebilir formlar, ARIA, SVG |
 | CSS temelleri ve kütüphane | Tailwind CSS 4, özel tema, koyu mod, animasyonlar, yazdırma stilleri |
 | JavaScript temelleri ve kütüphane | FFT, MFCC ve SVM saf JS ile yazıldı. Web Audio, Worker ve Canvas kullanıldı |
 | React temelleri | Bileşenler, Context, özel kancalar, Router, lazy/Suspense |
-| İstem yazma ve kod doğrulama | `docs/YAPAY_ZEKA_KULLANIMI.md`, `npm run verify` |
+| İstem yazma ve kod doğrulama | `docs/YAPAY_ZEKA_KULLANIMI.md`, `npm run verify`, `npm test` |
 | YZ destekli hata ayıklama ve dokümantasyon | Hata günlüğü, eleştirmen turları (`docs/DEGERLENDIRME.md`) |
 | GitHub ve sürüm kontrolü | Anlamlı mesajlarla adım adım commit geçmişi |
-| Canlıya alma | Vercel |
+| Canlıya alma | `vercel.json` hazır (SPA yönlendirmesi, güvenlik başlıkları); yayın adımları yukarıda |
 
 ## Sınırlılıklar
 
-- Veri seti klinik ortamda profesyonel mikrofonlarla toplanmıştır. Telefon ve dizüstü mikrofonları özellikle **ses şiddeti** ve **MFCC** değerlerini farklı ölçebilir.
-- Veri setinin %75'i Parkinson kaydıdır. Model `class_weight="balanced"` ile dengelense de belirsiz durumlarda Parkinson yönüne eğilim gösterebilir.
-- Spiral, parmak vurma ve anket skorları literatürdeki bilinen bulgulara dayanan **sezgisel (heuristic)** ölçümlerdir. Eğitilmiş model değildirler ve klinik olarak doğrulanmamışlardır.
+- **Orta düzey doğruluk.** Yeni kişilerde ~%70 doğruluk, her on kişiden üçünün yanlış sınıflanması demektir. Düşük bir sonuç hastalık olmadığını, yüksek bir sonuç hastalık olduğunu göstermez.
+- **Cihaz farkı.** Veri seti klinik ortamda profesyonel mikrofonla toplanmış ve Praat ile ölçülmüştür. Kazanca bağlı iki özellik çıkarıldı, ancak telefon mikrofonlarının frekans yanıtı MFCC'leri yine de etkileyebilir. Modelin tüketici cihazlarında doğrulaması **yapılmamıştır**.
+- **Tek dil, tek merkez.** Kayıtlar tek bir merkezden, Türkçe konuşan katılımcılardan alınmıştır; başka popülasyonlara genellenebilirliği bilinmiyor.
+- **Cinsiyet.** Temel frekans (Fo) cinsiyete güçlü biçimde bağlıdır ve veri setinde cinsiyet bilgisi kullanılmamıştır. Arayüz Fo değerini yorumlamaz.
+- **Sezgisel testler.** Spiral, parmak vurma ve anket skorları literatürdeki bulgulardan esinlenen **sezgisel** ölçümlerdir; eşik ve ağırlıklar tasarım kararıdır, verilerle doğrulanmamıştır. Esinlenilen çalışmalar: spiral analizi için Saunders-Pullman ve ark. (2008), dijital parmak vurma için Noyce ve ark. (2014), anket maddeleri için Tanner ve ark. (1990) tarama anketi. Birleşik skordaki ağırlıklar (ses %45, anket %25, spiral %15, vurma %15) ve 35/60 eşikleri de tasarım kararıdır.
 - SesNabzı bir tıbbi cihaz değildir ve tanı koymaz. Belirtileri olan herkes bir nöroloji uzmanına başvurmalıdır.
+
+---
+
+## Kaynaklar
+
+- Sakar, B. E. ve ark. (2019). A comparative analysis of speech signal processing algorithms for Parkinson's disease classification and the use of the tunable Q-factor wavelet transform. *Applied Soft Computing*, 74, 255–263.
+- Little, M. A. ve ark. (2009). Suitability of dysphonia measurements for telemonitoring of Parkinson's disease. *IEEE Transactions on Biomedical Engineering*, 56(4), 1015–1022.
+- Saerens, M., Latinne, P. ve Decaestecker, C. (2002). Adjusting the outputs of a classifier to new a priori probabilities. *Neural Computation*, 14(1), 21–41.
+- Platt, J. (1999). Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. *Advances in Large Margin Classifiers*.
+- Saunders-Pullman, R. ve ark. (2008). Validity of spiral analysis in early Parkinson's disease. *Movement Disorders*, 23(4), 531–537.
+- Noyce, A. J. ve ark. (2014). The BRAIN test: a keyboard-tapping test to assess disability and clinical features of Parkinson's disease. *Journal of Neurology*, 261(6), 1124–1130.
+- Tanner, C. M. ve ark. (1990). A questionnaire for the early detection of Parkinson's disease. *Neurology*, 40(Suppl 1).
 
 ---
 

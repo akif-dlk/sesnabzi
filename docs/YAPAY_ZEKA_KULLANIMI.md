@@ -112,7 +112,9 @@ Geliştirmenin sonunda ayrı bir yapay zeka ajanına aşağıdaki rol verildi. A
 
 ## 8. Dokümantasyon
 
-README, bu belge ve uygulamadaki **Proje** sayfası yapay zeka taslağından düzenlendi. Belgelerde geçen her sayı komut çıktılarıyla karşılaştırıldı: doğruluk, AUC, destek vektörü sayısı ve doğrulama farkları `npm run train` ve `npm run verify` çıktılarından alındı.
+README, bu belge ve uygulamadaki **Proje** sayfası yapay zeka taslağından düzenlendi. Belgelerde geçen her sayı komut çıktılarıyla karşılaştırıldı: doğruluk, AUC, destek vektörü sayısı ve doğrulama farkları `npm run train`, `npm run verify` ve `npm test` çıktılarından alındı.
+
+Eleştirmen turu 1'den sonra README'deki eski metrikler (%87,4 doğruluk, 0,931 AUC) iyimser oldukları anlaşıldığı için değiştirildi; eski değerler ve nedenleri README'nin "Karşılaştırma" satırında ve [`DEGERLENDIRME.md`](DEGERLENDIRME.md)'de duruyor.
 
 ---
 
@@ -120,4 +122,7 @@ README, bu belge ve uygulamadaki **Proje** sayfası yapay zeka taslağından dü
 
 - **Platt işareti:** İlk iki denemede olasılık formülünün işareti yanlıştı. Hata, ancak Python ile otomatik karşılaştırma yapılınca fark edildi. Ders: model aktarımında *test vektörü olmadan* yazılan kod güvenilir değildir.
 - **Kolay yol her zaman doğru yol değil:** `MediaRecorder` gibi yaygın çözümler teknik olarak çalışır, ama ölçümün bilimsel geçerliliğini bozabilir. Yapay zekadan "çalışan" kod almak kolaydır; "doğru ölçen" kodu istemek alan bilgisi gerektirir.
+- **Kişi sızıntısı (%87 → %70):** Yapay zekanın ilk yazdığı eğitim betiği satır bazlı rastgele bölme yapıyordu. Eleştirmen ajan, veri setinde her kişinin üç kaydı olduğunu fark etti. Kişi bazlı bölmeyle doğruluk %70'e indi. Ders: veri setinin yapısını anlamadan yapılan doğrulama, sayıyı şişirir.
+- **Kazanç bağımlılığı:** En önemli özellik "ses şiddeti" çıkmıştı ve bu, mikrofonun uzaklığına bağlıydı. Yapay zeka bunu "önemli özellik" olarak sunmuştu; gerçekte bir ölçüm artefaktıydı. Çözüm: kazanca bağlı özellikleri çıkarıp `verify`'a kazanç testi eklemek.
+- **Kesme sınırları:** HNR hesaplamasındaki 0,995 üst sınırı, temiz sesleri 23 dB'de kesiyordu. Kod "çalışıyordu", ama ölçüm yanlıştı. Örnek sesin değerinin tam sınıra (22,99) denk gelmesi ipucuydu.
 - **Sezgisel skorlar:** Spiral, parmak vurma ve anket eşikleri literatürden yola çıkılarak seçildi; eğitilmiş model değildir. Bu durum hem arayüzde hem README'de açıkça yazılı.

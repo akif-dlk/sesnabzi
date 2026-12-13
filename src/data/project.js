@@ -85,10 +85,10 @@ export const OUTCOMES = [
   { outcome: 'CSS temellerini uygular, kütüphaneler kurar ve geliştirme yapar.', where: 'Tailwind CSS 4 kurulumu, @theme ile özel tasarım sistemi, koyu tema, duyarlı ızgaralar, anahtar kare animasyonları ve yazdırma (print) stilleri.' },
   { outcome: 'JavaScript temellerini uygular, kütüphaneler kurar ve geliştirme yapar.', where: 'FFT, otokorelasyon, MFCC ve SVM hesapları saf JavaScript ile yazıldı. Web Audio API, Web Worker, Canvas ve Pointer Events kullanıldı.' },
   { outcome: 'React vb. kütüphane ve çatıların temellerini uygular, geliştirme yapar.', where: 'React 19 bileşenleri, Context API, özel kancalar (hooks), React Router 7 ve tembel yükleme (lazy/Suspense).' },
-  { outcome: 'Yapay zeka araçlarıyla etkili istem yazmayı, üretilen kodu değerlendirmeyi ve doğrulamayı öğrenir.', where: 'Kullanılan istemler ve sonuçları yapay zeka günlüğünde. Üretilen kod npm run verify ile Python\'a karşı test edildi.' },
-  { outcome: 'Yapay zeka destekli hata ayıklama ve dokümantasyon deneyimi kazanır.', where: 'Platt işaret hatası yapay zeka ile bulundu. README ve docs/ belgeleri yapay zeka taslağından düzenlendi. Eleştirmen ajanının inceleme turları belgelendi.' },
-  { outcome: "GitHub'a proje yükleyerek sürüm kontrolü deneyimi kazanır.", where: 'Anlamlı mesajlarla adım adım commit\'lenmiş git geçmişi ve public GitHub deposu.' },
-  { outcome: 'Projeyi canlıya alarak yayınlama sürecini deneyimler.', where: 'vercel.json ile SPA yönlendirmesi ve güvenlik başlıkları tanımlandı, proje Vercel üzerinde yayında.' },
+  { outcome: 'Yapay zeka araçlarıyla etkili istem yazmayı, üretilen kodu değerlendirmeyi ve doğrulamayı öğrenir.', where: 'Kullanılan istemler ve sonuçları yapay zeka günlüğünde. Üretilen kod npm run verify ile Python\'a karşı, npm test ile 41 birim testiyle doğrulandı.' },
+  { outcome: 'Yapay zeka destekli hata ayıklama ve dokümantasyon deneyimi kazanır.', where: 'Kişi bazlı veri sızıntısı ve Platt işaret hatası bulunup düzeltildi. README ve docs/ belgeleri yapay zeka taslağından düzenlendi. Eleştirmen ajanının inceleme turları belgelendi.' },
+  { outcome: "GitHub'a proje yükleyerek sürüm kontrolü deneyimi kazanır.", where: 'Her değerlendirme turunun ayrı commit'lerle izlenebildiği git geçmişi; depo public olarak GitHub'a yüklenecek.' },
+  { outcome: 'Projeyi canlıya alarak yayınlama sürecini deneyimler.', where: 'vercel.json ile SPA yönlendirmesi ve güvenlik başlıkları tanımlandı; proje Vercel'e yüklenmeye hazır, canlı adres README'ye eklenecek.' },
   { outcome: 'Gerçek bir web projesine başlamış olur.', where: '13 sayfalık, ölçülebilir modeli olan, gizliliğe saygılı, gerçek kullanıcıların kullanabileceği bir uygulama.' },
 ]
 
@@ -100,5 +100,5 @@ export const GUIDELINE_STEPS = [
   { step: '4. Yapay zeka ile planlama', done: 'Fikir, ekranlar ve oturum veri modeli yapay zeka ile birlikte planlandı.' },
   { step: '5. Geliştirme', done: 'Bileşen üretimi, hata ayıklama, kod açıklama ve stil önerilerinde yapay zekadan yararlanıldı.' },
   { step: '6. Fikir üretme', done: 'Örnek istemlere benzer şekilde: React ile ses kayıt arayüzü ve LocalStorage kayıt fonksiyonu.' },
-  { step: '7. Dokümantasyon ve teslim', done: 'README, ekran görüntüleri, public GitHub deposu ve Vercel canlı linki.' },
+  { step: '7. Dokümantasyon ve teslim', done: 'README ve ekran görüntüleri hazır; public GitHub deposu ve Vercel linki teslimde eklenecek.' },
 ]

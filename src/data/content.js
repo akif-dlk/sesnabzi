@@ -119,7 +119,7 @@ export const FAQ = [
   },
   {
     q: 'Model ne kadar doğru?',
-    a: 'Model, 755 ses kaydından oluşan veri setinin ayrılmış test bölümünde yaklaşık %87 doğruluğa ulaşmıştır. Ancak bu veri profesyonel mikrofonlarla toplanmıştır. Sizin cihazınızın mikrofonu farklı olduğu için gerçek kullanımda doğruluk daha düşük olabilir. Ayrıntılar Model ve Veri sayfasında yer alır.',
+    a: 'Model, eğitimde hiç görmediği kişilerde yaklaşık %70 doğruluk gösterir (252 kişilik veri setinde kişi bazlı çapraz doğrulama). Yani her on kişiden yaklaşık üçü yanlış sınıflanabilir. Üstelik veri profesyonel mikrofonla toplanmıştır; sizin cihazınızda doğruluk daha düşük olabilir. Ayrıntılar Model ve Veri sayfasında yer alır.',
   },
   {
     q: 'Verilerimi nasıl silerim veya taşırım?',

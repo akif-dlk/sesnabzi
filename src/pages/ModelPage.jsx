@@ -25,7 +25,7 @@ import { MODEL } from '../lib/predictor'
 const M = MODEL.metrics
 const pct = (v, d = 1) => `%${fmt(v * 100, d)}`
 
-/** Oranı Türkçe yazımla ("%87,4") ve sayaç animasyonuyla gösterir. */
+/** Oranı Türkçe yazımla ("%70,5") ve sayaç animasyonuyla gösterir. */
 function Pct({ v }) {
   return <AnimatedNumber value={v * 100} decimals={1} prefix="%" />
 }
