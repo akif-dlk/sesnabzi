@@ -109,18 +109,24 @@ export async function resample(samples, fromSr, toSr = TARGET_SR) {
   return rendered.getChannelData(0)
 }
 
-/** Yüklenen ses dosyasını (wav, mp3, m4a, ogg...) çözer ve mono 16 kHz'e dönüştürür. */
-export async function decodeFile(arrayBuffer) {
+/**
+ * Yüklenen ses dosyasını (wav, mp3, m4a, ogg...) çözer ve mono 16 kHz'e dönüştürür.
+ * Yalnızca ilk `maxSeconds` saniye monoya indirilip yeniden örneklenir (tur 5, bulgu 8: eskiden
+ * tüm dosya işlenip sonra 15 sn'ye kesiliyordu; uzun bir dosya telefonda belleği tüketebiliyordu).
+ * decodeAudioData dosyanın tamamını çözer; bunu dosya boyutu sınırı (VoiceTest) sınırlar.
+ */
+export async function decodeFile(arrayBuffer, maxSeconds = Infinity) {
   const AC = window.AudioContext || window.webkitAudioContext
   const ctx = new AC()
   try {
     const audio = await ctx.decodeAudioData(arrayBuffer.slice(0))
-    const mono = new Float32Array(audio.length)
+    const n = Math.min(audio.length, Math.ceil(maxSeconds * audio.sampleRate))
+    const mono = new Float32Array(n)
     for (let c = 0; c < audio.numberOfChannels; c++) {
       const d = audio.getChannelData(c)
-      for (let i = 0; i < d.length; i++) mono[i] += d[i] / audio.numberOfChannels
+      for (let i = 0; i < n; i++) mono[i] += d[i] / audio.numberOfChannels
     }
-    return { samples: await resample(mono, audio.sampleRate), sampleRate: TARGET_SR, originalRate: audio.sampleRate }
+    return { samples: await resample(mono, audio.sampleRate), sampleRate: TARGET_SR, originalRate: audio.sampleRate, duration: audio.duration }
   } finally {
     ctx.close().catch(() => {})
   }

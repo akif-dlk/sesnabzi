@@ -22,6 +22,9 @@ const ANALYSIS_STEPS = [
   'Yapay zeka modeli (SVM) değerlendiriyor',
 ]
 const STAGE_INDEX = { features: 1, model: 2 }
+/** Yüklenen dosya sınırları (tur 5, bulgu 8) */
+const MAX_FILE_MB = 10
+const MAX_FILE_SECONDS = 15
 
 const TIPS = [
   'Sessiz bir odada olun; TV, fan ve klima gibi sesleri kapatın. Geri sayım sırasında sessiz kalın: ortam gürültüsü o sırada ölçülür.',
@@ -193,14 +196,15 @@ export default function VoiceTest({ onComplete }) {
   /* ---------------- Dosya ve örnek */
   const onFile = async (file) => {
     if (!file) return
-    if (file.size > 25 * 1024 * 1024) {
-      setError('Dosya 25 MB\'tan büyük olamaz.')
+    // 10 MB: tarayıcı dosyanın tamamını çözer (48 kHz stereo, 10 MB MP3 ≈ 10 dk ≈ 230 MB bellek)
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      setError(`Dosya ${MAX_FILE_MB} MB'tan büyük olamaz. Yalnızca ilk ${MAX_FILE_SECONDS} saniye kullanılır; kısa bir "Aaaa" kaydı yeterli.`)
       setPhase('error')
       return
     }
     try {
-      const { samples, sampleRate } = await decodeFile(await file.arrayBuffer())
-      await prepare(samples.subarray(0, sampleRate * 15), sampleRate, file.name)
+      const { samples, sampleRate } = await decodeFile(await file.arrayBuffer(), MAX_FILE_SECONDS)
+      await prepare(samples.subarray(0, sampleRate * MAX_FILE_SECONDS), sampleRate, file.name)
     } catch {
       setError('Dosya çözümlenemedi. WAV, MP3, M4A veya OGG formatında bir ses dosyası seçin.')
       setPhase('error')
