@@ -134,3 +134,8 @@ html.reduce-motion *::after {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* Rota değişiminde programla odaklanan sayfa başlığı: ekran okuyucu duyurur, görsel çerçeve gerekmez */
+main h1[tabindex="-1"]:focus {
+  outline: none;
+}

@@ -273,7 +273,12 @@ export default function SpiralTest({ onComplete }) {
             )}
             role="img"
             aria-label="Spiral çizim alanı. Ortadaki noktadan başlayarak kesikli spirali dışarı doğru izleyin."
+            aria-describedby="spiral-isaretci-notu"
           />
+          <p id="spiral-isaretci-notu" className="sr-only">
+            Bu test fare, dokunmatik ekran ya da kalem gerektirir; klavyeyle yapılamaz. Yapamıyorsanız atlayabilirsiniz: birleşik skor eksik testin ağırlığını diğer
+            testlere dağıtır.
+          </p>
           {!stats.points && (
             <motion.p
               initial={{ opacity: 0, y: 6 }}

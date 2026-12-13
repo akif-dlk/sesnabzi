@@ -57,6 +57,20 @@ export default function VoiceTest({ onComplete }) {
   const canvasRef = useRef(null)
   const rafRef = useRef(0)
   const support = checkSupport()
+  // Sabit referans: satır içi ref her yeniden çizimde tekrar çağrılır ve odağı geri çalardı
+  const focusOnMount = useCallback((el) => el?.focus(), [])
+
+  // Ekran okuyucuya duyurulan durum metni (aria-live)
+  const statusText =
+    phase === 'countdown'
+      ? `Kayıt ${count} saniye sonra başlıyor; sessiz kalın.`
+      : phase === 'recording'
+        ? 'Kayıt sürüyor. Sabit bir tonda Aaaa deyin.'
+        : phase === 'review'
+          ? 'Ses hazır. Yapay zeka ile analiz et düğmesine basabilirsiniz.'
+          : phase === 'analyzing'
+            ? `Analiz ediliyor: ${ANALYSIS_STEPS[step] ?? ''}`
+            : ''
 
   useEffect(() => {
     mountedRef.current = true
@@ -398,7 +412,9 @@ export default function VoiceTest({ onComplete }) {
                   </p>
                 )}
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Button icon={Wand2} onClick={analyze} size="lg">
+                  {/* Ses hazır olunca odak birincil düğmeye geçer (tur 5, bulgu 5). Effect yerine bağlanma anında:
+                      AnimatePresence çıkış animasyonu bitene kadar düğme DOM'da olmuyor */}
+                  <Button ref={focusOnMount} icon={Wand2} onClick={analyze} size="lg">
                     Yapay Zeka ile Analiz Et
                   </Button>
                   <Button variant="secondary" icon={RotateCcw} onClick={reset} size="lg">
@@ -426,6 +442,9 @@ export default function VoiceTest({ onComplete }) {
             )}
           </AnimatePresence>
 
+          <p className="sr-only" role="status" aria-live="polite">
+            {statusText}
+          </p>
           {phase === 'error' && error && (
             <p role="alert" className="mt-4 flex gap-2 rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-800 dark:bg-rose-500/10 dark:text-rose-300">
               <AlertCircle className="size-4.5 shrink-0" /> {error}

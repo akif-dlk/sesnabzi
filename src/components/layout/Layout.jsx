@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Activity, BookOpen, BrainCircuit, History, Info, Menu, Moon, Settings, Stethoscope, Sun, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAppData } from '../../context/AppDataContext'
 import { Button } from '../ui/ui'
@@ -173,13 +173,41 @@ const TITLES = {
 }
 const titleFor = (path) => TITLES[path] ?? (path.startsWith('/sonuc/') ? 'Sonuç Raporu' : 'Sayfa Bulunamadı')
 
-/** Sayfa değişiminde en üste kaydırır ve sekme başlığını günceller. */
+/**
+ * Sayfa değişiminde en üste kaydırır, sekme başlığını günceller ve odağı yeni sayfanın başlığına taşır.
+ * Tur 5, bulgu 5: rota değişince odak gövdede kalıyordu; ekran okuyucu yeni sayfayı duyurmuyordu.
+ * İlk yüklemede odak taşınmaz. Sayfalar tembel yüklendiği için başlık birkaç kare sonra gelebilir.
+ */
 function RouteEffects() {
   const { pathname } = useLocation()
+  // Önceki yol ve bekleyen odak: StrictMode'da effect çalışır-temizlenir-yeniden çalışır; bekleyen bayrak
+  // ancak odak gerçekten taşınınca düşer, böylece ilk yüklemede odak taşınmaz ama gezinmede kaybolmaz.
+  const prev = useRef(pathname)
+  const pending = useRef(false)
   useEffect(() => {
     // Gövdeli yazılır: yeni tarayıcılarda scrollTo bir Promise döndürebilir, React bunu temizleme fonksiyonu sanar
     window.scrollTo({ top: 0 })
     document.title = `${titleFor(pathname)} · SesNabzı`
+    if (prev.current !== pathname) {
+      prev.current = pathname
+      pending.current = true
+    }
+    if (!pending.current) return
+    // setTimeout: requestAnimationFrame arka plandaki sekmede çalışmaz
+    let timer = 0
+    let tries = 0
+    const tryFocus = () => {
+      // Çıkış animasyonu sürerken eski sayfanın başlığı da DOM'da: yeni rotanın kabındaki başlık aranır
+      const h = document.querySelector(`main [data-route="${CSS.escape(pathname)}"] h1`)
+      if (h) {
+        if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1')
+        h.focus({ preventScroll: true })
+      }
+      if (h && document.activeElement === h) pending.current = false
+      else if (++tries < 60) timer = setTimeout(tryFocus, 50)
+    }
+    timer = setTimeout(tryFocus, 0)
+    return () => clearTimeout(timer)
   }, [pathname])
   return null
 }
@@ -214,7 +242,7 @@ export default function Layout() {
       <Navbar />
       <main id="icerik" className="flex-1">
         <AnimatePresence mode="wait">
-          <motion.div key={location.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}>
+          <motion.div key={location.pathname} data-route={location.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}>
             <ErrorBoundary resetKey={location.pathname}>
               <Outlet />
             </ErrorBoundary>

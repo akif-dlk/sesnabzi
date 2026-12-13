@@ -182,6 +182,23 @@ async function main() {
     if (['/', '/model', `/sonuc/${fullId}`, '/gecmis', '/hakkinda'].includes(path)) await shot(`${name}-tam`, { full: true })
   }
 
+  // Klavye/ekran okuyucu odağı (tur 5, bulgu 5): rota değişiminde h1'e, örnek ses yüklenince "Analiz Et"e
+  const active = () => evaluate('(() => { const a = document.activeElement; return a.tagName + ":" + a.textContent.trim().slice(0, 40) })()')
+  await visit('/testler', { scroll: false })
+  await evaluate('document.querySelector(\'main a[href="/test/ses"]\').click(); true')
+  await sleep(1500)
+  const odakRota = await active()
+  const button = (t) => `[...document.querySelectorAll('main button')].find((b) => b.textContent.includes('${t}'))`
+  await evaluate(`${button('Örnek Ses')}.click(); true`)
+  await sleep(1000)
+  await evaluate(`${button('Temiz ses')}.click(); true`)
+  await sleep(2000)
+  const odakDugme = await active()
+  const durum = await evaluate('document.querySelector("main [role=status]")?.textContent ?? ""')
+  const odakOk = odakRota.startsWith('H1:Ses Analizi') && odakDugme.startsWith('BUTTON:Yapay Zeka ile Analiz Et') && durum.includes('Ses hazır')
+  console.log(`${odakOk ? '✔' : '✘'} Odak: rota → ${odakRota}; örnek ses → ${odakDugme}; durum: "${durum}"`)
+  if (!odakOk) failed++
+
   // Koyu tema ve mobil görünümler
   await visit('/', { theme: 'dark' })
   await shot('ana-sayfa-koyu')
