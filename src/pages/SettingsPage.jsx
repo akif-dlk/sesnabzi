@@ -380,6 +380,32 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            <details className="mt-5 rounded-2xl border border-slate-200 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-300">
+              <summary className="cursor-pointer px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">Aydınlatma metni: hangi veri, nerede, ne kadar süre? (KVKK)</summary>
+              <div className="space-y-2 border-t border-slate-200 px-4 py-3 dark:border-slate-800">
+                <p>
+                  <strong>Hangi veriler:</strong> isteğe bağlı ad ve doğum yılı, kullandığınız el, belirti anketi yanıtları, ses kaydından çıkarılan sayısal ölçümler (ses kaydının kendisi
+                  değil), spiral ve parmak vurma ölçümleri, notlarınız. Belirti yanıtları ve ses ölçümleri 6698 sayılı KVKK kapsamında <strong>özel nitelikli (sağlık) veri</strong> sayılabilir.
+                  Ad ve doğum yılı zorunlu değildir; boş bırakabilirsiniz.
+                </p>
+                <p>
+                  <strong>Nerede:</strong> yalnızca bu tarayıcının LocalStorage alanında, <strong>şifrelenmeden</strong>. Hiçbir sunucuya, analitik aracına ya da üçüncü tarafa gönderilmez;
+                  sitenin güvenlik politikası (CSP) başka adreslere bağlantıyı da engeller. Proje sahibi verilerinize erişemez.
+                </p>
+                <p>
+                  <strong>Ne kadar süre:</strong> siz silene kadar. Süre sınırı yoktur; tarayıcı verilerini temizlemek de kayıtları siler.
+                </p>
+                <p>
+                  <strong>Riskler:</strong> cihazı başkalarıyla ortak kullanıyorsanız aynı tarayıcı profilini açan herkes sonuçlarınızı görebilir. Tarayıcı eklentileri sayfa verisini okuyabilir.
+                  Ortak bir cihazda testten sonra verilerinizi silin ya da gizli pencere kullanın (gizli pencere kapatılınca kayıtlar silinir).
+                </p>
+                <p>
+                  <strong>Silme:</strong> aşağıdaki &quot;Tüm verileri sil&quot; düğmesi bu sitenin bütün anahtarlarını (yukarıdaki liste) tarayıcıdan kaldırır. Tek bir sonucu Geçmiş sayfasından
+                  silebilirsiniz. İndirdiğiniz JSON yedekleri ve yazdırdığınız raporlar cihazınızda ayrı dosyalardır; onları kendiniz silmelisiniz.
+                </p>
+              </div>
+            </details>
+
             <div className="mt-6 flex flex-wrap gap-3">
               <Button variant="secondary" icon={Download} onClick={exportJson}>
                 JSON yedeği indir

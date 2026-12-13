@@ -44,9 +44,13 @@ describe('model girdisi', () => {
   })
 
   // Uygulamadaki iki örnek kayıt: ikisi de eğitim aralığında (tur 3 bulgu 8: önceki sentetik sinyal aralık
-  // dışındaydı ve test yalnızca "güvenilir olmayan bir girdide skor sabit" olduğunu gösteriyordu)
+  // dışındaydı ve test yalnızca "güvenilir olmayan bir girdide skor sabit" olduğunu gösteriyordu).
+  // Bu test yalnızca DİJİTAL ölçeklemeyi sınar (tur 4, bulgu 11): oran tabanlı özelliklerde bu zaten
+  // beklenir; asıl koruduğu şey, modelden mutlak seviyeye bağlı bir özelliğin (meanIntensity, MFCC_0)
+  // geri girmemesidir. Mikrofondan gerçek uzaklaşma SNR'yi de düşürür; onun etkisi
+  // `npm run verify`'daki gürültü tablosunda ve aşağıdaki testte.
   for (const file of ['ornek_saglikli_ses.wav', 'ornek_parkinson_ses.wav']) {
-    it(`${file}: aralık içinde ve 12 dB kısıldığında (mikrofondan uzaklaşma) skor değişmez`, () => {
+    it(`${file}: aralık içinde; dijital 12 dB kısma skoru değiştirmez (mutlak seviye modele girmiyor)`, () => {
       const sig = readWav(file)
       const a = p.evaluate(extractFeatures(sig, 16000))
       const b = p.evaluate(extractFeatures(sig.map((v) => v * 0.25), 16000))
@@ -91,5 +95,17 @@ describe('eğitim aralığı kontrolü', () => {
 
   it('sayı olmayan ölçüm de aralık dışı sayılır', () => {
     expect(p.evaluate({ ...meanVoice('healthy'), Jitter: Number.NaN }).reliable).toBe(false)
+  })
+
+  it('uzaklaşma = kısık ses + aynı oda gürültüsü: SNR düştükçe skor yükselir (gürültü kapısının gerekçesi)', () => {
+    const sig = readWav('ornek_saglikli_ses.wav')
+    const rnd = (() => { let a = 5; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } })()
+    const noise = Float64Array.from(sig, () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd()))
+    const rms = Math.sqrt(sig.reduce((a, v) => a + v * v, 0) / sig.length)
+    const at = (gain, noiseRms) => p.evaluate(extractFeatures(sig.map((v, i) => gain * v + noiseRms * noise[i]), 16000)).proba
+    const floor = rms / 10 ** (40 / 20) // yakında 40 dB SNR
+    const near = at(1, floor)
+    const far = at(0.25, floor) // 12 dB uzak: SNR 28 dB
+    expect(far).toBeGreaterThan(near)
   })
 })
