@@ -50,7 +50,7 @@ export const AI_LOG = [
     tool: 'Claude',
     prompt: 'JavaScript\'teki olasılıklar Python\'dan farklı çıkıyor (0,05 ve 0,23), ama karar fonksiyonu aynı. Sebebi ne?',
     outcome:
-      'Sorun Platt ölçeklemesindeki işaret kuralıydı: libsvm ilk sınıfın olasılığını verir ve scikit-learn karar değerinin işaretini ters çevirir. Formül P = 1/(1+exp(A·f−B)) olarak düzeltildi. Kalan 0,003\'lük fark libsvm\'in yinelemeli hesaplamasından kaynaklanıyor ve belgelendi.',
+      'Sorun Platt ölçeklemesindeki işaret kuralıydı: libsvm ilk sınıfın olasılığını verir ve scikit-learn karar değerinin işaretini ters çevirir. Formül P = 1/(1+exp(A·f−B)) olarak düzeltildi. Kalan küçük fark (5×10⁻³ toleransın altında) libsvm\'in yinelemeli hesaplamasından kaynaklanıyor ve belgelendi.',
   },
   {
     phase: 'Doğrulama',
@@ -85,10 +85,10 @@ export const OUTCOMES = [
   { outcome: 'CSS temellerini uygular, kütüphaneler kurar ve geliştirme yapar.', where: 'Tailwind CSS 4 kurulumu, @theme ile özel tasarım sistemi, koyu tema, duyarlı ızgaralar, anahtar kare animasyonları ve yazdırma (print) stilleri.' },
   { outcome: 'JavaScript temellerini uygular, kütüphaneler kurar ve geliştirme yapar.', where: 'FFT, otokorelasyon, MFCC ve SVM hesapları saf JavaScript ile yazıldı. Web Audio API, Web Worker, Canvas ve Pointer Events kullanıldı.' },
   { outcome: 'React vb. kütüphane ve çatıların temellerini uygular, geliştirme yapar.', where: 'React 19 bileşenleri, Context API, özel kancalar (hooks), React Router 7 ve tembel yükleme (lazy/Suspense).' },
-  { outcome: 'Yapay zeka araçlarıyla etkili istem yazmayı, üretilen kodu değerlendirmeyi ve doğrulamayı öğrenir.', where: 'Kullanılan istemler ve sonuçları yapay zeka günlüğünde. Üretilen kod npm run verify ile Python\'a karşı, npm test ile 41 birim testiyle doğrulandı.' },
+  { outcome: 'Yapay zeka araçlarıyla etkili istem yazmayı, üretilen kodu değerlendirmeyi ve doğrulamayı öğrenir.', where: 'Kullanılan istemler ve sonuçları yapay zeka günlüğünde. Üretilen kod npm run verify ile Python\'a karşı, npm test ile birim testleriyle doğrulandı.' },
   { outcome: 'Yapay zeka destekli hata ayıklama ve dokümantasyon deneyimi kazanır.', where: 'Kişi bazlı veri sızıntısı ve Platt işaret hatası bulunup düzeltildi. README ve docs/ belgeleri yapay zeka taslağından düzenlendi. Eleştirmen ajanının inceleme turları belgelendi.' },
   { outcome: "GitHub'a proje yükleyerek sürüm kontrolü deneyimi kazanır.", where: "Her değerlendirme turunun ayrı commit'lerle izlenebildiği git geçmişi; depo public olarak GitHub'a yüklenecek." },
-  { outcome: 'Projeyi canlıya alarak yayınlama sürecini deneyimler.', where: "vercel.json ile SPA yönlendirmesi ve temel güvenlik başlıkları tanımlandı; proje Vercel'e yüklenmeye hazır, canlı adres README'ye eklenecek." },
+  { outcome: 'Projeyi canlıya alarak yayınlama sürecini deneyimler.', where: "vercel.json ile SPA yönlendirmesi, sıkı içerik güvenliği politikası (CSP) ve güvenlik başlıkları tanımlandı; proje Vercel'e yüklenmeye hazır, canlı adres README'ye eklenecek." },
   { outcome: 'Gerçek bir web projesine başlamış olur.', where: '13 sayfalık, ölçülebilir modeli olan, gizliliğe saygılı, gerçek kullanıcıların kullanabileceği bir uygulama.' },
 ]
 

@@ -87,7 +87,7 @@ Aşağıdaki hatalar yapay zekayla birlikte bulundu ve düzeltildi.
 
 | Belirti | Kök neden | Çözüm |
 | --- | --- | --- |
-| JS olasılıkları Python'dan çok farklı (0,05 ve 0,23), ama karar değeri aynı | Platt ölçeklemesinde işaret kuralı. libsvm ilk sınıfın olasılığını verir ve scikit-learn karar değerinin işaretini ters çevirir | `P = 1/(1+exp(A·f−B))`. Kalan 0,003'lük fark libsvm'in yinelemeli hesaplamasından kaynaklanıyor ve belgelendi |
+| JS olasılıkları Python'dan çok farklı (0,05 ve 0,23), ama karar değeri aynı | Platt ölçeklemesinde işaret kuralı. libsvm ilk sınıfın olasılığını verir ve scikit-learn karar değerinin işaretini ters çevirir | `P = 1/(1+exp(A·f−B))`. Kalan küçük fark (5×10⁻³ toleransın altında) libsvm'in yinelemeli hesaplamasından kaynaklanıyor ve belgelendi |
 | Sayfa değişiminde React "destroy is not a function" hatası | Yeni Chrome'da `window.scrollTo` bir Promise döndürüyor. Ok fonksiyonu bunu `useEffect`'ten döndürünce React onu temizleme fonksiyonu sanıyor | Efekt gövdesi süslü parantezle yazıldı |
 | Sonuç sayfasındaki ses dalgası boş görünüyor | SVG gradyanı `objectBoundingBox` birimindeydi. Sıfır genişlikli dikey çizgilerde gradyan çizilemiyor | `gradientUnits="userSpaceOnUse"` |
 | Risk göstergesinin ibresi merkezden kayarak dönüyor | Framer Motion, `<g>` öğesini kendi sınırlayıcı kutusunun ortası etrafında döndürüyor | Kutu ortası dönme merkezine denk gelsin diye görünmez bir yardımcı çizgi eklendi |
@@ -115,7 +115,7 @@ Geliştirmenin sonunda ayrı bir yapay zeka ajanına aşağıdaki rol verildi. A
 
 ## 8. Dokümantasyon
 
-README, bu belge ve uygulamadaki **Proje** sayfası yapay zeka taslağından düzenlendi. Belgelerde geçen her sayı komut çıktılarıyla karşılaştırıldı: doğruluk, AUC, destek vektörü sayısı ve doğrulama farkları `npm run train`, `npm run verify` ve `npm test` çıktılarından alındı.
+README, bu belge ve uygulamadaki **Proje** sayfası yapay zeka taslağından düzenlendi. Model metrikleri (doğruluk, AUC, bantlar, destek vektörü sayısı) `scripts/check-docs.mjs` ile her commit'te `model.json`'a karşı **otomatik** denetlenir. Bu denetimin kapsamı dışındaki sayılar (ör. test sayısı, doğrulama farkı) değerlendirme turu 3'te iki kez bayatladığı için belgelerden çıkarıldı; yerine komutun kendisi gösteriliyor.
 
 Eleştirmen turu 1'den sonra README'deki eski metrikler (%87,4 doğruluk, 0,931 AUC) iyimser oldukları anlaşıldığı için değiştirildi; eski değerler ve nedenleri README'nin "Karşılaştırma" satırında ve [`DEGERLENDIRME.md`](DEGERLENDIRME.md)'de duruyor.
 
@@ -128,4 +128,7 @@ Eleştirmen turu 1'den sonra README'deki eski metrikler (%87,4 doğruluk, 0,931 
 - **Kişi sızıntısı (%87 → %70):** Yapay zekanın ilk yazdığı eğitim betiği satır bazlı rastgele bölme yapıyordu. Eleştirmen ajan, veri setinde her kişinin üç kaydı olduğunu fark etti. Kişi bazlı bölmeyle doğruluk %70'e indi. Ders: veri setinin yapısını anlamadan yapılan doğrulama, sayıyı şişirir.
 - **Kazanç bağımlılığı:** En önemli özellik "ses şiddeti" çıkmıştı ve bu, mikrofonun uzaklığına bağlıydı. Yapay zeka bunu "önemli özellik" olarak sunmuştu; gerçekte bir ölçüm artefaktıydı. Çözüm: kazanca bağlı özellikleri çıkarıp `verify`'a kazanç testi eklemek.
 - **Kesme sınırları:** HNR hesaplamasındaki 0,995 üst sınırı, temiz sesleri 23 dB'de kesiyordu. Kod "çalışıyordu", ama ölçüm yanlıştı. Örnek sesin değerinin tam sınıra (22,99) denk gelmesi ipucuydu.
+- **Totolojik testler (tur 3):** "Fo değişse de skor değişmez" testi, modelin zaten okumadığı bir alanı değiştiriyordu; her zaman geçerdi. Gerçek sesin perdesi kaydırılınca skorun yine değiştiği görüldü (MFCC'ler formant bilgisi taşıyor). Ders: bir testin değeri, onu başarısız kılabilecek bir girdi kullanmasına bağlıdır.
+- **Tek test katına güvenmek (tur 3):** Bant tablosu tek bir şanslı test katından (13 sağlıklı kişi) hesaplanmıştı. Kat dışı tahminlerle 755 kaydın tamamı kullanılınca "Yüksek" bandın olabilirlik oranı 5,6'dan 2,5'e düştü ve tekrar ölçüm gürültüsü (30 puan) ortaya çıktı.
+- **Görsel bir rozetin yanlış hesabı (tur 3):** "Parkinson ortalamasına daha yakın" rozeti her grubun kendi standart sapmasına bölüyordu; çok temiz bir ses bu yüzden "Parkinson'a yakın" etiketi alıyordu. Hiçbir bileşen testi yoktu. Hesap saf bir fonksiyona taşınıp test edildi.
 - **Sezgisel skorlar:** Spiral, parmak vurma ve anket eşikleri literatürden yola çıkılarak seçildi; eğitilmiş model değildir. Bu durum hem arayüzde hem README'de açıkça yazılı.
