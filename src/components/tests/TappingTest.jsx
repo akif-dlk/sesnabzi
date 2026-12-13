@@ -158,12 +158,12 @@ export default function TappingTest({ onComplete }) {
       return
     }
     const metrics = computeTappingMetrics(taps, TAP_DURATION_MS)
-    const score = tappingScore(metrics)
+    // En çok kullanılan girdi yöntemi kaydedilir: fare, dokunmatik ve klavye farklı hızlar verir
+    const input = Object.entries(inputsRef.current).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+    const score = tappingScore(metrics, input)
     const intervals = tapIntervals(taps)
       .map((v) => Math.round(v))
       .slice(0, 300)
-    // En çok kullanılan girdi yöntemi kaydedilir: fare, dokunmatik ve klavye farklı hızlar verir
-    const input = Object.entries(inputsRef.current).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
     const id = setTimeout(() => onCompleteRef.current?.({ score, metrics, intervals, hand: handRef.current, input }), 900)
     timersRef.current.push(id)
   }, [go])
@@ -313,7 +313,7 @@ export default function TappingTest({ onComplete }) {
                 )}
                 <p className="mt-6 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                   Tek elinizin işaret parmağıyla iki hedefe sırayla, olabildiğince hızlı ve düzenli dokunun. Klavyede <kbd className="rounded bg-slate-100 px-1.5 font-mono font-bold dark:bg-slate-800">F</kbd> ve{' '}
-                  <kbd className="rounded bg-slate-100 px-1.5 font-mono font-bold dark:bg-slate-800">J</kbd> tuşlarını da kullanabilirsiniz; klavyede de iki tuşa aynı parmakla basın.
+                  <kbd className="rounded bg-slate-100 px-1.5 font-mono font-bold dark:bg-slate-800">J</kbd> tuşlarını da kullanabilirsiniz: tek elin işaret parmağıyla iki tuş arasında gidip gelin, iki elle basmayın. Klavyede vuruş sayısı skora katılmaz (yalnızca ritim, yorulma ve hatalar).
                 </p>
                 <Button size="lg" icon={Play} className="mt-6" onClick={start}>
                   Teste başla ({TAP_DURATION_MS / 1000} sn)

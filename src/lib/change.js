@@ -29,7 +29,8 @@ export function changeKind(part, d) {
 
 /**
  * İki oturumu karşılaştırılabilir hâle getirir: ses skorlarından biri farklı model sürümüyle
- * hesaplandıysa ses ikisinden de çıkarılır; birleşik skor yalnızca ikisinde de bulunan testlerden
+ * hesaplandıysa ses, parmak vurma farklı girdi yöntemi ya da elle yapıldıysa vurma ikisinden de
+ * çıkarılır; birleşik skor yalnızca ikisinde de bulunan testlerden
  * yeniden hesaplanır.
  */
 export function comparablePair(now, prev, modelVersion) {
@@ -38,6 +39,11 @@ export function comparablePair(now, prev, modelVersion) {
   if (now.voice?.modelVersion !== modelVersion || prev.voice?.modelVersion !== modelVersion) {
     a.voice = null
     b.voice = null
+  }
+  // Parmak vurma yalnızca aynı girdi yöntemi ve aynı elle karşılaştırılır (tur 4, bulgu 9)
+  if (now.tapping?.input !== prev.tapping?.input || now.tapping?.hand !== prev.tapping?.hand) {
+    a.tapping = null
+    b.tapping = null
   }
   for (const k of Object.keys(a)) {
     if (a[k] == null || b[k] == null) {

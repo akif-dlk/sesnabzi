@@ -33,6 +33,12 @@ describe('test skorları', () => {
     expect(iyi).toBe(0)
     expect(kotu).toBe(100)
   })
+  it('klavye girişinde vuruş sayısı skora katılmaz (tur 4, bulgu 9)', () => {
+    const m = { taps: 20, cv: 0.1, decrement: 1, errors: 0 }
+    expect(tappingScore(m, 'touch')).toBeGreaterThan(30) // az vuruş dokunmatikte skoru yükseltir
+    expect(tappingScore(m, 'keyboard')).toBe(0) // klavyede yalnızca ritim/yorulma/hata
+    expect(tappingScore({ ...m, taps: 90 }, 'keyboard')).toBe(tappingScore(m, 'keyboard'))
+  })
 
   it('anket: hepsi "hayır" 0, hepsi "sık" 100', () => {
     const none = Object.fromEntries(SURVEY_QUESTIONS.map((q) => [q.id, 0]))

@@ -51,12 +51,26 @@ export function spiralScore({ deviation, tremor, speedCv }) {
   return Math.round(s * 100)
 }
 
-/** Parmak vurma metriklerinden 0–100 skor. */
-export function tappingScore({ taps, cv, decrement, errors }) {
+/**
+ * Parmak vurma metriklerinden 0–100 skor.
+ *
+ * Vuruş sayısı eşikleri (15 sn'de 70 → 30) fare ve dokunmatik ekran için seçilmiş tasarım
+ * kararlarıdır; kaç kişiyle denendiğine dair veri yoktur. Klavyede tuş yolu ve parmak hareketi
+ * farklı olduğu için (tur 4, bulgu 9) klavye girişinde vuruş sayısı skora katılmaz, yalnızca
+ * gösterilir; skor ritim düzensizliği, yorulma ve hatalardan hesaplanır.
+ * @param {{ taps: number, cv: number, decrement: number, errors: number }} m
+ * @param {'mouse' | 'touch' | 'pen' | 'keyboard' | null} [input]
+ */
+export function tappingScore({ taps, cv, decrement, errors }, input = null) {
   const t = THRESHOLDS.tapping
-  const s =
-    0.35 * ramp(taps, ...t.taps) + 0.3 * ramp(cv, ...t.cv) + 0.2 * ramp(decrement, ...t.decrement) + 0.15 * ramp(errors, ...t.errors)
-  return Math.round(s * 100)
+  const parts = [
+    [0.3, ramp(cv, ...t.cv)],
+    [0.2, ramp(decrement, ...t.decrement)],
+    [0.15, ramp(errors, ...t.errors)],
+  ]
+  if (input !== 'keyboard') parts.push([0.35, ramp(taps, ...t.taps)])
+  const w = parts.reduce((a, [k]) => a + k, 0)
+  return Math.round((parts.reduce((a, [k, v]) => a + k * v, 0) / w) * 100)
 }
 
 /** Anket cevaplarından (0/1/2) ağırlıklı 0–100 skor. */

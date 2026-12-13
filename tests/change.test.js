@@ -42,4 +42,13 @@ describe('comparablePair (tur 3 bulgu 5)', () => {
     expect(r.combinedNow).toBe(50)
     expect(r.combinedPrev).toBe(20)
   })
+  it('parmak vurma farklı girdi yöntemi ya da elle yapıldıysa karşılaştırılmaz (tur 4, bulgu 9)', () => {
+    const tap = (score, input, hand) => ({ score, input, hand })
+    const a = comparablePair({ tapping: tap(70, 'keyboard', 'sağ') }, { tapping: tap(20, 'touch', 'sağ') }, 'v')
+    expect(a.now.tapping).toBeNull()
+    const b = comparablePair({ tapping: tap(70, 'touch', 'sol') }, { tapping: tap(20, 'touch', 'sağ') }, 'v')
+    expect(b.now.tapping).toBeNull()
+    const c = comparablePair({ tapping: tap(70, 'touch', 'sağ') }, { tapping: tap(20, 'touch', 'sağ') }, 'v')
+    expect(c.now.tapping).toBe(70)
+  })
 })
