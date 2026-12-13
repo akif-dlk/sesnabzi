@@ -65,7 +65,11 @@ export function qualityReport(samples, sr, { noiseUntil } = {}) {
   const warnings = []
   if (samples.length / sr < 2) warnings.push('Kayıt çok kısa. En az 3 saniye kesintisiz ses verin.')
   if (peak < 0.05) warnings.push('Ses seviyesi çok düşük. Mikrofona biraz daha yaklaşın veya daha yüksek sesle deneyin.')
-  if (clipped / samples.length > 0.002) warnings.push('Ses çok yüksek, kırpılma (bozulma) var. Mikrofondan biraz uzaklaşın.')
+  if (clipped / samples.length > CLIP_MAX) {
+    warnings.push('Ses çok yüksek ve kırpılmış. Kırpılma Jitter ve Shimmer ölçümünü bozduğu için bu ölçüm skora katılmaz; mikrofondan biraz uzaklaşıp tekrar deneyin.')
+  } else if (clipped / samples.length > 0.002) {
+    warnings.push('Ses çok yüksek, hafif kırpılma var. Mikrofondan biraz uzaklaşın.')
+  }
   if (snrDb != null && snrDb < SNR_MIN_DB) {
     warnings.push(`Ortam çok gürültülü (sinyal/gürültü ${Math.round(snrDb)} dB). Gürültü skoru yükselttiği için bu ölçüm skora katılmaz; daha sessiz bir yerde tekrar deneyin.`)
   } else if (snrDb != null && snrDb < SNR_WARN_DB) {
@@ -74,3 +78,24 @@ export function qualityReport(samples, sr, { noiseUntil } = {}) {
   return { duration: samples.length / sr, peak, rms, clippedRatio: clipped / Math.max(1, samples.length), snrDb, warnings }
 }
 
+
+/** Kırpılmış örnek oranı bunu aşarsa ses ölçümü güvenilir sayılmaz (tur 5, bulgu 1) */
+export const CLIP_MAX = 0.005
+/** Bundan az ses döngüsü ölçüldüyse Jitter/Shimmer güvenilir değildir (≈ 0,8 sn @ 125 Hz) */
+export const MIN_CYCLES = 100
+
+/**
+ * Ses ölçümünün skora katılıp katılmayacağı. Önceki sürümde kırpılma ve kısa kayıt yalnızca uyarı
+ * veriyordu: kırpılmış seste tepeler ±1'de düzleştiği için Shimmer 0 ölçülüyor, yine de eğitim
+ * aralığında kaldığı için sonuç "güvenilir" sayılıyordu (tur 5, bulgu 1).
+ * @param {{ reliable: boolean }} evaluation  modelin aralık kontrolü
+ * @param {{ snrDb?: number|null, clippedRatio?: number }} quality
+ * @param {number} [cycles]  ölçülen ses döngüsü sayısı
+ * @returns {{ reliable: boolean, reason?: 'noise' | 'clipping' | 'short' }}
+ */
+export function voiceReliability(evaluation, quality, cycles) {
+  if (quality?.snrDb != null && quality.snrDb < SNR_MIN_DB) return { reliable: false, reason: 'noise' }
+  if ((quality?.clippedRatio ?? 0) > CLIP_MAX) return { reliable: false, reason: 'clipping' }
+  if (cycles != null && cycles < MIN_CYCLES) return { reliable: false, reason: 'short' }
+  return { reliable: !!evaluation.reliable }
+}

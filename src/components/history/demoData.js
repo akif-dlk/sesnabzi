@@ -2,6 +2,7 @@ import { SURVEY_QUESTIONS } from '../../data/content.js'
 import { combineScores, sessionParts, surveyScore, tappingScore } from '../../lib/scoring.js'
 import { SPIRAL_TEMPLATE, analyzeSpiral } from '../../lib/spiral.js'
 import { computeTappingMetrics, tapIntervals } from '../../lib/tapping.js'
+import { FEATURE_VERSION } from '../../lib/audio/features.js'
 
 /**
  * Geçmiş panosunu tanıtmak için gerçekçi ÖRNEK oturumlar üretir.
@@ -144,7 +145,7 @@ export function buildDemoSessions(now = new Date(), predictor = null) {
       s.voice = demoVoice(p, rnd)
       if (predictor) {
         const { decision, proba, reliable, outOfRange } = predictor.evaluate(s.voice.features)
-        Object.assign(s.voice, { decision, proba, reliable, outOfRange, modelVersion: predictor.info.version })
+        Object.assign(s.voice, { decision, proba, reliable, outOfRange, modelVersion: predictor.info.version, featureVersion: FEATURE_VERSION })
       }
     }
     if (kind === 'full' || kind === 'spiral') s.spiral = demoSpiral(level, rnd)

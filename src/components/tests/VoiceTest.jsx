@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAppData } from '../../context/AppDataContext'
 import { analyzeVoice } from '../../lib/audio/analyze'
 import { quickPitch } from '../../lib/audio/livePitch'
-import { SNR_MIN_DB, TARGET_SR, checkSupport, decodeFile, encodeWav, qualityReport, resample, startRecording } from '../../lib/audio/recorder'
+import { TARGET_SR, voiceReliability, checkSupport, decodeFile, encodeWav, qualityReport, resample, startRecording } from '../../lib/audio/recorder'
 import { Badge, Button, Card, Segmented } from '../ui/ui'
 import { cx } from '../../lib/cx'
 import { StaticWaveform } from '../charts/Waveform'
@@ -213,13 +213,14 @@ export default function VoiceTest({ onComplete }) {
       const samples = from > 0 && from < audio.samples.length ? audio.samples.subarray(from) : audio.samples
       const result = await analyzeVoice(samples, audio.sampleRate, (stage) => setStep(STAGE_INDEX[stage] ?? 1))
       if (!mountedRef.current) return
+      const rel = voiceReliability(result, audio.quality, result.extras.cycles)
       onComplete({
         features: result.features,
         proba: result.proba,
         decision: result.decision,
-        // Ortam gürültüsü eşiği aşıyorsa ölçüm skora katılmaz (gürültü skoru yükseltir)
-        reliable: result.reliable && !(audio.quality.snrDb != null && audio.quality.snrDb < SNR_MIN_DB),
-        ...(audio.quality.snrDb != null && audio.quality.snrDb < SNR_MIN_DB ? { unreliableReason: 'noise' } : {}),
+        // Gürültü, kırpılma ya da çok kısa ses varsa ölçüm skora katılmaz (lib/audio/quality.js)
+        reliable: rel.reliable,
+        ...(rel.reason ? { unreliableReason: rel.reason } : {}),
         outOfRange: result.outOfRange,
         contour: result.extras.contour,
         voicedFrames: result.extras.voicedFrames,

@@ -9,7 +9,7 @@
 // no-inline: küçük dosyalar data: URL olarak gömülür, bu da CSP script-src 'self' ile engellenirdi
 import workletUrl from './pcm-collector.worklet.js?url&no-inline'
 
-export { SNR_MIN_DB, SNR_WARN_DB, estimateSnr, qualityReport } from './quality.js'
+export { SNR_MIN_DB, SNR_WARN_DB, estimateSnr, qualityReport, voiceReliability } from './quality.js'
 
 export const TARGET_SR = 16000 // 1. projedeki Colab akışı ile aynı (ffmpeg -ar 16000)
 

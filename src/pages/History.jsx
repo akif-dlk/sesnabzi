@@ -40,7 +40,7 @@ import { useToast } from '../context/ToastContext'
 import { LEVELS, PART_LABELS, WEIGHTS, levelOf, sessionParts } from '../lib/scoring'
 import { buildBackup, downloadFile, sessionsToCsv } from '../lib/storage'
 import { changeKind, comparablePair } from '../lib/change'
-import { MODEL } from '../lib/predictor'
+import { isCurrentVoice } from '../lib/voiceVersion'
 
 /** Risk seviyesi anahtarını grafik rengine eşler (SVG `fill` özelliği CSS değişkeni kabul etmeyebilir). */
 const LEVEL_FILL = { low: COLORS.healthy, mid: COLORS.amber, high: COLORS.parkinson }
@@ -83,7 +83,7 @@ function KpiCards({ sessions }) {
   const pair = last && prev ? comparablePair(last, prev, MODEL.version) : null
   const delta = pair && pair.combinedNow != null && pair.combinedPrev != null ? pair.combinedNow - pair.combinedPrev : null
   const voiceVals = sessions
-    .filter((s) => s.voice?.modelVersion === MODEL.version)
+    .filter((s) => isCurrentVoice(s.voice))
     .map((s) => sessionParts(s).voice)
     .filter((v) => v != null)
   const avgVoice = mean(voiceVals)

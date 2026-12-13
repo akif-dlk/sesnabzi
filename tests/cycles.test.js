@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { extractFeatures } from '../src/lib/audio/features.js'
+import { mulberry32 } from './helpers/rng.js'
+import { SR, synthVowel } from './helpers/synth.js'
+import { CLIP_MAX, MIN_CYCLES, qualityReport, voiceReliability } from '../src/lib/audio/quality.js'
 
 /**
  * Kalibrasyon: bilinen jitter ve shimmer ile üretilmiş sentetik ünlü.
@@ -10,45 +13,7 @@ import { extractFeatures } from '../src/lib/audio/features.js'
  *
  * Tur 4: eski pencere tabanlı ölçüm bu seslerde Jitter'ın ~%40-60'ını, Shimmer'ın ~%20'sini buluyordu.
  */
-const SR = 16000
-
-function synth(f0, sigma, ash, seed0) {
-  const rnd = (() => { let a = seed0 >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } })()
-  const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd())
-  const n = SR * 3
-  const x = new Float64Array(n)
-  const T0 = SR / f0
-  const L = Math.round(0.56 * T0)
-  const gci = []
-  const amp = []
-  for (let c = L + 5; c < n - 5; c += Math.round(T0 * (1 + sigma * gauss()))) {
-    gci.push(c)
-    amp.push(1 + ash * gauss())
-  }
-  gci.forEach((g, j) => {
-    for (let k = 0; k < L; k++) {
-      const ph = k / L
-      const v = ph < 0.71 ? 0.5 * (1 - Math.cos((Math.PI * ph) / 0.71)) : Math.cos((Math.PI * (ph - 0.71)) / 0.58)
-      x[g - L + k] += amp[j] * v
-    }
-  })
-  const res = (inp, f, r, diff) => {
-    const out = new Float64Array(n)
-    const a = 2 * r * Math.cos((2 * Math.PI * f) / SR)
-    for (let i = 2; i < n; i++) out[i] = (diff ? inp[i] - inp[i - 1] : inp[i]) + a * out[i - 1] - r * r * out[i - 2]
-    return out
-  }
-  const y = res(res(x, 700, 0.97, true), 1200, 0.95, false)
-  let m = 0
-  for (const v of y) m = Math.max(m, Math.abs(v))
-  for (let i = 0; i < n; i++) y[i] *= 0.5 / m
-  const local = (a) => {
-    let d = 0
-    for (let i = 1; i < a.length; i++) d += Math.abs(a[i] - a[i - 1])
-    return d / (a.length - 1) / (a.reduce((p, q) => p + q) / a.length)
-  }
-  return { y, jitter: local(gci.slice(1).map((g, i) => g - gci[i])), shimmer: local(amp) }
-}
+const synth = (f0, jitter, shimmer, seed) => synthVowel({ f0, jitter, shimmer, seed })
 
 describe('Jitter ve Shimmer kalibrasyonu (döngü bazlı ölçüm)', () => {
   const cases = []
@@ -74,7 +39,7 @@ describe('Jitter ve Shimmer kalibrasyonu (döngü bazlı ölçüm)', () => {
 describe('Sesli/sessiz kapısı', () => {
   it('başta ve sonda yalnızca gürültü olan bölümler perde ve HNR ölçümüne girmez', () => {
     const { y } = synth(150, 0.005, 0.05, 5)
-    const rnd = (() => { let a = 9 >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } })()
+    const rnd = mulberry32(9)
     const pad = SR
     const z = new Float64Array(y.length + 2 * pad)
     // Gürültü, enerji eşiğini (tepenin %3'ü) aşacak kadar güçlü: eski kod bunu "sesli" sayıyordu
@@ -84,5 +49,24 @@ describe('Sesli/sessiz kapısı', () => {
     expect(gurultulu.extras.voicedFrames).toBeLessThan(temiz.extras.voicedFrames * 1.1)
     expect(Math.abs(gurultulu.Fo_Hz - temiz.Fo_Hz)).toBeLessThan(3)
     expect(gurultulu.Jitter).toBeLessThan(temiz.Jitter * 2)
+  })
+})
+
+describe('Kırpılma ve kısa kayıt (tur 5, bulgu 1)', () => {
+  it('kırpılmış seste Shimmer çöker; kalite kapısı bunu güvenilir saymaz', () => {
+    const temiz = synthVowel({ f0: 130, jitter: 0.008, shimmer: 0.08, seed: 3 })
+    const kirpik = synthVowel({ f0: 130, jitter: 0.008, shimmer: 0.08, seed: 3, gain: 3 })
+    const ft = extractFeatures(temiz.y, SR)
+    const fk = extractFeatures(kirpik.y, SR)
+    expect(fk.Shimmer).toBeLessThan(ft.Shimmer * 0.5) // ölçüm bozuluyor: kapı gerekli
+    const q = qualityReport(kirpik.y, SR)
+    expect(q.clippedRatio).toBeGreaterThan(CLIP_MAX)
+    expect(voiceReliability({ reliable: true }, q, fk.extras.cycles).reason).toBe('clipping')
+  })
+  it('0,4 sn\'lik ses skor almaz (döngü sayısı yetersiz)', () => {
+    const k = synthVowel({ f0: 150, jitter: 0.005, shimmer: 0.05, seconds: 0.4 })
+    const f = extractFeatures(k.y, SR)
+    expect(f.extras.cycles).toBeLessThan(MIN_CYCLES)
+    expect(voiceReliability({ reliable: true }, qualityReport(k.y, SR), f.extras.cycles).reason).toBe('short')
   })
 })

@@ -122,6 +122,14 @@ export function extractMfcc(sig, sr, nMfcc = 13, nMels = 26, nFft = 512) {
   return { mean, frames }
 }
 
+/**
+ * Özellik çıkarım yönteminin sürümü. Model sürümünden ayrıdır: model aynı kalsa da ölçüm yöntemi
+ * değişirse (tur 4: döngü bazlı Jitter/Shimmer) eski kayıtların skorları yenileriyle karşılaştırılamaz
+ * (tur 5, bulgu 2). Kayıtlı ses sonuçlarına `featureVersion` olarak yazılır. Yöntemi değiştiren her
+ * düzenlemede artırın.
+ */
+export const FEATURE_VERSION = 'dongu-1'
+
 /** Sesli/sessiz kapısı: periyodiklik (normalize otokorelasyon) bunun altındaysa çerçeve sessiz sayılır. */
 export const VOICING_MIN = 0.45
 

@@ -13,6 +13,7 @@
  */
 import metrics from '../data/metrics.json'
 import { combineScores, sessionParts } from './scoring.js'
+import { FEATURE_VERSION, isCurrentVoice } from './voiceVersion.js'
 
 export const MDC = metrics.retest.mdc95
 
@@ -28,15 +29,15 @@ export function changeKind(part, d) {
 }
 
 /**
- * İki oturumu karşılaştırılabilir hâle getirir: ses skorlarından biri farklı model sürümüyle
- * hesaplandıysa ses, parmak vurma farklı girdi yöntemi ya da elle yapıldıysa vurma ikisinden de
+ * İki oturumu karşılaştırılabilir hâle getirir: ses skorlarından biri farklı model sürümüyle ya da
+ * farklı ölçüm yöntemiyle (featureVersion) hesaplandıysa ses, parmak vurma farklı girdi yöntemi ya da elle yapıldıysa vurma ikisinden de
  * çıkarılır; birleşik skor yalnızca ikisinde de bulunan testlerden
  * yeniden hesaplanır.
  */
-export function comparablePair(now, prev, modelVersion) {
+export function comparablePair(now, prev, modelVersion, featureVersion = FEATURE_VERSION) {
   const a = sessionParts(now)
   const b = sessionParts(prev)
-  if (now.voice?.modelVersion !== modelVersion || prev.voice?.modelVersion !== modelVersion) {
+  if (!isCurrentVoice(now.voice, modelVersion, featureVersion) || !isCurrentVoice(prev.voice, modelVersion, featureVersion)) {
     a.voice = null
     b.voice = null
   }

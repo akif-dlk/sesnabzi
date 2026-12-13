@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { SNR_MIN_DB, SNR_WARN_DB, estimateSnr, qualityReport } from '../src/lib/audio/quality.js'
+import { mulberry32 } from './helpers/rng.js'
+import { CLIP_MAX, MIN_CYCLES, SNR_MIN_DB, SNR_WARN_DB, estimateSnr, qualityReport, voiceReliability } from '../src/lib/audio/quality.js'
 
 const SR = 16000
-const rnd = (() => { let a = 3; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } })()
+const rnd = mulberry32(3)
 const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd())
 
 /** 2 sn yalnızca gürültü (geri sayım) + 3 sn sinüs ve aynı gürültü; sinüs RMS'i 0,2 */
@@ -26,5 +27,20 @@ describe('ortam gürültüsü ölçümü (tur 3 bulgu 7)', () => {
   it('sessiz bölüm yoksa gürültüyü ölçemez ve null döner (uyarı uydurmaz)', () => {
     const tone = Float64Array.from({ length: SR * 3 }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 150 * i) / SR))
     expect(estimateSnr(tone, SR)).toBeNull()
+  })
+})
+
+describe('voiceReliability (tur 5, bulgu 1)', () => {
+  const ok = { reliable: true }
+  it('temiz, uzun ve kırpılmamış ölçüm güvenilirdir', () => {
+    expect(voiceReliability(ok, { snrDb: 40, clippedRatio: 0 }, 300)).toEqual({ reliable: true })
+  })
+  it('gürültü, kırpılma ve kısa kayıt ayrı nedenlerle reddedilir', () => {
+    expect(voiceReliability(ok, { snrDb: SNR_MIN_DB - 1 }, 300).reason).toBe('noise')
+    expect(voiceReliability(ok, { snrDb: 40, clippedRatio: CLIP_MAX * 2 }, 300).reason).toBe('clipping')
+    expect(voiceReliability(ok, { snrDb: 40, clippedRatio: 0 }, MIN_CYCLES - 1).reason).toBe('short')
+  })
+  it('modelin aralık dışı kararı korunur', () => {
+    expect(voiceReliability({ reliable: false }, { snrDb: 40 }, 300)).toEqual({ reliable: false })
   })
 })

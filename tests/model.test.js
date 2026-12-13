@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { mulberry32 } from './helpers/rng.js'
 import { extractFeatures, featureValue } from '../src/lib/audio/features.js'
 import { createPredictor } from '../src/lib/model.js'
 
@@ -99,7 +100,7 @@ describe('eğitim aralığı kontrolü', () => {
 
   it('uzaklaşma = kısık ses + aynı oda gürültüsü: SNR düştükçe skor yükselir (gürültü kapısının gerekçesi)', () => {
     const sig = readWav('ornek_saglikli_ses.wav')
-    const rnd = (() => { let a = 5; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } })()
+    const rnd = mulberry32(5)
     const noise = Float64Array.from(sig, () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd()))
     const rms = Math.sqrt(sig.reduce((a, v) => a + v * v, 0) / sig.length)
     const at = (gain, noiseRms) => p.evaluate(extractFeatures(sig.map((v, i) => gain * v + noiseRms * noise[i]), 16000)).proba

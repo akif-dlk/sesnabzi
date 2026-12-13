@@ -59,6 +59,9 @@ export const sanitizeProfile = (v) => {
 const inRange = (v, lo, hi) => isNum(v) && v >= lo && v <= hi
 const optional = (v, check) => v === undefined || check(v)
 
+/** Ses ölçümünün güvenilir sayılmama nedenleri (aralık dışı özellik için neden yazılmaz) */
+export const UNRELIABLE_REASONS = ['noise', 'clipping', 'short']
+
 function validVoice(v) {
   return (
     isObj(v) &&
@@ -74,7 +77,8 @@ function validVoice(v) {
     optional(v.outOfRange, (a) => Array.isArray(a) && a.every((o) => isObj(o) && typeof o.feature === 'string')) &&
     optional(v.contour, (a) => Array.isArray(a) && a.every((c) => isObj(c) && isNum(c.t) && isNum(c.f0) && isNum(c.rms))) &&
     optional(v.modelVersion, (x) => typeof x === 'string') &&
-    optional(v.unreliableReason, (x) => x === 'noise')
+    optional(v.featureVersion, (x) => typeof x === 'string') &&
+    optional(v.unreliableReason, (x) => UNRELIABLE_REASONS.includes(x))
   )
 }
 const validScored = (p) => isObj(p) && inRange(p.score, 0, 100) && optional(p.metrics, isObj)

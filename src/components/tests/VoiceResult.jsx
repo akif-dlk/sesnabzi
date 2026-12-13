@@ -9,6 +9,7 @@ import { cx } from '../../lib/cx'
 import { num } from '../../lib/format'
 import { MODEL } from '../../lib/predictor'
 import { ZONE_LABEL, featureZone } from '../../lib/featureZone'
+import { isCurrentVoice } from '../../lib/voiceVersion'
 
 /**
  * Gösterilen temel ölçümler: modelin kullandıkları + bilgi amaçlı Fo (cinsiyete bağlı olduğu için modelde yok).
@@ -104,9 +105,11 @@ export default function VoiceResult({ voice }) {
 
   return (
     <div className="space-y-6">
-      {voice.modelVersion !== MODEL.version && (
+      {!isCurrentVoice(voice) && (
         <p className="rounded-2xl bg-slate-100 p-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-          Bu ses skoru modelin önceki bir sürümüyle hesaplandı. Model o tarihten sonra yeniden eğitildiği için skor, yeni ölçümlerle doğrudan karşılaştırılamaz.
+          {voice.modelVersion !== MODEL.version
+            ? 'Bu ses skoru modelin önceki bir sürümüyle hesaplandı. Model o tarihten sonra yeniden eğitildiği için skor, yeni ölçümlerle doğrudan karşılaştırılamaz.'
+            : 'Bu ses sonucu ölçüm yönteminin önceki bir sürümüyle alındı (Jitter ve Shimmer o zaman döngü döngü ölçülmüyordu, değerler sistematik olarak düşük çıkıyordu). Skor, yeni ölçümlerle doğrudan karşılaştırılamaz ve geçmiş grafiğinde gösterilmez.'}
         </p>
       )}
       {voice.reliable === false && (
@@ -120,6 +123,13 @@ export default function VoiceResult({ voice }) {
                   Ortam gürültüsü çok yüksekti{voice.quality?.snrDb != null && ` (sinyal/gürültü ${Math.round(voice.quality.snrDb)} dB)`}. Gürültü, sesi olduğundan daha
                   pürüzlü gösterir ve skoru yükseltir.
                 </>
+              ) : voice.unreliableReason === 'clipping' ? (
+                <>
+                  Ses çok yüksekti ve kırpıldı (örneklerin %{fmt((voice.quality?.clippedRatio ?? 0) * 100, 1)}&apos;i en üst seviyede). Kırpılmış seste dalga tepeleri
+                  düzleşir; Shimmer olduğundan çok düşük, Jitter yüksek ölçülür. Mikrofondan biraz uzaklaşın ya da daha yumuşak söyleyin.
+                </>
+              ) : voice.unreliableReason === 'short' ? (
+                <>Kayıtta yeterince uzun kesintisiz ses yoktu. Jitter ve Shimmer güvenilir ölçülemez; en az 3 saniye kesintisiz &quot;Aaaa&quot; gerekir.</>
               ) : (
                 <>
                   {(voice.outOfRange ?? []).map((o) => featureName(o.feature)).join(', ') || 'Bazı özellikler'} değeri modelin eğitildiği kayıtların aralığının çok

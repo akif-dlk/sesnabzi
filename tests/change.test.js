@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import metrics from '../src/data/metrics.json'
 import { MDC, changeKind, comparablePair } from '../src/lib/change'
+import { FEATURE_VERSION } from '../src/lib/voiceVersion'
 
-const voice = (proba, modelVersion) => ({ proba, reliable: true, modelVersion })
+const voice = (proba, modelVersion, featureVersion = FEATURE_VERSION) => ({ proba, reliable: true, modelVersion, featureVersion })
 
 describe('changeKind (tur 3 bulgu 4, tur 4 bulgu 4)', () => {
   it('eşik metrics.json\'daki tekrar ölçüm MDC95\'idir', () => {
@@ -50,5 +51,10 @@ describe('comparablePair (tur 3 bulgu 5)', () => {
     expect(b.now.tapping).toBeNull()
     const c = comparablePair({ tapping: tap(70, 'touch', 'sağ') }, { tapping: tap(20, 'touch', 'sağ') }, 'v')
     expect(c.now.tapping).toBe(70)
+  })
+  it('model aynı ama ölçüm yöntemi farklıysa ses karşılaştırılmaz (tur 5, bulgu 2)', () => {
+    const r = comparablePair({ voice: voice(0.9, 'v') }, { voice: voice(0.75, 'v', null) }, 'v')
+    expect(r.now.voice).toBeNull()
+    expect(r.prev.voice).toBeNull()
   })
 })

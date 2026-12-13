@@ -5,11 +5,14 @@ import { COLORS, axisProps, fmt, gridProps, tooltipProps } from '../charts/chart
 import { Segmented } from '../ui/ui'
 import { formatDateShort, formatDateTime } from './sessionMeta'
 import { KIND_LABELS } from '../../data/tests'
-import { MODEL } from '../../lib/predictor'
 import { MDC } from '../../lib/change'
+import { isCurrentVoice } from '../../lib/voiceVersion'
 
-/** Ses skoru yalnızca şu anki model sürümüyle hesaplananlar arasında karşılaştırılabilir. */
-const currentModel = (s) => s.voice?.modelVersion === MODEL.version
+/**
+ * Ses skoru ve ses ölçümleri (Fo, Jitter, HNR) yalnızca bugünkü model ve ölçüm yöntemiyle
+ * hesaplananlar arasında karşılaştırılabilir (tur 5, bulgu 2: Jitter trendi hiç denetlenmiyordu).
+ */
+const currentModel = (s) => isCurrentVoice(s.voice)
 
 /**
  * Seçilebilir ölçüt tanımları.
@@ -39,11 +42,11 @@ function metricValue(key, s) {
     case 'voice':
       return s.voice && s.voice.reliable !== false && currentModel(s) ? Math.round(s.voice.proba * 100) : null
     case 'fo':
-      return f ? +f.Fo_Hz.toFixed(2) : null
+      return f && currentModel(s) ? +f.Fo_Hz.toFixed(2) : null
     case 'jitter':
-      return f ? +(f.Jitter * 100).toFixed(4) : null
+      return f && currentModel(s) ? +(f.Jitter * 100).toFixed(4) : null
     case 'hnr':
-      return f ? +f.HNR.toFixed(2) : null
+      return f && currentModel(s) ? +f.HNR.toFixed(2) : null
     default:
       return null
   }
@@ -92,7 +95,7 @@ export default function TrendChart({ sessions }) {
       const p = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1
       yDomain = [Math.max(0, lo - p), hi + p]
     }
-    const oldModel = metric === 'voice' || metric === 'combined' ? sessions.filter((s) => s.voice && !currentModel(s) && (!kind || s.kind === kind)).length : 0
+    const oldModel = metric !== 'none' ? sessions.filter((s) => s.voice && !currentModel(s) && (!kind || s.kind === kind)).length : 0
     return { data: rows, xDomain, yDomain, refs, kind, oldModel }
   }, [sessions, metric, m])
 
@@ -106,7 +109,7 @@ export default function TrendChart({ sessions }) {
       <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
         {m.hint}
         {kind && ` Gösterilen tür: ${KIND_LABELS[kind]}.`}
-        {oldModel > 0 && ` Modelin önceki bir sürümüyle hesaplanan ses skorunu içeren ${oldModel} oturum karşılaştırılamayacağı için gösterilmiyor.`}
+        {oldModel > 0 && ` Modelin ya da ses ölçüm yönteminin önceki bir sürümüyle alınmış ses sonucunu içeren ${oldModel} oturum karşılaştırılamayacağı için gösterilmiyor.`}
       </p>
       {data.length === 0 ? (
         <div className="grid h-72 place-items-center rounded-2xl border border-dashed border-slate-300 text-sm text-slate-500 dark:border-slate-700">
