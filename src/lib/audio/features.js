@@ -177,7 +177,7 @@ export function extractFeatures(signal, sr) {
         lag = k
       }
     }
-    const rVal = clip(ac[lag] / ac0 / Math.max(winAc[lag] / winAc0, 1e-6), 0.05, 0.996)
+    const rVal = clip(ac[lag] / ac0 / Math.max(winAc[lag] / winAc0, 1e-6), 0.05, 0.9997)
 
     let refined = lag
     if (lag >= 1 && lag < winLen - 1 && lag + 1 < acLen) {
@@ -203,7 +203,9 @@ export function extractFeatures(signal, sr) {
     return s / (a.length - 1)
   }
   const meanPeriod = mean(periods)
-  const rMean = clip(mean(rList), 0.05, 0.995)
+  // Üst sınır 0,9995 ≈ 33 dB: veri setindeki en yüksek HNR (33,2 dB) kesilmeden ölçülebilsin.
+  // (Eski 0,995 sınırı HNR'yi 23 dB'de kesiyordu; temiz sesler tavana takılıyordu.)
+  const rMean = clip(mean(rList), 0.05, 0.9995)
   const meanRms = mean(rmsList)
   const mfcc = extractMfcc(sig, sr)
 

@@ -280,7 +280,7 @@ def sesten_ozellik_cikar(sig, sr):
             continue
         ac_norm = ac / ac[0]
         lag = min_lag + int(np.argmax(ac_norm[min_lag:max_lag]))
-        r_val = float(np.clip(ac_norm[lag] / max(win_ac_norm[lag], 1e-6), 0.05, 0.996))
+        r_val = float(np.clip(ac_norm[lag] / max(win_ac_norm[lag], 1e-6), 0.05, 0.9997))
         if 1 <= lag < len(ac_norm) - 1:
             y0, y1, y2 = ac_norm[lag - 1], ac_norm[lag], ac_norm[lag + 1]
             den = y0 - 2 * y1 + y2
@@ -290,7 +290,7 @@ def sesten_ozellik_cikar(sig, sr):
         r_max_list.append(r_val)
     periods, amps = np.array(periods), np.array(amps)
     mean_period = float(np.mean(periods))
-    r_mean = float(np.clip(np.mean(r_max_list), 0.05, 0.995))
+    r_mean = float(np.clip(np.mean(r_max_list), 0.05, 0.9995))  # ≈ 33 dB tavan
     mean_rms = float(np.mean(rms_list))
     return {
         "Fo_Hz": 1.0 / mean_period,
